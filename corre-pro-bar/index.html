@@ -154,8 +154,12 @@
   @media (orientation:landscape){
     /* capa em altura cheia à esquerda + botões à direita: tela toda ocupada;
        o painel da arte começa abaixo da faixa das pílulas pra não cobrir o título */
-    #menu{background:linear-gradient(115deg,#3a1c63 0%,#5c2456 46%,#8a3a4a 78%,#c96a3a 100%)}
-    .menu-art{display:block;position:absolute;left:0;top:78px;bottom:0;width:56%;z-index:0;
+    /* !important: a exportação (Vercel) injeta a capa como background inline
+       no #menu; sem isto o inline vence o gradiente deitado e a capa aparece
+       duplicada (no #menu e no .menu-art). Com !important, deitado só o
+       .menu-art mostra a capa — um logo só, igual à fonte. */
+    #menu{background-color:#241447;background-image:linear-gradient(115deg,#3a1c63 0%,#5c2456 46%,#8a3a4a 78%,#c96a3a 100%) !important}
+    .menu-art{display:block;position:absolute;left:0;top:84px;bottom:0;width:56%;z-index:0;
       background:none center 10%/cover no-repeat;
       -webkit-mask-image:linear-gradient(90deg,#000 78%,transparent 100%);
               mask-image:linear-gradient(90deg,#000 78%,transparent 100%)}
@@ -905,8 +909,50 @@ var sfx={
   grumble:function(){ beep(320,210,0.18,"sawtooth",0.06); beep(380,240,0.16,"sawtooth",0.055,0.15); },
   dizzy:function(){ beep(900,420,0.3,"sine",0.09); beep(700,300,0.34,"sine",0.08,0.16); beep(520,240,0.3,"sine",0.07,0.34); },
   cluck:function(){ beep(1200,800,0.06,"square",0.07); beep(1400,900,0.06,"square",0.07,0.09); beep(1100,750,0.08,"square",0.06,0.18); },
-  baa:function(){ beep(340,300,0.12,"sawtooth",0.07); beep(360,310,0.12,"sawtooth",0.07,0.1); beep(330,290,0.16,"sawtooth",0.07,0.2); }
+  squawk:function(){ beep(1700,900,0.07,"square",0.085); beep(1900,1000,0.07,"square",0.085,0.08); beep(1600,700,0.1,"square",0.08,0.16); beep(1300,600,0.12,"square",0.07,0.26); },
+  flap:function(){ noiseBurst(0.16,900,0.05); noiseBurst(0.12,700,0.04,0.09); },
+  cooFlap:function(){ sfx.coo(); sfx.flap(); },
+  baa:function(){ bleat(330,0.42,0.075); },
+  bray:function(){ bleat(430,0.3,0.07); bleat(290,0.42,0.07,0.34); }
 };
+/* ruído curto filtrado (asas, estalos) — buffer de ruído branco reutilizado */
+var noiseBuf=null;
+function noiseBurst(dur,freq,vol,delay){
+  if(!S.settings.sound) return; var ac=audio(); if(!ac) return;
+  if(!noiseBuf){ noiseBuf=ac.createBuffer(1,ac.sampleRate*0.5,ac.sampleRate);
+    var d=noiseBuf.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  var t=ac.currentTime+(delay||0), src=ac.createBufferSource(); src.buffer=noiseBuf;
+  var f=ac.createBiquadFilter(); f.type="bandpass"; f.frequency.value=freq||900; f.Q.value=0.8;
+  var g=ac.createGain(); g.gain.setValueAtTime(vol||0.05,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  src.connect(f); f.connect(g); g.connect(sfxBus(ac)); src.start(t); src.stop(t+dur+0.02);
+}
+/* balido/zurro: dente-de-serra com vibrato forte (LFO na frequência) */
+function bleat(freq,dur,vol,delay){
+  if(!S.settings.sound) return; var ac=audio(); if(!ac) return;
+  var t=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain();
+  o.type="sawtooth"; o.frequency.setValueAtTime(freq,t);
+  o.frequency.exponentialRampToValueAtTime(freq*0.88,t+dur);
+  var lfo=ac.createOscillator(), lg=ac.createGain();
+  lfo.frequency.value=19; lg.gain.value=freq*0.16;
+  lfo.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.07,t+0.05);
+  g.gain.setValueAtTime(vol||0.07,t+dur-0.08); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(sfxBus(ac));
+  o.start(t); lfo.start(t); o.stop(t+dur+0.02); lfo.stop(t+dur+0.02);
+}
+/* sons de animais: prioridade ABAIXO das vozes (voz tocando = animal cala),
+   no máximo 1 som de animal a cada 0,4s no jogo todo — nunca vira spam */
+var lastAnimalT=-9, animalLog=[];
+function animalSfx(name){
+  if(!S.settings.sound) return false;
+  var now=performance.now()/1000;
+  if(voiceBusy()) return false;
+  if(now-lastAnimalT<0.4) return false;
+  lastAnimalT=now; animalLog.push({name:name,t:now});
+  if(sfx[name]) sfx[name]();
+  return true;
+}
 function vib(ms){ if(S.settings.vib && navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
 
 /* ---------- vozes dos personagens (áudio real!) ----------
@@ -1366,6 +1412,15 @@ function update(dt){
       var s=Math.sin(G.t*pl.speed+pl.phase)*pl.range;
       var nx=pl.axis==="x"?pl.bx+s:pl.bx, ny=pl.axis==="y"?pl.by+s:pl.by;
       pl.dx=nx-pl.x; pl.dy=ny-pl.y; pl.x=nx; pl.y=ny;
+      if(pl.type==="cart"){
+        /* burro da carroça: zurra de vez em quando ao virar o rumo */
+        var dirNow=pl.dx>0.02?1:pl.dx<-0.02?-1:(pl._dir||1);
+        if(pl._dir&&dirNow!==pl._dir&&Math.abs(p.x-pl.x)<720&&Math.random()<0.45&&(pl._brayCool||0)<=0){
+          pl._brayCool=7; animalSfx("bray");
+          floater(pl.x+pl.w/2,pl.y-58,"Ihóó! 🫏","#ffe082");
+        }
+        pl._dir=dirNow; if(pl._brayCool>0) pl._brayCool-=dt;
+      }
     } else if(pl.type==="falling"){
       if(pl.state==="shaking"){ pl.timer-=dt; if(pl.timer<=0){ pl.state="falling"; pl.vy=0; } }
       else if(pl.state==="falling"){ pl.vy+=1900*dt; pl.y+=pl.vy*dt; pl.timer=2.4;
@@ -1467,17 +1522,19 @@ function update(dt){
     if(!f.alive) return;
     if(f.kind==="dog"||f.kind==="barrel"){
       f.x+=f.dir*f.speed*dt;
-      if(f.x<f.min){ f.x=f.min; f.dir=1; } if(f.x>f.max){ f.x=f.max; f.dir=-1; }
+      var flipped=false;
+      if(f.x<f.min){ f.x=f.min; f.dir=1; flipped=true; } if(f.x>f.max){ f.x=f.max; f.dir=-1; flipped=true; }
       if(f.kind==="barrel") f.rot+=f.dir*f.speed*dt/22;
       if(f.kind==="dog"){
         if(f.barkCool>0) f.barkCool-=dt;
-        else if(Math.abs(p.x-f.x)<270&&Math.abs((p.y+p.h)-f.y)<110){
-          f.barkCool=3; sfx.bark(); floater(f.x+f.w/2,f.y-f.h-16,"AU AU! 🐕","#ffcc80"); }
+        else if((Math.abs(p.x-f.x)<270&&Math.abs((p.y+p.h)-f.y)<175)||(flipped&&Math.abs(p.x-f.x)<330)){
+          /* late perto do Zé (inclusive pulando por cima) e ao virar na ponta da patrulha */
+          f.barkCool=2.2; animalSfx("bark"); floater(f.x+f.w/2,f.y-f.h-16,"AU AU! 🐕","#ffcc80"); }
         if(Math.random()<0.2) G.particles.push({x:f.x+f.w/2-f.dir*26,y:f.y-2,vx:-f.dir*30,vy:-22,t:0,life:0.35,color:"rgba(255,240,210,.8)",r:3});
       }
     } else if(f.kind==="crab"){
       var nearC=Math.abs(p.x-f.x)<245&&Math.abs((p.y+p.h)-f.y)<120;
-      if(nearC&&!f.alert){ f.alert=true; sfx.snap();
+      if(nearC&&!f.alert){ f.alert=true; animalSfx("snap");
         floater(f.x+f.w/2,f.y-f.h-22,"🦀 Garras pra cima!","#ffab91"); }
       if(!nearC&&Math.abs(p.x-f.x)>330) f.alert=false;
       f.scuttle+=dt*(f.alert?17:10);
@@ -1487,7 +1544,7 @@ function update(dt){
         f.dir=want; f.x+=want*csp*dt;
         if(f.x<f.min)f.x=f.min; if(f.x>f.max)f.x=f.max;
         if(f.snap>0)f.snap-=dt;
-        else if(Math.abs(p.x-f.x)<150){ f.snap=0.85; sfx.snap(); }
+        else if(Math.abs(p.x-f.x)<150){ f.snap=0.85; animalSfx("snap"); }
       } else {
         f.x+=f.dir*csp*dt;
         if(f.x<f.min){f.x=f.min;f.dir=1;} if(f.x>f.max){f.x=f.max;f.dir=-1;}
@@ -1579,7 +1636,7 @@ function update(dt){
       if(f.state!=="dash"&&f.cool<=0&&Math.abs(pcxG-fcxG)<125&&Math.abs((p.y+p.h)-f.y)<85){
         f.state="dash"; f.timer=0.42; f.cool=2.2;
         f.dir=pcxG<fcxG?1:-1; /* foge do Zé */
-        sfx.cluck(); floater(fcxG,f.y-f.h-16,"Có có có! 🐔","#fff3e0");
+        animalSfx("cluck"); floater(fcxG,f.y-f.h-16,"Có có có! 🐔","#fff3e0");
         burst(fcxG,f.y-22,"#ffffff",10,140);
       }
     } else if(f.kind==="bode"){
@@ -1589,13 +1646,13 @@ function update(dt){
       if(f.state==="windup"){
         f.timer-=dt; f.dir=pcxB<fcxB?-1:1;
         if(Math.random()<0.5) G.particles.push({x:fcxB-f.dir*20,y:f.y-2,vx:-f.dir*50,vy:-30,t:0,life:0.35,color:"#d7ccc8",r:3});
-        if(f.timer<=0){ f.state="charge"; f.timer=1.05; f.chargeDir=f.dir; sfx.baa(); }
+        if(f.timer<=0){ f.state="charge"; f.timer=1.05; f.chargeDir=f.dir; animalSfx("baa"); }
       } else if(f.state==="charge"){
         f.timer-=dt; f.step+=dt*16;
         f.x+=f.chargeDir*335*dt;
         if(Math.random()<0.4) G.particles.push({x:fcxB-f.chargeDir*30,y:f.y-3,vx:-f.chargeDir*70,vy:-26,t:0,life:0.35,color:"rgba(255,240,210,.85)",r:3});
         if(f.x<=f.min||f.x>=f.max){ f.x=Math.max(f.min,Math.min(f.max,f.x));
-          f.state="tired"; f.timer=1.5; f.cool=2.4; sfx.baa();
+          f.state="tired"; f.timer=1.5; f.cool=2.4; animalSfx("baa");
           floater(fcxB,f.y-f.h-16,"💫 Bateu!","#ffe082"); burst(fcxB,f.y-10,"#d7ccc8",12,150); }
         else if(f.timer<=0){ f.state="tired"; f.timer=1.3; f.cool=2.2; }
       } else if(f.state==="tired"){
@@ -1608,7 +1665,7 @@ function update(dt){
         var aheadB=(pcxB-fcxB)*f.dir>0;
         if(f.cool<=0&&Math.abs(pcxB-fcxB)<300&&Math.abs((p.y+p.h)-f.y)<95){
           f.state="windup"; f.timer=0.5;
-          floater(fcxB,f.y-f.h-18,"💨","#ffe082"); sfx.baa();
+          floater(fcxB,f.y-f.h-18,"💨","#ffe082"); animalSfx("baa");
         }
       }
     } else if(f.kind==="feirante"){
@@ -1692,17 +1749,17 @@ function update(dt){
         if(stomp||G.beer>0){
           if(f.cool<=0){ G.score+=150; floater(f.x,box.y-10,"+150 🕊️","#b3e5fc"); }
           f.cool=0.9; f.boost=0.7; f.dir=(p.x+17<f.x)?1:-1;
-          p.vy=-835; p.jumpCut=false; sfx.coo(); vib(30);
+          p.vy=-835; p.jumpCut=false; animalSfx("cooFlap"); vib(30);
           burst(f.x,box.y+12,"#eceff1",12,150);
         } else if(f.cool<=0){
           f.cool=1; f.boost=0.7; f.dir=(p.x+17<f.x)?1:-1;
-          p.vy=Math.max(p.vy,175); p.vx*=0.5; sfx.coo();
+          p.vy=Math.max(p.vy,175); p.vx*=0.5; animalSfx("cooFlap");
           floater(f.x,box.y-10,"Pruu! 🕊️","#b3e5fc");
           burst(f.x,box.y+12,"#eceff1",10,130);
         }
       } else if(f.kind==="galinha"){
         if(stomp||G.beer>0){
-          f.alive=false; G.score+=150; sfx.cluck(); sfx.stomp(); vib(30);
+          f.alive=false; G.score+=150; animalSfx("squawk"); sfx.stomp(); vib(30);
           floater(f.x+f.w/2,box.y-10,"+150 🐔 Có có có!","#fff3e0");
           burst(f.x+f.w/2,box.y+14,"#ffffff",18,210);
           burst(f.x+f.w/2,box.y+14,"#ef5350",6,150);
@@ -1710,7 +1767,7 @@ function update(dt){
         } else if(p.invuln<=0) damage("inimigo");
       } else if(f.kind==="bode"){
         if(stomp||G.beer>0){
-          f.alive=false; G.score+=200; sfx.baa(); sfx.stomp(); vib(35);
+          f.alive=false; G.score+=200; animalSfx("baa"); sfx.stomp(); vib(35);
           floater(f.x+f.w/2,box.y-10,"+200 🐐 Mééé!","#a5d6a7");
           burst(f.x+f.w/2,box.y+16,"#eceff1",18,210);
           if(stomp){ p.vy=input.jump?-660:-520; p.jumpCut=false; }
@@ -1720,7 +1777,7 @@ function update(dt){
           /* cabeçada: empurra o Zé sem tirar coração */
           var bdir=f.state==="charge"?f.chargeDir:((p.x+17<f.x+f.w/2)?-1:1);
           p.vx=bdir*385; p.vy=-245; p.jumpCut=false; p.invuln=0.9;
-          sfx.baa(); vib(40); G.shake=Math.max(G.shake,0.18);
+          animalSfx("baa"); vib(40); G.shake=Math.max(G.shake,0.18);
           floater(p.x+17,p.y-16,"Cabeçada! 🐐","#ffe082");
           burst(p.x+17,p.y+26,"#d7ccc8",12,170);
           f.state="tired"; f.timer=1.2; f.cool=2.4;
@@ -1881,13 +1938,13 @@ function updateCat(f,dt){
   if(f.state==="idle"){
     if(Math.abs(pcx-cx)<240) f.dir=pcx<cx?-1:1;
     if(f.cool<=0&&Math.abs(pcx-cx)<205&&Math.abs((p.y+p.h)-f.y)<115){
-      f.state="crouch"; f.timer=0.38; sfx.meow();
+      f.state="crouch"; f.timer=0.38;
       floater(cx,f.y-f.h-18,"!","#ff8a80");
     }
   } else if(f.state==="crouch"){
     f.dir=pcx<cx?-1:1; f.timer-=dt;
     if(f.timer<=0){
-      f.state="leap";
+      f.state="leap"; animalSfx("meow"); /* mia no bote */
       f.vx=Math.max(-315,Math.min(315,(pcx-cx)*1.7));
       if(Math.abs(f.vx)<185) f.vx=185*f.dir;
       f.vy=-435;
