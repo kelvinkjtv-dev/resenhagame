@@ -1,0 +1,10 @@
+const DATA={hub:require("./_data/hub"),xixi:require("./_data/xixi"),boliche:require("./_data/boliche"),corre:require("./_data/corre"),favicon:require("./_data/favicon")};
+module.exports=(req,res)=>{
+  const g=(req.query&&req.query.g)||"hub";
+  const img=DATA[g]||DATA.hub;
+  const buf=Buffer.from(img.data,"base64");
+  res.setHeader("Content-Type",img.type);
+  res.setHeader("Content-Length",buf.length);
+  res.setHeader("Cache-Control","public, max-age=31536000, immutable");
+  res.status(200).send(buf);
+};
