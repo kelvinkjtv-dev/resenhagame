@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
-<link rel="icon" type="image/png" href="/api/img?g=favicon">
 <meta name="description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
 <meta name="theme-color" content="#2a1408">
 <meta property="og:type" content="website">
@@ -14,6 +13,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
 <title>Boliche do Boteco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
@@ -67,7 +67,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .lvl{background:linear-gradient(#7a4218,#4c2608);border:3px solid #ffb340;border-radius:14px;
   padding:5px 3px 4px;text-align:center;min-height:0;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.45);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.lvl .n{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(18px,5vmin,27px);color:#fff;line-height:1}
+.lvl .n{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(18px,5vmin,27px);color:#fff;line-height:1}
 .lvl .nm{font-size:11px;font-weight:800;color:#ffcf87;line-height:1.1}
 .lvl .st{font-size:13px;letter-spacing:2px;line-height:1.1}
 .lvl.locked{opacity:.45;filter:grayscale(.7)}
@@ -164,7 +164,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .popBtns a.bigbtn{text-decoration:none;text-align:center;box-sizing:border-box}
 .popCard{background:linear-gradient(#6b3a14,#3d1f07);border:4px solid #ffb340;border-radius:24px;
   padding:20px;text-align:center;width:min(92vw,380px);box-shadow:0 20px 50px rgba(0,0,0,.7)}
-.popCard h2{font-family:"Luckiest Guy","Baloo 2",sans-serif;margin:0 0 2px;font-size:31px;color:#ffd94d;text-shadow:0 3px 0 #7a3c00}
+.popCard h2{font-family:"Baloo 2",sans-serif;font-weight:800;margin:0 0 2px;font-size:31px;color:#ffd94d;text-shadow:0 3px 0 #7a3c00}
 .popStars{font-size:50px;letter-spacing:8px;line-height:1.15}
 .popStars span{opacity:.22;display:inline-block}
 .popStars span.lit{opacity:1;animation:pop .45s ease both}
@@ -1048,7 +1048,7 @@ function drawBackground(now){
   }
   // neon sign
   ctx.save();
-  ctx.font='700 '+Math.round(landscape()?H*0.075:W*0.062)+'px "Luckiest Guy","Baloo 2",sans-serif';
+  ctx.font='800 '+Math.round(landscape()?H*0.075:W*0.062)+'px "Baloo 2",sans-serif';
   ctx.textAlign='center';
   ctx.shadowColor='#ff9d1c';ctx.shadowBlur=16;
   ctx.fillStyle='#ffd94d';
