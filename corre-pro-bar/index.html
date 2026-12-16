@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Corre e pula pelo bairro e pela praia pra chegar ao bar antes de o happy hour acabar — fugindo da esposa de chinelo. 12 fases + modo infinito.">
+<meta name="theme-color" content="#17102b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Corre pro Bar — Resenha Games">
+<meta property="og:description" content="Corre e pula pelo bairro e pela praia pra chegar ao bar antes de o happy hour acabar — fugindo da esposa de chinelo. 12 fases + modo infinito.">
+<meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=corre">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Corre pro Bar</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +21,7 @@
   html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#17102b}
   body{font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
        user-select:none;-webkit-user-select:none;touch-action:none}
-  #app{position:relative;height:100dvh;display:flex;flex-direction:column;background:#17102b}
+  #app{position:relative;height:100%;height:100dvh;display:flex;flex-direction:column;background:#17102b}
   #stage{position:relative;flex:1;min-height:0;overflow:hidden}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #hud{position:absolute;top:0;left:0;right:0;z-index:5;display:none;align-items:flex-start;gap:8px;
@@ -84,9 +93,9 @@
     #happyWrap{min-width:0;padding:4px 8px 7px}
     #happyWrap.endless #happyLabel{font-size:15px}
     #btnPause{width:38px;height:38px;font-size:16px}
-    #stage{flex:none;height:56dvh}
-    #controls{flex:1;justify-content:space-between;align-items:center;position:relative;
-              padding:10px 18px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    #stage{flex:1;min-height:0}
+    #controls{flex:none;justify-content:space-between;align-items:flex-end;position:relative;
+              padding:26px 18px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
               background:linear-gradient(180deg,#241447,#17102b)}
     #btnLeft,#btnRight{width:88px;height:88px}
     #btnJump{width:118px;height:118px;font-size:24px}
@@ -136,15 +145,17 @@
     #menu{background-position:center 6%}
   }
   @media (orientation:portrait){
-    #menu{background-size:100% auto;background-position:center top}
+    /* arte desce pra faixa das pílulas (hub/tela cheia) não cobrir o título */
+    #menu{background-size:100% auto;background-position:center calc(58px + env(safe-area-inset-top,0px))}
     #menu::after{background:linear-gradient(180deg,rgba(23,16,43,.18) 0%,transparent 26%,
       rgba(23,16,43,.45) 52%,rgba(23,16,43,.96) 72%)}
   }
   @media (orientation:landscape){
-    /* capa em altura cheia à esquerda + botões à direita: tela toda ocupada */
+    /* capa em altura cheia à esquerda + botões à direita: tela toda ocupada;
+       o painel da arte começa abaixo da faixa das pílulas pra não cobrir o título */
     #menu{background:linear-gradient(115deg,#3a1c63 0%,#5c2456 46%,#8a3a4a 78%,#c96a3a 100%)}
-    .menu-art{display:block;position:absolute;left:0;top:0;bottom:0;width:56%;z-index:0;
-      background:none center 14%/cover no-repeat;
+    .menu-art{display:block;position:absolute;left:0;top:78px;bottom:0;width:56%;z-index:0;
+      background:none center 10%/cover no-repeat;
       -webkit-mask-image:linear-gradient(90deg,#000 78%,transparent 100%);
               mask-image:linear-gradient(90deg,#000 78%,transparent 100%)}
     #menu::after{background:linear-gradient(90deg,transparent 52%,rgba(23,16,43,.38) 74%,rgba(23,16,43,.72) 100%),
@@ -1569,7 +1580,7 @@ function drawBeachBackground(L,th){
   /* mar */
   var sg=ctx.createLinearGradient(0,horizon,0,GY+80);
   sg.addColorStop(0,"#35b6c9"); sg.addColorStop(0.5,"#1d8fb8"); sg.addColorStop(1,"#146b96");
-  ctx.fillStyle=sg; ctx.fillRect(G.camX-4,horizon,w+8,GY+90-horizon);
+  ctx.fillStyle=sg; ctx.fillRect(G.camX-4,horizon,w+8,G.camY+view.h+12-horizon);
   ctx.fillStyle="rgba(255,240,200,.55)"; ctx.fillRect(G.camX-4,horizon,w+8,3);
   ctx.strokeStyle="rgba(255,255,255,.75)"; ctx.lineWidth=2.4; ctx.lineCap="round";
   for(var r2=0;r2<5;r2++){
@@ -1713,7 +1724,9 @@ function drawPlat(pl,L){
   var th=THEMES[L.tema], x=pl.x, y=pl.y;
   if(pl.type==="falling"&&pl.state==="shaking") x+=(Math.random()-0.5)*3;
   if(pl.type==="ground"){
-    ctx.fillStyle=th.dirt; ctx.fillRect(x,y,pl.w,pl.h);
+    /* estende o chão até o fim da vista: em tela alta nunca sobra céu embaixo */
+    var gh=Math.max(pl.h,G.camY+view.h+12-y);
+    ctx.fillStyle=th.dirt; ctx.fillRect(x,y,pl.w,gh);
     ctx.fillStyle="rgba(0,0,0,.18)";
     for(var i=0;i<pl.w;i+=74) ctx.fillRect(x+i+hash(x+i)*30,y+34+hash(i+x)*70,26,9);
     ctx.fillStyle=th.top; ctx.fillRect(x,y,pl.w,20);

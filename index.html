@@ -4,7 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" href="/api/img?g=favicon">
+    <meta name="description" content="Xixi Certeiro, Boliche do Boteco e Corre pro Bar num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+    <meta name="theme-color" content="#0a1736">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Resenha Games — 3 jogos de boteco no celular">
+    <meta property="og:description" content="Xixi Certeiro, Boliche do Boteco e Corre pro Bar num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+    <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <title>Resenha Games</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -567,7 +576,7 @@
         <div>
           <div class="mission-kicker">Missão do dia <span id="mission-date"></span></div>
           <h2 id="mission-title">Vença 3 fases hoje</h2>
-          <p id="mission-hint">Jogue uma fase pra começar a contar.</p>
+          <p id="mission-hint">Vença fases pra contar.</p>
         </div>
         <div class="mission-score">
           <strong id="mission-progress">0/3</strong>
@@ -655,11 +664,11 @@
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
       var MISSOES = [
-        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche ou os dois." },
+        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche ou Corre pro Bar." },
         { meta: 2, titulo: "Dobradinha da resenha", dica: "Vença 2 fases hoje, no jogo que quiser." },
         { meta: 4, titulo: "Maratona do boteco", dica: "Vença 4 fases hoje pra fechar a conta." },
         { meta: 1, titulo: "Primeira vitória do dia", dica: "Vença 1 fase hoje pra abrir a resenha." },
-        { meta: 3, titulo: "Trio campeão", dica: "Vença 3 fases hoje entre Xixi e Boliche." },
+        { meta: 3, titulo: "Trio campeão", dica: "Vença 3 fases hoje entre os três jogos." },
         { meta: 2, titulo: "Duas pra esquentar", dica: "Vença 2 fases hoje e mantém o ritmo." }
       ];
 
@@ -729,7 +738,7 @@
       document.getElementById("mission-hint").textContent = missaoCumprida
         ? "Missão cumprida. A resenha tá em dia!"
         : (!stats.existe
-            ? "Jogue uma fase pra começar a contar."
+            ? "Vença fases pra contar."
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
@@ -855,14 +864,14 @@
       });
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsDois = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0);
+      var jogouOsTres = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
         { nome: "30 vitórias", icone: "30", atual: Math.min(stats.totalWins, 30), meta: 30 },
         { nome: "25 estrelas", icone: "★", atual: Math.min(stats.totalStars, 25), meta: 25 },
         { nome: "60 estrelas", icone: "★★", atual: Math.min(stats.totalStars, 60), meta: 60 },
-        { nome: "Jogou os dois jogos", icone: "2", atual: jogouOsDois, meta: 2 },
+        { nome: "Jogou os três jogos", icone: "3", atual: jogouOsTres, meta: 3 },
         {
           nome: "Missão cumprida",
           icone: "◎",

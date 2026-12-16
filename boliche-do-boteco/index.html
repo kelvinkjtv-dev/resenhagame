@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
+<meta name="description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
+<meta name="theme-color" content="#2a1408">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Boliche do Boteco — Resenha Games">
+<meta property="og:description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
+<meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=boliche">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <title>Boliche do Boteco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
@@ -28,7 +37,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 @keyframes sway{0%,100%{transform:rotate(-2.2deg)}50%{transform:rotate(2.2deg)}}
 @media (prefers-reduced-motion:reduce){#menu .ze{animation:none}}
 .bigbtn{display:block;width:min(72vw,330px);padding:13px 10px;margin:0 auto;border-radius:18px;
-  font-family:"Luckiest Guy",sans-serif;font-size:clamp(22px,6vmin,30px);letter-spacing:.03em;
+  font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(22px,6vmin,30px);letter-spacing:.03em;
   background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;border-bottom:6px solid #b85e00;
   box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .bigbtn:active{transform:translateY(3px);border-bottom-width:3px}
@@ -49,7 +58,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .tagline{font-weight:800;color:#ffcf87;text-shadow:0 2px 4px #000;font-size:clamp(14px,3.8vmin,18px)}
 .sub{align-items:center;padding:14px;gap:12px;overflow:hidden}
-.sub h2{font-family:"Luckiest Guy",sans-serif;font-size:clamp(26px,7vmin,38px);margin:2px 0;color:#ffb340;
+.sub h2{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(26px,7vmin,38px);margin:2px 0;color:#ffb340;
   text-shadow:0 3px 0 #7a3c00,0 6px 14px rgba(0,0,0,.6)}
 .backRow{width:min(94vw,560px);display:flex;justify-content:flex-start}
 .backBtn{background:rgba(0,0,0,.4);border:2px solid #ffb340;color:#ffcf87;font-weight:800;
@@ -58,7 +67,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .lvl{background:linear-gradient(#7a4218,#4c2608);border:3px solid #ffb340;border-radius:14px;
   padding:5px 3px 4px;text-align:center;min-height:0;overflow:hidden;box-shadow:0 6px 14px rgba(0,0,0,.45);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.lvl .n{font-family:"Luckiest Guy",sans-serif;font-size:clamp(18px,5vmin,27px);color:#fff;line-height:1}
+.lvl .n{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(18px,5vmin,27px);color:#fff;line-height:1}
 .lvl .nm{font-size:11px;font-weight:800;color:#ffcf87;line-height:1.1}
 .lvl .st{font-size:13px;letter-spacing:2px;line-height:1.1}
 .lvl.locked{opacity:.45;filter:grayscale(.7)}
@@ -80,9 +89,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #hud .iconBtn{width:38px;height:38px;border-radius:12px;background:rgba(0,0,0,.45);
   border:2px solid rgba(255,179,64,.7);font-size:20px;flex:none;display:flex;align-items:center;justify-content:center}
 #hudTitle{flex:1;min-width:0}
-#hudTitle .t{font-family:"Luckiest Guy",sans-serif;font-size:clamp(12px,3.3vw,20px);color:#ffb340;
+#hudTitle .t{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(14px,3.8vw,21px);color:#ffb340;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 3px #000}
-#hudTitle .s{font-size:12.5px;white-space:nowrap;font-weight:800;color:#ffcf87}
+#hudTitle .s{font-size:13.5px;white-space:nowrap;font-weight:800;color:#ffcf87}
 #hudScore{text-align:right;font-weight:800;line-height:1.05}
 #hudScore .pts{font-size:clamp(15px,4.4vw,21px);white-space:nowrap;color:#ffd94d;text-shadow:0 2px 3px #000}
 #hudScore .balls{font-size:15px;letter-spacing:3px}
@@ -90,7 +99,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #cv:active{cursor:grabbing}
 #phrase{position:absolute;top:13%;background:rgba(20,8,0,.55);padding:4px 18px;border-radius:999px;left:50%;transform:translateX(-50%) scale(.8);z-index:5;
-  font-family:"Luckiest Guy",sans-serif;font-size:clamp(23px,7.2vw,42px);color:#ffd94d;white-space:nowrap;
+  font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(23px,7.2vw,42px);color:#ffd94d;white-space:nowrap;
   text-shadow:0 3px 0 #b85e00,0 6px 16px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 #phrase.show{opacity:1;transform:translateX(-50%) scale(1)}
 #dragHint{position:absolute;top:17%;left:50%;transform:translateX(-50%);z-index:5;display:none;
@@ -104,7 +113,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .panel{padding:7px 10px 11px;background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6))}
 #dirPanel{grid-area:dir}#forcePanel{grid-area:force}
 .panel .lab{font-size:13px;font-weight:800;color:#ffcf87;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:baseline}
-.panel .val{font-family:"Luckiest Guy",sans-serif;font-size:25px;color:#fff;text-shadow:0 2px 3px #000}
+.panel .val{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:25px;color:#fff;text-shadow:0 2px 3px #000}
 .meterRow{display:flex;align-items:center;gap:7px;margin-top:3px}
 .pm{width:42px;height:48px;border-radius:12px;background:rgba(0,0,0,.5);border:2px solid rgba(255,179,64,.8);
   font-size:22px;font-weight:800;flex:none;display:flex;align-items:center;justify-content:center}
@@ -120,7 +129,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   background:linear-gradient(90deg,#37b24d,#ffd94d 55%,#ff7b1c 80%,#e03131)}
 #forceMeter .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.6%,rgba(0,0,0,.35) 9.6% 10%)}
 #rollRow{display:flex;margin-top:8px}
-#rollBtn{flex:1;height:60px;border-radius:999px;font-family:"Luckiest Guy",sans-serif;font-size:29px;
+#rollBtn{flex:1;height:60px;border-radius:999px;font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:29px;
   background:radial-gradient(circle at 35% 30%,#ffe066,#ff9d1c 65%,#e06f00);color:#4a1e00;
   border-bottom:7px solid #9c4d00;box-shadow:0 10px 22px rgba(0,0,0,.55);letter-spacing:.04em}
 #rollBtn:active{transform:translateY(3px);border-bottom-width:3px}
@@ -140,6 +149,13 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   #phrase{font-size:clamp(24px,6vh,40px)}
 }
 @media (max-width:480px){#hud #btnFullGame{display:none}}
+@media (orientation:portrait) and (min-height:700px){
+  #menu{justify-content:space-evenly;gap:2.6vmin;
+    padding:calc(66px + env(safe-area-inset-top,0px)) 2vmin calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #menu .cover{width:min(74vw,400px)}
+  #menu .ze{height:min(34vmin,300px)}
+  .menuBtns{gap:12px}
+}
 @media (max-height:620px) and (orientation:portrait){
   #menu .cover{width:min(38vmin,230px)} .bigbtn{padding:10px}
 }
@@ -148,7 +164,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .popBtns a.bigbtn{text-decoration:none;text-align:center;box-sizing:border-box}
 .popCard{background:linear-gradient(#6b3a14,#3d1f07);border:4px solid #ffb340;border-radius:24px;
   padding:20px;text-align:center;width:min(92vw,380px);box-shadow:0 20px 50px rgba(0,0,0,.7)}
-.popCard h2{font-family:"Luckiest Guy",sans-serif;margin:0 0 2px;font-size:31px;color:#ffd94d;text-shadow:0 3px 0 #7a3c00}
+.popCard h2{font-family:"Luckiest Guy","Baloo 2",sans-serif;margin:0 0 2px;font-size:31px;color:#ffd94d;text-shadow:0 3px 0 #7a3c00}
 .popStars{font-size:50px;letter-spacing:8px;line-height:1.15}
 .popStars span{opacity:.22;display:inline-block}
 .popStars span.lit{opacity:1;animation:pop .45s ease both}
@@ -167,7 +183,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .tourneyLines .tot{border-top:2px solid rgba(255,179,64,.6);margin-top:6px;padding-top:6px;
   color:#ffd94d;font-size:19px;text-align:center}
 .tourneyMedal{font-size:64px;line-height:1.1}
-.recVal{color:#ffd94d;font-family:"Luckiest Guy",sans-serif;font-size:23px;white-space:nowrap}
+.recVal{color:#ffd94d;font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:23px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -994,7 +1010,7 @@ function proj(x,y){
     return{cx:lerp(W*0.21,W*0.97,tp),cy:H*0.56+x*halfH,unit:halfH,tp};
   }
   const halfW=lerp(W*0.47,W*0.185,tp);
-  return{cx:W/2+x*halfW,cy:lerp(H*0.99,H*0.12,tp),unit:halfW,tp};
+  return{cx:W/2+x*halfW,cy:lerp(H*1.0,H*0.12,tp),unit:halfW,tp};
 }
 function lanePoly(x0,x1,y0,y1){
   const a=proj(x0,y0),b=proj(x1,y0),c=proj(x1,y1),d=proj(x0,y1);
@@ -1032,7 +1048,7 @@ function drawBackground(now){
   }
   // neon sign
   ctx.save();
-  ctx.font='700 '+Math.round(landscape()?H*0.075:W*0.062)+'px "Luckiest Guy",sans-serif';
+  ctx.font='700 '+Math.round(landscape()?H*0.075:W*0.062)+'px "Luckiest Guy","Baloo 2",sans-serif';
   ctx.textAlign='center';
   ctx.shadowColor='#ff9d1c';ctx.shadowBlur=16;
   ctx.fillStyle='#ffd94d';
@@ -1041,6 +1057,7 @@ function drawBackground(now){
   // side floor
   ctx.fillStyle='#241105';
   if(landscape()){ctx.fillRect(0,H*0.93,W,H*0.07);}
+  else{ctx.fillRect(0,H*0.955,W,H*0.045);}
 }
 function drawLane(now){
   const lvl=LEVELS[G.level],L=lvl.L;

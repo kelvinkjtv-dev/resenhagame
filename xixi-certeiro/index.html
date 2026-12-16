@@ -3,13 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#6ecbf5" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Xixi Certeiro" />
-    <meta name="description" content="Jogo de mira: o Zé Bêbado parado, o alvo parado, e a gravidade de cada planeta mudando o arco da gota. Terra, Lua, Marte e Planeta Gigante!" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/png" href="/api/img?g=favicon">
+    <meta name="description" content="Mira ângulo e força pra acertar o alvo em 4 planetas com gravidades diferentes. 32 fases, desafio do dia e personagens desbloqueáveis.">
+    <meta name="theme-color" content="#6ecbf5">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Xixi Certeiro — Resenha Games">
+    <meta property="og:description" content="Mira ângulo e força pra acertar o alvo em 4 planetas com gravidades diferentes. 32 fases, desafio do dia e personagens desbloqueáveis.">
+    <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=xixi">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <title>Xixi Certeiro</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -280,7 +287,7 @@
       .drunk-dot.on-mid { background: #ff9f43; }
       .drunk-dot.on-high { background: #ff6b4a; }
       .top-buttons { display: flex; gap: .35rem; flex-shrink: 0; }
-      .top-btn { width: 2.75rem; height: 2.75rem; border-radius: 14px; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+      .top-btn { width: 2.75rem; height: 2.75rem; min-width: 44px; min-height: 44px; border-radius: 14px; font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 
       /* polegar esquerdo: inclinação compacta no canto */
       .angle-panel { position: absolute; left: .55rem; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .55rem); width: 150px; border-radius: 18px; padding: .45rem .55rem; z-index: 10; }
@@ -290,7 +297,7 @@
       #angle-gauge { touch-action: none; outline: none; }
       #angle-gauge svg { display: block; width: 100%; }
       .fine-row { display: flex; gap: .4rem; margin-top: .15rem; }
-      .fine-btn { flex: 1; height: 2.45rem; border-radius: 11px; background: var(--bg); border: 1.5px solid rgba(30,42,58,.2); font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+      .fine-btn { position: relative; flex: 1; height: 2.75rem; min-height: 44px; border-radius: 11px; background: var(--bg); border: 1.5px solid rgba(30,42,58,.2); font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 
       /* polegar direito: força + MIJAR */
       .right-controls { position: absolute; right: .55rem; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .55rem); display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; z-index: 10; }
@@ -309,7 +316,7 @@
         background: radial-gradient(circle at 35% 30%, #ffffff, #ffe9a8 55%, #f5c518);
       }
       .power-side { width: 50px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 1px 0; }
-      .power-side .fine-btn { flex: none; width: 2.6rem; height: 2.45rem; }
+      .power-side .fine-btn { flex: none; width: 2.75rem; height: 2.75rem; min-width: 44px; min-height: 44px; }
       .power-side .lbl { font-size: 15px; line-height: 1; text-align: center; }
       .power-side .val { font-size: 25px; font-weight: 800; line-height: 1.15; text-align: center; }
       .power-side .val span { font-size: 14px; color: var(--dim); }
@@ -338,16 +345,16 @@
       @media (max-height: 500px) {
         .angle-panel { width: 138px; padding: .38rem .48rem; }
         .angle-head .val { font-size: 21px; }
-        .fine-btn { height: 2.2rem; }
+        .fine-btn { height: 2.75rem; }
         .power-panel { gap: .26rem; padding: .32rem; }
         #power-bar { height: 112px; width: 2.4rem; }
-        .power-side { width: 40px; }
-        .power-side .fine-btn { width: 2.3rem; height: 2.2rem; }
+        .power-side { width: 44px; }
+        .power-side .fine-btn { width: 2.75rem; height: 2.75rem; }
         .power-side .val { font-size: 22px; }
         #btn-mijar { width: 98px; height: 98px; }
         #btn-mijar .drop { font-size: 30px; }
         #btn-mijar .word { font-size: 19px; }
-        .top-btn { width: 2.55rem; height: 2.55rem; font-size: 1.05rem; border-radius: 12px; }
+        .top-btn { width: 2.75rem; height: 2.75rem; font-size: 1.05rem; border-radius: 12px; }
         .topbar { padding-top: calc(env(safe-area-inset-top, 0px) + .3rem); }
         .hud-pill { font-size: 13.5px; padding: .26rem .55rem; }
         .scoreboard { padding: .18rem .65rem .14rem; }
@@ -379,7 +386,8 @@
         }
         .angle-head .lbl { font-size: 14px; }
         .angle-head .val { font-size: 19px; }
-        .fine-btn { height: 2rem; }
+        .fine-btn { height: 2rem; min-height: 0; }
+        .fine-btn::after { content: ""; position: absolute; inset: -6px; }
         .right-controls {
           right: .45rem;
           bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .45rem);
@@ -388,7 +396,7 @@
         .power-panel { width: min(74px, 10vw); gap: .22rem; padding: .32rem; }
         #power-bar { flex: 1 1 auto; width: auto; min-width: 18px; height: 96px; }
         .power-side { width: min(32px, 4.35vw); }
-        .power-side .fine-btn { width: 100%; height: 2rem; }
+        .power-side .fine-btn { width: 100%; height: 2rem; min-width: 0; min-height: 0; }
         .power-side .lbl { font-size: 13px; }
         .power-side .val { font-size: 17px; }
         .power-side .val span { font-size: 10.5px; }
@@ -403,7 +411,7 @@
         .meter-track { height: .58rem; }
         .meter-row .val { font-size: 11px; min-width: 40px; }
         .scoreboard .foot { margin-top: .06rem; font-size: 10px; }
-        .top-btn { width: 2.3rem; height: 2.3rem; font-size: .95rem; border-radius: 11px; }
+        .top-btn { width: 2.75rem; height: 2.75rem; font-size: .95rem; border-radius: 11px; }
       }
 
       /* ---------- popups ---------- */
@@ -469,7 +477,7 @@
         .btn-daily { height: clamp(54px, 8dvh, 70px); font-size: clamp(18px, 5.4vw, 25px); }
         .btn-daily .daily-sub { font-size: 13px; }
         .menu-right { flex: 1; width: 100%; min-height: 0; }
-        .menu-right img { height: min(36dvh, 340px); }
+        .menu-right img { height: min(44dvh, 470px); }
         .char-name-pill { font-size: 16px; bottom: .4rem; }
         .corner-pill { font-size: 16px; }
         .corner-btn { width: 48px; height: 48px; font-size: 22px; }
@@ -515,7 +523,7 @@
         .setting-row .lbl { font-size: 18px; }
         .setting-action { font-size: 16px; padding: .55rem .9rem; }
         /* jogo: HUD / campo / controles empilhados */
-        #screen-game { display: flex; flex-direction: column; }
+        #screen-game { display: flex; flex-direction: column; height: 100dvh; }
         .topbar {
           position: relative; inset: auto; order: 1; flex-wrap: wrap; gap: .45rem;
           padding: calc(env(safe-area-inset-top, 0px) + .5rem) .6rem .45rem;
@@ -525,7 +533,7 @@
         .hud-pill .hud-extra { display: inline; }
         .top-buttons { order: 2; margin-left: auto; }
         .top-btn {
-          width: clamp(38px, 11vw, 44px); height: clamp(38px, 11vw, 44px);
+          width: clamp(44px, 11vw, 48px); height: clamp(44px, 11vw, 48px);
           font-size: 1.05rem; border-radius: 13px;
         }
         .scoreboard {
@@ -537,7 +545,7 @@
         #game-hint { order: 3; background: var(--bg); padding: .32rem .6rem 0; }
         .controls-row {
           display: flex; order: 4; align-items: stretch; justify-content: center;
-          gap: .6rem; background: var(--bg);
+          gap: .6rem; background: var(--bg); margin-top: auto;
           padding: .5rem .65rem calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .65rem);
         }
         .angle-panel { position: static; width: clamp(112px, 32vw, 160px); padding: .5rem .55rem; }
@@ -545,11 +553,11 @@
         .fine-btn { height: 2.75rem; }
         .right-controls { position: static; flex-direction: row; align-items: center; gap: .6rem; }
         .power-panel { gap: .4rem; padding: .5rem; }
-        #power-bar { width: clamp(40px, 11.5vw, 50px); height: clamp(124px, 19dvh, 172px); }
+        #power-bar { width: clamp(40px, 11.5vw, 50px); height: clamp(124px, 21dvh, 198px); }
         .power-side { width: 48px; }
-        .power-side .fine-btn { width: 2.6rem; height: 2.6rem; }
+        .power-side .fine-btn { width: 2.75rem; height: 2.75rem; }
         .power-side .val { font-size: 22px; }
-        #btn-mijar { width: clamp(88px, 25vw, 120px); height: clamp(88px, 25vw, 120px); }
+        #btn-mijar { width: clamp(88px, 25vw, 130px); height: clamp(88px, 25vw, 130px); }
         #btn-mijar .drop { font-size: clamp(28px, 8.5vw, 38px); }
         #btn-mijar .word { font-size: clamp(17px, 5.2vw, 23px); }
         #level-card {
@@ -579,7 +587,7 @@
         .meter-track { height: .68rem; }
         .scoreboard .foot { font-size: 11.5px; }
         .angle-panel { width: clamp(104px, 30vw, 140px); }
-        .fine-btn { height: 2.5rem; }
+        .fine-btn { height: 2.75rem; }
         #power-bar { height: clamp(104px, 20dvh, 128px); }
       }
       /* retrato estreito: controles cabem lado a lado sem apertar */
@@ -593,10 +601,10 @@
         .right-controls { gap: .45rem; }
         .power-panel { gap: .3rem; padding: .4rem; }
         #power-bar { width: 36px; }
-        .power-side { width: 36px; }
-        .power-side .fine-btn { width: 2.25rem; height: 2.4rem; }
+        .power-side { width: 44px; }
+        .power-side .fine-btn { width: 2.75rem; height: 2.75rem; }
         .power-side .val { font-size: 18px; }
-        .top-btn { width: 36px; height: 36px; font-size: .95rem; }
+        .top-btn { width: 44px; height: 44px; font-size: .95rem; }
         #btn-mijar { width: clamp(76px, 24vw, 88px); height: clamp(76px, 24vw, 88px); }
         #btn-mijar .drop { font-size: 26px; }
         #btn-mijar .word { font-size: 15px; }
@@ -4198,11 +4206,44 @@ function draw() {
   const { scale, ox, oy } = viewTransform();
   const gravity = planetById(e.level.planet).gravityPx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle =
-    e.level.planet === "terra" ? ((e.level.order || 1) >= 7 ? "#7a5aa8" : "#7ed3f7") :
-    e.level.planet === "lua" ? "#070b1a" :
-    e.level.planet === "marte" ? "#e8a06a" : "#3b2a63";
+  // céu em degradê até o horizonte; em telas altas o céu extra ganha
+  // nuvens (ou estrelas no espaço) pra não virar faixa vazia
+  const skyStops =
+    e.level.planet === "terra" ? ((e.level.order || 1) >= 7 ? ["#4a3378", "#7a5aa8", "#d98bb0"] : ["#45b1ec", "#7ed3f7", "#cdf2ff"]) :
+    e.level.planet === "lua" ? ["#02040c", "#070b1a", "#16213f"] :
+    e.level.planet === "marte" ? ["#cf7040", "#e8a06a", "#f6cd9d"] : ["#1d1138", "#3b2a63", "#5f4396"];
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+  skyGrad.addColorStop(0, skyStops[0]);
+  skyGrad.addColorStop(0.72, skyStops[1]);
+  skyGrad.addColorStop(1, skyStops[2]);
+  ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, h);
+  if (oy > 24) {
+    if (e.level.planet === "terra" || e.level.planet === "marte") {
+      ctx.fillStyle = e.level.planet === "terra" ? "rgba(255,255,255,.85)" : "rgba(255,225,190,.7)";
+      for (let i = 0; i < 4; i++) {
+        const cxp = ((i * 0.27 + 0.08) * (w + 240) + e.time * (5 + i * 2)) % (w + 240) - 120;
+        const cyp = oy * (0.22 + 0.19 * i);
+        const cs = 0.7 + (i % 3) * 0.28;
+        ctx.beginPath();
+        ctx.ellipse(cxp, cyp, 46 * cs, 15 * cs, 0, 0, 6.29);
+        ctx.ellipse(cxp + 30 * cs, cyp + 4 * cs, 32 * cs, 11 * cs, 0, 0, 6.29);
+        ctx.ellipse(cxp - 32 * cs, cyp + 5 * cs, 28 * cs, 10 * cs, 0, 0, 6.29);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      for (let i = 0; i < 26; i++) {
+        const sxp = ((i * 137.5) % 100) / 100 * w;
+        const syp = ((i * 61.7) % 100) / 100 * oy;
+        ctx.globalAlpha = 0.35 + ((i * 29) % 10) / 16;
+        ctx.beginPath();
+        ctx.arc(sxp, syp, 1 + (i % 3) * 0.5, 0, 6.29);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
   let preview = null;
