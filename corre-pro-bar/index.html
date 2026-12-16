@@ -421,12 +421,31 @@
 <script src="assets/a22.js"></script>
 <script src="assets/a23.js"></script>
 <script src="assets/a24.js"></script>
+<script src="assets/voz-bebado-0.js"></script>
+<script src="assets/voz-bike-0.js"></script>
+<script src="assets/voz-carrinho1-0.js"></script>
+<script src="assets/voz-carrinho2-0.js"></script>
+<script src="assets/voz-feira-0.js"></script>
+<script src="assets/voz-feirante-0.js"></script>
+<script src="assets/voz-passa-pra-casa-0.js"></script>
+<script src="assets/voz-sinal-0.js"></script>
+<script src="assets/voz-sitio-0.js"></script>
+<script src="assets/voz-te-peguei-0.js"></script>
+<script src="assets/voz-tonto-0.js"></script>
+<script src="assets/voz-vovo1-0.js"></script>
+<script src="assets/voz-vovo2-0.js"></script>
+<script src="assets/voz-ze-venceu-0.js"></script>
 <script>
 document.getElementById('menu').style.backgroundImage='url('+__A[0]+')';
 var __ma=document.querySelector('.menu-art'); if(__ma) __ma.style.backgroundImage='url('+__A[1]+')';
 </script>
 <script>
 "use strict";
+/* TEMPORÁRIO (pedido do Kelvin em 2026-12-16): libera todas as fases e
+   mundos pra teste. Voltar pra false quando ele pedir. Só afeta
+   seleção/exibição — S.unlocked e as estrelas salvas nunca são alterados. */
+var TEST_UNLOCK_ALL = true;
+function effUnlocked(){ return TEST_UNLOCK_ALL ? LEVELS.length : S.unlocked; }
 /* CORRE PRO BAR — plataforma 2D do Resenha Games.
    O Zé da Lata precisa chegar no bar antes do happy hour acabar.
    Mundo 1 "Saindo de casa": 6 fases definidas em dados (LEVELS). */
@@ -852,14 +871,14 @@ function syncSharedStats(isWin){
 /* ---------- áudio / vibração ---------- */
 var AC=null;
 function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
-  if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+  if(AC&&AC.state==="suspended") AC.resume(); decodeVoices(); return AC; }
 function beep(f0,f1,dur,type,vol,delay){
   if(!S.settings.sound) return; var ac=audio(); if(!ac) return;
   var t=ac.currentTime+(delay||0), o=ac.createOscillator(), g=ac.createGain();
   o.type=type||"square"; o.frequency.setValueAtTime(f0,t);
   o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
   g.gain.setValueAtTime(vol||0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+  o.connect(g); g.connect(sfxBus(ac)); o.start(t); o.stop(t+dur+0.02);
 }
 var sfx={
   jump:function(){ beep(320,760,0.16,"square",0.06); },
@@ -889,6 +908,105 @@ var sfx={
   baa:function(){ beep(340,300,0.12,"sawtooth",0.07); beep(360,310,0.12,"sawtooth",0.07,0.1); beep(330,290,0.16,"sawtooth",0.07,0.2); }
 };
 function vib(ms){ if(S.settings.vib && navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
+
+/* ---------- vozes dos personagens (áudio real!) ----------
+   WebAudio com buffers decodificados; fallback <audio> se a decodificação
+   falhar. Respeita S.settings.sound (mudo = sem voz), abaixa os efeitos
+   enquanto alguém fala (ducking) e nunca sobrepõe duas falas: uma fala
+   nova só interrompe outra de prioridade menor (pegar/vencer=3, patroa=2,
+   ambiente=1). O áudio só sai depois do primeiro toque (audio() é chamado
+   nos botões/controles), como manda o autoplay mobile. */
+var VOICE_FILES={
+  passa:__AUD["assets/voz-passa-pra-casa.mp3"], peguei:__AUD["assets/voz-te-peguei.mp3"],
+  tonto:__AUD["assets/voz-tonto.mp3"], bike:__AUD["assets/voz-bike.mp3"],
+  sinal:__AUD["assets/voz-sinal.mp3"], feira:__AUD["assets/voz-feira.mp3"],
+  sitio:__AUD["assets/voz-sitio.mp3"],
+  carrinho1:__AUD["assets/voz-carrinho1.mp3"], carrinho2:__AUD["assets/voz-carrinho2.mp3"],
+  bebado:__AUD["assets/voz-bebado.mp3"],
+  vovo1:__AUD["assets/voz-vovo1.mp3"], vovo2:__AUD["assets/voz-vovo2.mp3"],
+  feirante:__AUD["assets/voz-feirante.mp3"], zeVenceu:__AUD["assets/voz-ze-venceu.mp3"]
+};
+var VOICE_TEXT={
+  passa:"Passa pra casa! Hoje tu não vai pro bar!",
+  peguei:"Te peguei! Pra casa, agora! 🩴",
+  tonto:"Ele tá tonto! kkkk 😂",
+  bike:"De bike eu te pego, Zé! 🚲",
+  sinal:"Esse sinal não vai me parar! 😤",
+  feira:"Na feira tu não se esconde, Zé!",
+  sitio:"No sítio tu não escapa!"
+};
+var VOICE_DUR={passa:2.8,peguei:2.6,tonto:2.2,bike:2.1,sinal:2.2,feira:2.1,sitio:2.1,
+  carrinho1:2.6,carrinho2:2.6,bebado:2.6,vovo1:3.6,vovo2:2.7,feirante:2.2,zeVenceu:1.8};
+var VOICE_PRI={peguei:3,zeVenceu:3,passa:2,bike:2,feira:2,sitio:2,sinal:2,tonto:2,
+  carrinho1:1,carrinho2:1,bebado:1,vovo1:1,vovo2:1,feirante:1};
+var voiceRaw={},voiceBuf={},voiceSrc=null,voiceEl=null,voiceBusyUntil=0,voiceLog=[];
+var voiceCurPri=0,voiceCurKey=null;
+var carrinhoAlt=0,vovoAlt=0; /* alternam as falas da dona do carrinho e da vovó */
+var sfxGain=null,voiceGain=null;
+function sfxBus(ac){ if(!sfxGain){ sfxGain=ac.createGain(); sfxGain.gain.value=1; sfxGain.connect(ac.destination); } return sfxGain; }
+function duckSfx(on){ if(!AC) return; if(!sfxGain) sfxBus(AC);
+  try{ sfxGain.gain.setTargetAtTime(on?0.3:1,AC.currentTime,0.05); }catch(e){ sfxGain.gain.value=on?0.3:1; } }
+function loadVoiceRaw(){
+  Object.keys(VOICE_FILES).forEach(function(k){
+    var src=VOICE_FILES[k];
+    try{
+      if(src.indexOf("data:")===0){
+        var bin=atob(src.split(",")[1]), u=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+        voiceRaw[k]=u.buffer;
+      } else if(typeof fetch==="function"){
+        fetch(src).then(function(r){ return r.arrayBuffer(); })
+          .then(function(ab){ voiceRaw[k]=ab; decodeVoices(); }).catch(function(){});
+      }
+    }catch(e){}
+  });
+}
+function decodeVoices(){
+  if(!AC) return;
+  Object.keys(voiceRaw).forEach(function(k){
+    if(voiceBuf[k]||!voiceRaw[k]) return;
+    try{ AC.decodeAudioData(voiceRaw[k].slice(0),function(b){ voiceBuf[k]=b; },function(){}); }catch(e){}
+  });
+}
+function stopVoice(){
+  if(voiceSrc){ try{ voiceSrc.onended=null; voiceSrc.stop(); }catch(e){} voiceSrc=null; }
+  if(voiceEl){ try{ voiceEl.pause(); }catch(e){} voiceEl=null; }
+  voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; duckSfx(false);
+}
+function voiceBusy(){ return performance.now()/1000<voiceBusyUntil; }
+function playVoice(key){
+  if(!S.settings.sound) return false;
+  var pri=VOICE_PRI[key]||1;
+  if(voiceBusy()&&pri<=voiceCurPri) return false; /* só interrompe prioridade menor */
+  stopVoice();
+  voiceCurPri=pri; voiceCurKey=key;
+  voiceLog.push({key:key,t:performance.now()/1000});
+  voiceBusyUntil=performance.now()/1000+(VOICE_DUR[key]||2.2);
+  if(G&&G.wife&&VOICE_TEXT[key]){ G.wife.voiceText=VOICE_TEXT[key]; G.wife.voiceTextT=(VOICE_DUR[key]||2.2)+0.3; }
+  var ac=audio(); if(!ac) return true;
+  if(!voiceGain){ voiceGain=ac.createGain(); voiceGain.gain.value=0.95; voiceGain.connect(ac.destination); }
+  if(voiceBuf[key]){
+    voiceBusyUntil=performance.now()/1000+(voiceBuf[key].duration||VOICE_DUR[key]||2.2);
+    var src=ac.createBufferSource(); src.buffer=voiceBuf[key]; src.connect(voiceGain);
+    voiceSrc=src; duckSfx(true);
+    src.onended=function(){ if(voiceSrc===src){ voiceSrc=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; duckSfx(false); } };
+    try{ src.start(); }catch(e){}
+  } else {
+    decodeVoices();
+    try{
+      var a=new Audio(VOICE_FILES[key]); a.volume=0.95; voiceEl=a; duckSfx(true);
+      a.onended=function(){ if(voiceEl===a){ voiceEl=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; duckSfx(false); } };
+      var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){});
+    }catch(e){}
+  }
+  return true;
+}
+function wifeChaseVoice(){
+  var L=G.L, mundo=L.mundo||1;
+  var key=mundo===4?"feira":mundo===5?"sitio":(L.bike?"bike":"passa");
+  playVoice(key);
+}
+loadVoiceRaw();
 
 /* ---------- sprites ---------- */
 function loadImg(src){ var i=new Image(); i.src=src; return i; }
@@ -987,7 +1105,8 @@ function startLevel(i){
       lastTickSec:-1, wife:null,
       p:{x:70,y:GY-52,w:34,h:52,vx:0,vy:0,dir:1,onGround:false,coyote:0,buffer:0,
          invuln:0,standPlat:null,jumpCut:false,squash:0,runT:0} };
-  if(L.esposa) G.wife={x:G.spawnX-(L.bike?430:360),y:GY,dir:1,delay:1.25,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0};
+  if(L.esposa) G.wife={x:G.spawnX-(L.bike?430:360),y:GY,dir:1,delay:1.25,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0,chaseVoiced:false,voiceText:"",voiceTextT:0};
+  carrinhoAlt=0; vovoAlt=0;
   input.left=input.right=input.jump=input.jumpPressed=false;
   showScreen("playing");
   if(L.bike) toast("🚲 A PATROA VEM DE BIKE!","Mundo "+mundoOf(i)+" • Fase "+((i%6)+1)+" — "+L.nome+" • Não para, Zé!");
@@ -996,7 +1115,7 @@ function startLevel(i){
   updateHUD();
 }
 function nextLevel(){
-  for(var i=0;i<LEVELS.length;i++) if(!S.stars[i]) return Math.min(i,S.unlocked-1);
+  for(var i=0;i<LEVELS.length;i++) if(!S.stars[i]) return Math.min(i,effUnlocked()-1);
   return 0;
 }
 /* ===== MODO INFINITO: corrida sem fim, patroa cada vez mais rápida ===== */
@@ -1017,7 +1136,8 @@ function startEndless(){
       genStats:{maxGap:0,chunks:0,people:0},
       p:{x:70,y:GY-52,w:34,h:52,vx:0,vy:0,dir:1,onGround:false,coyote:0,buffer:0,
          invuln:0,standPlat:null,jumpCut:false,squash:0,runT:0} };
-  G.wife={x:70-390,y:GY,dir:1,delay:1.5,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0};
+  G.wife={x:70-390,y:GY,dir:1,delay:1.5,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0,chaseVoiced:false,voiceText:"",voiceTextT:0};
+  carrinhoAlt=0; vovoAlt=0;
   input.left=input.right=input.jump=input.jumpPressed=false;
   while(G.nextX<G.p.x+2600) genChunk();
   showScreen("playing");
@@ -1173,7 +1293,7 @@ function endlessTick(dt){
   if(G.dist>=800&&!L.bike){
     L.bike=true;
     toast("🚲 A PATROA PEGOU A BIKE!","Agora ela vem voando, Zé!");
-    sfx.bell(); setTimeout(function(){ sfx.shout(); },200);
+    sfx.bell(); setTimeout(function(){ playVoice("bike"); },200);
   }
   if(lvl>G.wifeLevel){
     G.wifeLevel=lvl;
@@ -1404,6 +1524,13 @@ function update(dt){
         if(f.zzz<=0){ f.zzz=1.7;
           if(Math.abs(p.x-f.x)<620){ floater(headX,f.y-74,"Zzz 💤","#b3e5fc"); sfx.snore(); } }
       }
+      if(!f.voiced&&Math.abs(p.x-f.x)<420){
+        f.voiced=true; /* fala uma vez por encontro com o carrinho */
+        var ck=(carrinhoAlt++%2===0)?"carrinho1":"carrinho2";
+        f.bubbleText=ck==="carrinho1"?"Esse bêbado só me dá trabalho! 😤":"De novo caído na rua, homem?! 😤";
+        f.bubbleT=2.4; f.bubbleCool=Math.max(f.bubbleCool,6);
+        playVoice(ck);
+      }
       f.bubbleCool-=dt;
       if(f.bubbleCool<=0){
         if(Math.abs(p.x-f.x)<540){
@@ -1416,6 +1543,7 @@ function update(dt){
     } else if(f.kind==="vovo"){
       /* Vovó das Sacolas: atravessa bem devagar, bloqueando o caminho */
       if(f.cool>0) f.cool-=dt;
+      if(f.voiceCool>0) f.voiceCool-=dt;
       if(f.bubbleT>0) f.bubbleT-=dt;
       if(f.pause>0){ f.pause-=dt; }
       else{
@@ -1493,8 +1621,13 @@ function update(dt){
       f.talkCool-=dt;
       if(f.talkCool<=0){
         if(Math.abs(pcxF-(f.x+f.w/2))<470&&f.bubbleT<=0){
-          f.bubbleText=FRASES_FEIRANTE[Math.floor(Math.random()*FRASES_FEIRANTE.length)];
-          f.bubbleT=2; f.talkCool=6+Math.random()*4;
+          if(!f.voiced){ f.voiced=true; /* voz uma vez por barraca */
+            f.bubbleText="Três por dez, Zé! Aproveita!"; f.bubbleT=2.2; playVoice("feirante");
+          } else {
+            f.bubbleText=FRASES_FEIRANTE[Math.floor(Math.random()*FRASES_FEIRANTE.length)];
+            f.bubbleT=2;
+          }
+          f.talkCool=6+Math.random()*4;
         } else f.talkCool=1.2;
       }
     }
@@ -1507,9 +1640,11 @@ function update(dt){
         var bellyX=f.dir>0?f.x+52:f.x+12; /* barriga do bêbado no carrinho */
         if(p.vy>40&&pcx>bellyX-8&&pcx<bellyX+64&&feet>f.y-86&&feet<f.y-32){
           /* quique alto na barriga: ele acorda assustado e volta a dormir */
+          var wasAsleep=f.wake<=0;
           p.vy=-905; p.jumpCut=false; f.wake=1.3; f.squash=0.38; f.zzz=2.2;
           sfx.boing(); setTimeout(function(){ sfx.wake(); },90); vib(40);
-          floater(f.x+(f.dir>0?76:52),f.y-84,"Ãh?! 😳","#ffe082");
+          floater(f.x+(f.dir>0?76:52),f.y-84,wasAsleep?"Ãh?! Já chegou no bar? 😳":"Ãh?! 😳","#ffe082");
+          if(wasAsleep) playVoice("bebado");
           burst(bellyX+28,f.y-52,"#fff3e0",14,180);
           if(f.cool<=0){ f.cool=2.6; G.score+=100;
             floater(bellyX+28,f.y-104,"+100 🍺","#a5d6a7"); }
@@ -1536,7 +1671,13 @@ function update(dt){
           p.x=side<0?box.x-p.w-1:box.x+box.w+1;
           p.vx=side*305; if(p.onGround) p.vy=-165;
           f.pause=0.7; vib(20);
-          if(f.cool<=0){ f.cool=1.8; f.bubbleText="Olha por onde anda! 😤"; f.bubbleT=1.9; sfx.grumble(); }
+          if(f.cool<=0){ f.cool=1.8; sfx.grumble();
+            if(!(f.voiceCool>0)){ f.voiceCool=7; /* voz no máximo 1x por empurrão, com respiro */
+              var vk=(vovoAlt++%2===0)?"vovo1":"vovo2";
+              f.bubbleText=vk==="vovo1"?"Ai, minhas costas! Que sacola pesada! 👵":"Sai da frente, meu filho! Tô com pressa! 👵";
+              f.bubbleT=2.6; playVoice(vk);
+            } else { f.bubbleText="Olha por onde anda! 😤"; f.bubbleT=1.9; }
+          }
           burst(p.x+17,p.y+30,"#e1bee7",8,130);
         }
       } else if(f.kind==="waiter"){
@@ -1691,7 +1832,7 @@ function update(dt){
         else { G.slowCap=Math.min(G.slowCap,175); G.slowT=Math.max(G.slowT,4); }
         G.score+=400; floater(hz.x,hz.y-34,"🍶 +400","#e1bee7");
         /* a patroa para 0,8s rindo do Zé tonto — perigo com piada, não morte certa */
-        if(G.wife&&G.wife.delay<=0) G.wife.laughT=0.8;
+        if(G.wife&&G.wife.delay<=0){ G.wife.laughT=0.8; playVoice("tonto"); }
         if(!G.seenCachaca){ G.seenCachaca=true;
           toast("🍶 LITRO DE CACHAÇA!","Tudo dobrado por 4s! Mas a patroa parou pra rir 😂"); }
       }
@@ -1789,6 +1930,7 @@ function resetWife(delay){
   if(!G.wife) return;
   G.wife.x=G.spawnX-400; G.wife.y=GY; G.wife.dir=1; G.wife.hopT=undefined;
   G.wife.delay=delay==null?1.6:delay; G.wife.bubbleT=0; G.wife.laughT=0; G.wife.lightT=0;
+  G.wife.chaseVoiced=false; G.wife.voiceTextT=0;
   var sy=surfaceYAt(G.wife.x+30,G.p.y+G.p.h);
   if(sy!==null) G.wife.y=sy;
 }
@@ -1804,9 +1946,12 @@ function updateWife(dt){
   w.bubbleT+=dt;
   if(w.bubbleT>2.7){
     w.bubbleT=0; w.bubble=(w.bubble+1)%frases.length;
-    if(w.x>G.camX-90&&w.x<G.camX+view.w+60){ sfx.shout(); if(L.bike) setTimeout(function(){ sfx.bell(); },260); }
+    if(w.x>G.camX-90&&w.x<G.camX+view.w+60){ if(!voiceBusy()) sfx.shout(); if(L.bike) setTimeout(function(){ sfx.bell(); },260); }
   }
-  if(w.delay>0){ w.delay-=dt; return; }
+  if(w.voiceTextT>0) w.voiceTextT-=dt;
+  if(w.delay>0){ w.delay-=dt;
+    if(w.delay<=0&&!w.chaseVoiced){ w.chaseVoiced=true; wifeChaseVoice(); } /* ela entra na perseguição gritando (1x por ativação) */
+    return; }
   var speed=L.wifeSpeed;
   if(!G.endless&&S.level%6===5&&w.x>L.goalX*0.62) speed=L.bike?292:258; /* reta final: ela acelera! */
   /* fôlego de patroa: se ficar pra trás, ela aperta o passo pra continuar
@@ -1830,7 +1975,7 @@ function updateWife(dt){
   (L.semaforos||[]).forEach(function(s){
     if(lightState(s)==="vermelho"&&w.dir>=0&&w.x+52<s.x&&w.x+52+speed*dt>=s.x-2){
       w.x=s.x-54; stoppedLight=true;
-      if(w.lightT<=0){ w.lightT=2.2; if(w.x>G.camX-90&&w.x<G.camX+view.w+60) sfx.shout(); }
+      if(w.lightT<=0){ w.lightT=2.2; if(w.x>G.camX-90&&w.x<G.camX+view.w+60) playVoice("sinal"); }
     }
   });
   if(stoppedLight) speed=0;
@@ -1873,26 +2018,25 @@ function caughtByWife(){
   var p=G.p;
   if(G.endless){
     G.hearts--; G.hurt=true; G.shake=0.4; p.invuln=2.2;
-    sfx.slap(); setTimeout(function(){ sfx.shout(); },140); vib([80,50,80,50,140]);
+    sfx.slap(); setTimeout(function(){ playVoice("peguei"); },140); vib([80,50,80,50,140]);
     burst(p.x+17,p.y+20,"#ff80ab",20,230);
     updateHUD();
     if(G.hearts<=0){ endEndless(); return; }
-    G.wife.x=p.x-460; G.wife.delay=1.25; G.wife.bubbleT=0;
+    G.wife.x=p.x-460; G.wife.delay=1.25; G.wife.bubbleT=0; G.wife.chaseVoiced=false; G.wife.voiceTextT=0;
     var sy=surfaceYAt(G.wife.x+30,p.y+p.h);
     if(sy!==null) G.wife.y=sy;
     toast("👩 A patroa pegou! -1 ❤️","Ela recuou… corre, Zé!");
     return;
   }
   G.hearts--; G.hurt=true; G.shake=0.4;
-  sfx.slap(); setTimeout(function(){ sfx.shout(); },140); vib([80,50,80,50,140]);
+  sfx.slap(); setTimeout(function(){ playVoice("peguei"); },140); vib([80,50,80,50,140]);
   burst(p.x+17,p.y+20,"#ff80ab",20,230);
   updateHUD();
   if(G.hearts<=0){ loseGame("patroa"); return; }
   /* volta pro checkpoint, ela recomeça atrás */
   respawnPlayer();
   resetWife(1.9);
-  document.getElementById("caughtFrase").textContent=
-    FRASES_PEGOU[Math.floor(Math.random()*FRASES_PEGOU.length)];
+  document.getElementById("caughtFrase").textContent="“Te peguei! Pra casa, agora!” 🩴";
   document.getElementById("caughtHearts").textContent=
     "❤️".repeat(G.hearts)+"🖤".repeat(3-G.hearts)+"  de volta ao checkpoint!";
   showScreen("caught");
@@ -1919,6 +2063,7 @@ function damage(kind){
   resetWife(1.7);
 }
 function winGame(){
+  stopVoice(); playVoice("zeVenceu"); /* "Cheguei! Bora pro bar!" */
   var L=G.L, total=L.cans.length;
   var stars=1+(total&&G.cansGot/total>=0.7?1:0)+(!G.hurt?1:0);
   G.score+=Math.round(G.timeLeft)*10;
@@ -1947,6 +2092,7 @@ function winGame(){
   showScreen("win");
 }
 function loseGame(kind){
+  stopVoice(); /* corta a fala da perseguição; o "te peguei" agendado ainda toca */
   sfx.lose(); vib(160);
   document.getElementById("loseTitle").textContent=
     kind==="tempo"?"⏰ Acabou o happy hour!":kind==="patroa"?"👩 A patroa pegou!":"😵 Não deu, Zé!";
@@ -1956,6 +2102,7 @@ function loseGame(kind){
   showScreen("lose");
 }
 function pauseGame(){ if(S.screen==="playing"){
+  stopVoice();
   document.getElementById("btnQuitLevels").textContent=G&&G.endless?"🏠 Menu":"🗺️ Fases";
   showScreen("paused"); sfx.click(); } }
 function resumeGame(){ if(S.screen==="paused"){ showScreen("playing"); sfx.click(); } }
@@ -2994,9 +3141,10 @@ function drawWife(){
   }
   ctx.restore();
   /* balão de fala (gruda na borda se ela estiver fora da tela) */
-  if(S.screen==="playing"&&(w.bubbleT<2.05||w.laughT>0||w.lightT>0)){
+  if(S.screen==="playing"&&(w.bubbleT<2.05||w.laughT>0||w.lightT>0||w.voiceTextT>0)){
     var frases=wifePhrases(G.L);
     var txt=w.laughT>0?"Ele tá tonto! kkkk 😂":
+            w.voiceTextT>0?w.voiceText:
             w.lightT>0?"Sinal vermelho?! 😤":
             frases[w.bubble%frases.length];
     ctx.font="800 18px 'Baloo 2',sans-serif";
@@ -3479,7 +3627,7 @@ function showScreen(name){
   resize();
 }
 function refreshMenu(){
-  document.getElementById("menuStars").textContent="⭐ "+totalStars()+"/"+(LEVELS.length*3);
+  document.getElementById("menuStars").textContent="⭐ "+totalStars()+"/"+(LEVELS.length*3)+(TEST_UNLOCK_ALL?" · 🧪 TESTE: tudo liberado":"");
   var n=nextLevel(), W=WORLDS[mundoOf(n)-1];
   document.getElementById("menuWorld").textContent=W.icon+" Mundo "+mundoOf(n)+" • "+W.nome;
   document.getElementById("menuHint").textContent=W.hint;
@@ -3494,7 +3642,7 @@ function buildLevelGrid(){
   var w=S.worldSel||0, base=w*6, W=WORLDS[w];
   var tabs=document.getElementById("worldTabs"); tabs.innerHTML="";
   WORLDS.forEach(function(Wd,wi){
-    var locked=S.unlocked<wi*6+1;
+    var locked=effUnlocked()<wi*6+1;
     var b=document.createElement("button");
     b.className="world-tab"+(wi===w?" on":"")+(locked?" locked":"");
     b.textContent=Wd.icon+" Mundo "+(wi+1)+(locked?" 🔒":"");
@@ -3503,11 +3651,11 @@ function buildLevelGrid(){
   });
   document.getElementById("levelsTitle").textContent=W.icon+" Mundo "+(w+1)+" — "+W.nome;
   document.getElementById("levelsSub").innerHTML=
-    (S.unlocked<w*6+1?"🔒 Vence a fase 6 do Mundo "+w+" pra liberar!":W.sub);
+    (effUnlocked()<w*6+1?"🔒 Vence a fase 6 do Mundo "+w+" pra liberar!":W.sub);
   var grid=document.getElementById("levelGrid"); grid.innerHTML="";
   for(var k=0;k<6;k++){
     (function(i){
-      var L=LEVELS[i], locked=i>=S.unlocked;
+      var L=LEVELS[i], locked=i>=effUnlocked();
       var b=document.createElement("button");
       b.className="lvl"+(locked?" locked":"");
       b.innerHTML='<div class="num">'+(locked?"🔒":((i%6)+1))+(L.bike?' 🚲':L.esposa?' 👩':'')+'</div>'+
@@ -3618,7 +3766,7 @@ on("btnShare",function(){
   window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
 });
 ["btnFullMenu","btnFullCfg","btnFullPause"].forEach(function(id){ on(id,toggleFullscreen); });
-on("tglSound",function(){ S.settings.sound=!S.settings.sound; store.save(); refreshConfig(); sfx.click(); });
+on("tglSound",function(){ S.settings.sound=!S.settings.sound; if(!S.settings.sound) stopVoice(); store.save(); refreshConfig(); sfx.click(); });
 on("tglVib",function(){ S.settings.vib=!S.settings.vib; store.save(); refreshConfig(); vib(40); });
 var resetArm=false,resetTimer=null;
 on("btnReset",function(){
@@ -3661,7 +3809,11 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
   startLevel:startLevel, startEndless:startEndless, genChunk:genChunk, genClimbChunk:genClimbChunk,
   endEndless:endEndless, cloneLevel:cloneLevel, canKindOf:canKindOf, lightState:lightState,
   mundoOf:mundoOf, WORLDS:WORLDS, GY:GY,
-  showScreen:showScreen, update:update, draw:draw, resize:resize };
+  showScreen:showScreen, update:update, draw:draw, resize:resize,
+  playVoice:playVoice, stopVoice:stopVoice, wifeChaseVoice:wifeChaseVoice, voiceLog:voiceLog,
+  voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; },
+  voicePri:function(){ return voiceCurPri; },
+  get voiceBuf(){ return voiceBuf; }, get voiceBusy(){ return voiceBusy(); } };
 </script>
 </body>
 </html>
