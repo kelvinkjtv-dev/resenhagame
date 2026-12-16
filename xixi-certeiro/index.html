@@ -873,6 +873,12 @@
 
     <script src="assets/alien-0.js"></script>
 <script src="assets/alien-1.js"></script>
+<script src="assets/alvo-alien-0.js"></script>
+<script src="assets/alvo-balde-0.js"></script>
+<script src="assets/alvo-cacto-0.js"></script>
+<script src="assets/alvo-caixa-dagua-0.js"></script>
+<script src="assets/alvo-penico-0.js"></script>
+<script src="assets/alvo-vaso-dourado-0.js"></script>
 <script src="assets/atleta-0.js"></script>
 <script src="assets/atleta-1.js"></script>
 <script src="assets/robo-0.js"></script>
@@ -1521,16 +1527,41 @@ function drawFrame(ctx, s) {
             ctx.restore();
         });
     }
-    // drops
+    // drops (com rastro e brilho — só visual, física igual)
     for (const d of s.drops) {
+        if (!d.trail) d.trail = [];
+        d.trail.push({ x: d.x, y: d.y });
+        if (d.trail.length > 7) d.trail.shift();
+        d.trail.forEach((tp, i) => {
+            const t = i / d.trail.length;
+            ctx.save();
+            ctx.globalAlpha = 0.10 + t * 0.22;
+            ctx.fillStyle = YELLOW;
+            ellipse(ctx, tp.x, tp.y, d.r * (0.5 + t * 0.9), d.r * (0.5 + t * 0.9));
+            ctx.fill();
+            ctx.restore();
+        });
         ctx.save();
         ctx.translate(d.x, d.y);
         ctx.rotate(Math.atan2(d.vy, d.vx));
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = "#ffe066";
+        ellipse(ctx, 0, 0, d.r * 2.3, d.r * 1.7);
+        ctx.fill();
+        ctx.globalAlpha = 1;
         ctx.fillStyle = YELLOW;
         ellipse(ctx, 0, 0, d.r * 1.5, d.r);
         ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ellipse(ctx, d.r * 0.4, -d.r * 0.35, d.r * 0.45, d.r * 0.3);
+        /* contorno escuro sutil: a gota amarela não some no céu laranja do pôr do sol */
+        ctx.strokeStyle = "rgba(94,52,0,0.62)";
+        ctx.lineWidth = Math.max(1.3, d.r * 0.42);
+        ellipse(ctx, 0, 0, d.r * 1.5, d.r);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ellipse(ctx, d.r * 0.4, -d.r * 0.35, d.r * 0.5, d.r * 0.32);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ellipse(ctx, d.r * 0.75, -d.r * 0.1, d.r * 0.22, d.r * 0.22);
         ctx.fill();
         ctx.restore();
     }
@@ -1570,6 +1601,177 @@ function drawDistanceMarkers(ctx, s) {
     ctx.restore();
 }
 /* ------------------------------- scenes ------------------------------- */
+/* -------- fundos ricos pré-renderizados (camada estática por planeta) -------- */
+const bgCache = new Map();
+function bgSpeckles(g, color, count, seed) {
+    g.save();
+    g.fillStyle = color;
+    let v = seed;
+    const rnd = () => { v = (v * 1103515245 + 12345) % 2147483648; return v / 2147483648; };
+    for (let i = 0; i < count; i++) {
+        const x = rnd() * WORLD_W, y = GROUND_Y + 14 + rnd() * (WORLD_H - GROUND_Y - 24);
+        g.globalAlpha = 0.16 + rnd() * 0.22;
+        ellipse(g, x, y, 2 + rnd() * 6, 1.2 + rnd() * 2.6);
+        g.fill();
+    }
+    g.restore();
+}
+function paintBgTerra(g, sunset) {
+    // montanhas distantes
+    g.fillStyle = sunset ? "rgba(90,60,130,0.55)" : "rgba(90,140,190,0.4)";
+    g.beginPath();
+    g.moveTo(0, 500);
+    g.lineTo(180, 400); g.lineTo(360, 478); g.lineTo(560, 392); g.lineTo(760, 470);
+    g.lineTo(980, 404); g.lineTo(1180, 472); g.lineTo(1360, 412); g.lineTo(1500, 462);
+    g.lineTo(1500, 520); g.lineTo(0, 520);
+    g.closePath(); g.fill();
+    // canto do boteco (direita, atrás da cerca)
+    g.save();
+    g.globalAlpha = 0.92;
+    g.fillStyle = "#8a5a33";
+    g.fillRect(1246, 330, 14, 200);
+    g.fillRect(1460, 330, 14, 200);
+    g.fillStyle = "#a33e2a";
+    g.beginPath();
+    g.moveTo(1226, 336); g.lineTo(1360, 292); g.lineTo(1494, 336); g.lineTo(1480, 352); g.lineTo(1240, 352);
+    g.closePath(); g.fill();
+    outline(g, 3);
+    g.fillStyle = "#6e4423";
+    g.fillRect(1262, 420, 196, 12);
+    const bottleCols = ["#3f9150", "#c94f30", "#e8b23a", "#2e9cca", "#7a55b8", "#3f9150", "#c94f30"];
+    bottleCols.forEach((c, i) => {
+        g.fillStyle = c;
+        rr(g, 1272 + i * 27, 388, 15, 32, 4); g.fill();
+        g.fillRect(1277 + i * 27, 378, 6, 12);
+    });
+    // varal com roupas
+    g.strokeStyle = "rgba(30,42,58,0.65)";
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(420, 300);
+    g.quadraticCurveTo(700, 338, 980, 302);
+    g.stroke();
+    const shirts = [["#ffffff", 500], ["#58b368", 610], ["#2e9cca", 720], ["#ff8fa3", 830]];
+    for (const [c, x] of shirts) {
+        const y = 300 + Math.sin((x - 420) / 560 * Math.PI) * 20;
+        g.fillStyle = c;
+        g.beginPath();
+        g.moveTo(x, y); g.lineTo(x + 44, y);
+        g.lineTo(x + 54, y + 22); g.lineTo(x + 40, y + 28);
+        g.lineTo(x + 40, y + 62); g.lineTo(x + 4, y + 62);
+        g.lineTo(x + 4, y + 28); g.lineTo(x - 10, y + 22);
+        g.closePath(); g.fill();
+        outline(g, 2.4);
+    }
+    g.restore();
+    bgSpeckles(g, "#2f7a40", 90, 12345);
+}
+function paintBgLua(g) {
+    // cordilheira distante mais clara
+    g.fillStyle = "rgba(120,134,156,0.35)";
+    g.beginPath();
+    g.moveTo(0, 540); g.lineTo(120, 452); g.lineTo(300, 512); g.lineTo(520, 446);
+    g.lineTo(760, 516); g.lineTo(1010, 458); g.lineTo(1260, 520); g.lineTo(1500, 472);
+    g.lineTo(1500, 560); g.lineTo(0, 560);
+    g.closePath(); g.fill();
+    // bandeirinha fincada
+    g.strokeStyle = "#c7d2dc"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(1180, 628); g.lineTo(1180, 520); g.stroke();
+    g.fillStyle = "#2f9e44";
+    g.beginPath();
+    g.moveTo(1180, 522); g.quadraticCurveTo(1216, 512, 1246, 524);
+    g.quadraticCurveTo(1216, 536, 1180, 546);
+    g.closePath(); g.fill();
+    outline(g, 2.4);
+    g.fillStyle = "#ffd93b";
+    ellipse(g, 1212, 529, 7, 7); g.fill();
+    bgSpeckles(g, "#5d6773", 110, 777);
+}
+function paintBgMarte(g) {
+    // mesas distantes
+    g.fillStyle = "rgba(160,70,40,0.5)";
+    g.beginPath();
+    g.moveTo(0, 520); g.lineTo(90, 430); g.lineTo(300, 430); g.lineTo(370, 520);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(560, 520); g.lineTo(650, 410); g.lineTo(900, 410); g.lineTo(980, 520);
+    g.closePath(); g.fill();
+    g.beginPath();
+    g.moveTo(1120, 520); g.lineTo(1200, 446); g.lineTo(1400, 446); g.lineTo(1470, 520);
+    g.closePath(); g.fill();
+    // cúpula da colônia + antena (direita)
+    g.save();
+    g.globalAlpha = 0.95;
+    g.fillStyle = "#e8eef3";
+    g.beginPath();
+    g.arc(1330, 560, 74, Math.PI, 0);
+    g.closePath(); g.fill();
+    outline(g, 3);
+    g.fillStyle = "#a8dcf2";
+    ellipse(g, 1304, 516, 17, 12); g.fill(); outline(g, 2.6);
+    ellipse(g, 1358, 516, 17, 12); g.fill(); outline(g, 2.6);
+    g.fillStyle = "#8a94a0";
+    g.fillRect(1322, 528, 18, 32);
+    g.strokeStyle = "#c7d2dc"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(1446, 560); g.lineTo(1446, 452); g.stroke();
+    g.beginPath(); g.moveTo(1426, 500); g.lineTo(1466, 500); g.stroke();
+    g.fillStyle = "#ff6b4a";
+    ellipse(g, 1446, 446, 6, 6); g.fill();
+    g.strokeStyle = "rgba(255,107,74,0.5)"; g.lineWidth = 2.4;
+    g.beginPath(); g.arc(1446, 446, 16, -0.7, 0.7); g.stroke();
+    g.beginPath(); g.arc(1446, 446, 26, -0.7, 0.7); g.stroke();
+    g.restore();
+    bgSpeckles(g, "#8a3d20", 100, 4242);
+}
+function paintBgGigante(g) {
+    // ilhas flutuantes com cachoeiras
+    const island = (x, y, w, tree) => {
+        g.fillStyle = "#4a3577";
+        g.beginPath();
+        g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y);
+        g.lineTo(x + w * 0.28, y + 44); g.lineTo(x, y + 62); g.lineTo(x - w * 0.3, y + 42);
+        g.closePath(); g.fill();
+        g.fillStyle = "#7a55b8";
+        ellipse(g, x, y, w / 2, 10); g.fill();
+        if (tree) {
+            g.strokeStyle = "#3b2a63"; g.lineWidth = 6; g.lineCap = "round";
+            g.beginPath(); g.moveTo(x + 8, y - 4); g.lineTo(x + 10, y - 34); g.stroke();
+            g.fillStyle = "#ff8fa3";
+            ellipse(g, x + 10, y - 48, 24, 17); g.fill();
+            ellipse(g, x - 6, y - 38, 16, 12); g.fill();
+            ellipse(g, x + 26, y - 38, 16, 12); g.fill();
+        }
+        g.fillStyle = "rgba(168,220,242,0.55)";
+        g.fillRect(x - w * 0.32, y + 8, 9, 120);
+        g.fillStyle = "rgba(255,255,255,0.5)";
+        ellipse(g, x - w * 0.32 + 4, y + 132, 16, 5); g.fill();
+    };
+    island(300, 330, 190, true);
+    island(760, 250, 140, false);
+    island(1140, 360, 170, true);
+    // brilho do planeta gigante atrás
+    const glow = g.createRadialGradient(1310, 132, 40, 1310, 132, 260);
+    glow.addColorStop(0, "rgba(255,209,102,0.30)");
+    glow.addColorStop(1, "rgba(255,209,102,0)");
+    g.fillStyle = glow;
+    g.fillRect(1000, 0, 500, 420);
+    bgSpeckles(g, "#3b2a63", 90, 999);
+}
+function bgLayer(planet, sunset) {
+    const key = planet + (sunset ? "-sunset" : "");
+    let c = bgCache.get(key);
+    if (!c) {
+        c = document.createElement("canvas");
+        c.width = WORLD_W; c.height = WORLD_H;
+        const g = c.getContext("2d");
+        if (planet === "terra") paintBgTerra(g, sunset);
+        else if (planet === "lua") paintBgLua(g);
+        else if (planet === "marte") paintBgMarte(g);
+        else paintBgGigante(g);
+        bgCache.set(key, c);
+    }
+    return c;
+}
 function drawScene(ctx, s) {
     const { planet } = s.level;
     if (planet === "terra")
@@ -1603,6 +1805,7 @@ function drawTerra(ctx, s) {
     sky.addColorStop(1, sunset ? "#ffb35c" : "#d8f4ff");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+    ctx.drawImage(bgLayer("terra", sunset), 0, 0);
     // sun
     const sunY = sunset ? 300 : 96;
     ctx.fillStyle = sunset ? "#ff9f43" : "#ffd93b";
@@ -1721,6 +1924,7 @@ function drawTerra(ctx, s) {
 function drawLua(ctx, s) {
     ctx.fillStyle = "#070b1a";
     ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+    ctx.drawImage(bgLayer("lua", false), 0, 0);
     drawStars(ctx, 150, 3, 0.9, s.time);
     // Terra ao fundo
     ctx.save();
@@ -1834,6 +2038,7 @@ function drawMarte(ctx, s) {
     sky.addColorStop(1, "#f2c094");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+    ctx.drawImage(bgLayer("marte", false), 0, 0);
     ctx.fillStyle = "rgba(255,232,201,0.35)";
     ellipse(ctx, 120, 104, 60, 60);
     ctx.fill();
@@ -1925,6 +2130,7 @@ function drawGigante(ctx, s) {
     sky.addColorStop(1, "#9b6dd6");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+    ctx.drawImage(bgLayer("gigante", false), 0, 0);
     drawStars(ctx, 110, 11, 0.8, s.time);
     // aurora ondulando
     ctx.save();
@@ -2387,6 +2593,126 @@ function drawOpeningRing(ctx, s) {
     ctx.stroke();
     ctx.restore();
 }
+/* --------------------- alvos novos (sprites aprovados) --------------------- */
+const TARGET_SPRITES = {
+    "vaso-dourado": { url: __IMG["assets/alvo-vaso-dourado.png"], ox: 0.62, oy: 0.60 },
+    "balde": { url: __IMG["assets/alvo-balde.png"], ox: 0.50, oy: 0.10 },
+    "cacto": { url: __IMG["assets/alvo-cacto.png"], ox: 0.50, oy: 0.55 },
+    "caixa": { url: __IMG["assets/alvo-caixa-dagua.png"], ox: 0.50, oy: 0.07 },
+    "alien": { url: __IMG["assets/alvo-alien.png"], ox: 0.50, oy: 0.22 },
+    "penico": { url: __IMG["assets/alvo-penico.png"], ox: 0.52, oy: 0.10 },
+};
+function targetSpriteKey(level) {
+    const t = level.target, pl = level.planet;
+    if (t === "vaso") return "vaso-dourado";
+    if (t === "mictorio") return "penico";
+    if (t === "planta") return "cacto";
+    if (t === "funil") return "caixa";
+    if (t === "cristal") return "alien";
+    if (t === "balde") {
+        if (pl === "lua") return "caixa";
+        if (pl === "marte" && (level.order || 1) % 2 === 1) return "cacto";
+        if (pl === "gigante" && (level.order || 1) % 2 === 1) return "alien";
+        if (pl === "terra" && (level.order || 1) === 8) return "penico";
+        return "balde";
+    }
+    return "balde";
+}
+/* Cacto procedural: nasce um brotinho e cresce conforme o vaso enche;
+   cheio, floresce. Só visual — boca e área de acerto não mudam. */
+function drawCactusGrowing(ctx, cx, soilY, w, h, fillFrac, time) {
+    const grow = 0.10 + 0.90 * (1 - Math.pow(1 - Math.min(1, fillFrac), 2));
+    const sway = Math.sin(time * 2) * 1.6 * grow;
+    const fullH = h * 0.47;
+    const ch = Math.max(7, fullH * grow);
+    const cw = Math.min(w * (0.15 + 0.24 * grow), w * 0.42);
+    const topY = soilY - ch;
+    ctx.save();
+    ctx.translate(cx + sway, 0);
+    // bracinhos laterais quando já cresceu bastante (sobrepostos ao corpo)
+    const arm = (side, frac, ah) => {
+        if (grow < frac) return;
+        const ax = side * cw * 0.66, ay = soilY - ch * 0.42;
+        ctx.fillStyle = "#2e9e4f";
+        rr(ctx, ax - cw * 0.20, ay - ah, cw * 0.40, ah + cw * 0.22, cw * 0.20);
+        ctx.fill();
+        outline(ctx, 2.2);
+    };
+    arm(-1, 0.52, ch * 0.34);
+    arm(1, 0.74, ch * 0.42);
+    // corpo principal (barril)
+    ctx.fillStyle = "#35b558";
+    rr(ctx, -cw / 2, topY, cw, ch + 4, cw * 0.48);
+    ctx.fill();
+    outline(ctx, 2.4);
+    // costelas verticais
+    ctx.strokeStyle = "rgba(16,94,40,0.55)";
+    ctx.lineWidth = 1.6;
+    for (const fx of [-0.26, 0, 0.26]) {
+        ctx.beginPath();
+        ctx.moveTo(fx * cw, topY + 4);
+        ctx.quadraticCurveTo(fx * cw * 1.25, soilY - ch / 2, fx * cw, soilY - 2);
+        ctx.stroke();
+    }
+    // espinhos (pontinhos claros)
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    const rows = Math.max(2, Math.floor(ch / 13));
+    for (let rI = 0; rI < rows; rI++) {
+        const yy = topY + 7 + rI * 13;
+        if (yy > soilY - 4) break;
+        for (const fx of [-0.26, 0, 0.26]) {
+            ellipse(ctx, fx * cw + (rI % 2 ? 1.5 : -1.5), yy, 1.3, 1.3);
+            ctx.fill();
+        }
+    }
+    // florzinha rosa quando o vaso está cheio
+    if (fillFrac >= 0.99) {
+        ctx.fillStyle = "#ff8fb3";
+        for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2 + 0.4;
+            ellipse(ctx, Math.cos(a) * 5.2, topY - 2 + Math.sin(a) * 3.4, 4.4, 3.2);
+            ctx.fill();
+        }
+        ctx.fillStyle = "#ffd93b";
+        ellipse(ctx, 0, topY - 2, 3.2, 3.2);
+        ctx.fill();
+        outline(ctx, 1.6);
+    }
+    ctx.restore();
+}
+/* Caixa d'água aberta: anel do gargalo, interior escuro e tampa encostada
+   de lado — a abertura lê de longe. Só visual. */
+function drawCaixaOpening(ctx, dx, dy, w, h, cx, openingY, halfW) {
+    const ringRx = Math.min(halfW + 6, w * 0.47);
+    ctx.save();
+    // anel do gargalo (cobre a tampinha fechada do sprite)
+    ctx.fillStyle = "#1565c0";
+    ellipse(ctx, cx, openingY + 2.5, ringRx, 8.6);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ellipse(ctx, cx, openingY + 2.5, ringRx, 8.6);
+    ctx.stroke();
+    // interior escuro da abertura (a superfície do líquido vem por cima)
+    ctx.fillStyle = "#0d2f4d";
+    ellipse(ctx, cx, openingY, halfW + 2.5, 7.2);
+    ctx.fill();
+    // tampa aberta, encostada de ladinho à direita
+    ctx.translate(Math.min(dx + w * 0.97, cx + ringRx + w * 0.16), openingY - 1);
+    ctx.rotate(-0.62);
+    ctx.fillStyle = "#1e88e5";
+    ellipse(ctx, 0, 0, w * 0.27, 6.4);
+    ctx.fill();
+    outline(ctx, 2.2);
+    ctx.fillStyle = "#64b5f6";
+    ellipse(ctx, 0, -1.6, w * 0.17, 3.6);
+    ctx.fill();
+    ctx.fillStyle = "#1565c0";
+    ellipse(ctx, 0, -4.6, w * 0.09, 2.8);
+    ctx.fill();
+    outline(ctx, 1.6);
+    ctx.restore();
+}
 function drawTarget(ctx, s) {
     const { level, fillFrac, time } = s;
     const { cx, openingY, halfW, baseY } = level;
@@ -2394,119 +2720,56 @@ function drawTarget(ctx, s) {
     ctx.fillStyle = "rgba(30,42,58,0.18)";
     ellipse(ctx, cx + 6, baseY + 6, halfW + 22, 8);
     ctx.fill();
-    if (level.target === "vaso") {
-        // tank
-        ctx.fillStyle = "#ffffff";
-        rr(ctx, cx + halfW + 2, openingY - 72, 34, 76, 8);
-        ctx.fill();
-        outline(ctx, 3.2);
-        ctx.fillStyle = "#dceef7";
-        rr(ctx, cx + halfW - 2, openingY - 82, 42, 14, 7);
-        ctx.fill();
-        outline(ctx, 3.2);
-        ctx.fillStyle = "#2e9cca";
-        ellipse(ctx, cx + halfW + 19, openingY - 75, 6, 4);
-        ctx.fill();
-        // bowl body
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW - 9, openingY);
-        ctx.quadraticCurveTo(cx - halfW - 10, openingY + 30, cx - 12, openingY + 36);
-        ctx.lineTo(cx - 10, baseY - 8);
-        ctx.lineTo(cx + halfW + 4, baseY - 8);
-        ctx.lineTo(cx + halfW + 6, openingY + 26);
-        ctx.quadraticCurveTo(cx + halfW + 9, openingY + 8, cx + halfW + 9, openingY);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - halfW + 2, openingY + 12, halfW * 2 - 4, baseY - 12, fillFrac, time);
-        // seat + water
-        ctx.fillStyle = "#dceef7";
-        ellipse(ctx, cx, openingY, halfW + 9, 10);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#a8dcf2";
-        ellipse(ctx, cx, openingY, halfW, 7);
-        ctx.fill();
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.4;
-        ellipse(ctx, cx, openingY, halfW, 7);
-        ctx.stroke();
-        if (level.lid) {
-            ctx.save();
-            ctx.translate(cx + halfW + 8, openingY - 6);
-            ctx.rotate(-(0.18 + fillFrac * 0.8));
-            ctx.fillStyle = "#ffffff";
-            ellipse(ctx, -halfW - 6, 0, halfW + 16, 9);
+    const key = targetSpriteKey(level);
+    const meta = TARGET_SPRITES[key];
+    const img = sprite(meta.url);
+    if (img) {
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const h = ((baseY - openingY) / Math.max(0.2, 1 - meta.oy)) * 1.12;
+        const w = h * aspect;
+        const dx = cx - meta.ox * w;
+        const dy = openingY - meta.oy * h;
+        if (key === "cacto") {
+            /* só o vaso do sprite (o cacto do desenho tampava a boca);
+               o cacto de verdade é o procedural que cresce com o nível */
+            const cut = 0.455;
+            ctx.drawImage(img, 0, img.naturalHeight * cut, img.naturalWidth, img.naturalHeight * (1 - cut),
+                dx, dy + h * cut, w, h * (1 - cut));
+            // borda do vaso reconstruída + terra
+            ctx.fillStyle = "#c65a2e";
+            ellipse(ctx, cx, dy + h * 0.472, w * 0.435, h * 0.042);
             ctx.fill();
-            outline(ctx, 3);
-            ctx.restore();
+            outline(ctx, 2.4);
+            ctx.fillStyle = "#6d4c2f";
+            ellipse(ctx, cx, dy + h * 0.470, w * 0.375, h * 0.032);
+            ctx.fill();
+            ctx.fillStyle = "#8a6544";
+            for (const px of [-0.22, -0.07, 0.09, 0.24]) {
+                ellipse(ctx, cx + px * w, dy + h * 0.470 + (px > 0 ? 1.6 : -1.2), 2.6, 1.8);
+                ctx.fill();
+            }
+        } else {
+            ctx.drawImage(img, dx, dy, w, h);
         }
-    }
-    else if (level.target === "mictorio") {
-        ctx.fillStyle = "#ffffff";
+        // líquido subindo dentro do alvo (recortado na faixa da boca até a base)
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(cx - halfW - 8, openingY - 46);
-        ctx.quadraticCurveTo(cx - halfW - 10, openingY + 26, cx - 11, openingY + 44);
-        ctx.lineTo(cx - 9, baseY - 6);
-        ctx.lineTo(cx + 13, baseY - 6);
-        ctx.lineTo(cx + halfW + 4, openingY + 30);
-        ctx.quadraticCurveTo(cx + halfW + 9, openingY - 20, cx + halfW + 6, openingY - 46);
-        ctx.quadraticCurveTo(cx, openingY - 60, cx - halfW - 8, openingY - 46);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - halfW + 3, openingY + 14, halfW * 2 - 6, baseY - 14, fillFrac, time);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#a8dcf2";
-        ellipse(ctx, cx, openingY, halfW, 7.5);
-        ctx.fill();
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.4;
-        ellipse(ctx, cx, openingY, halfW, 7.5);
-        ctx.stroke();
-        // flush button + pipe
-        ctx.fillStyle = "#2e9cca";
-        rr(ctx, cx - 7, openingY - 74, 14, 16, 4);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.strokeStyle = "#9fb6c4";
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.moveTo(cx + 2, baseY - 4);
-        ctx.lineTo(cx + 2, baseY + 2);
-        ctx.stroke();
-    }
-    else if (level.target === "balde") {
-        // handle
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 3.4;
-        ctx.beginPath();
-        ctx.arc(cx, openingY + 2, halfW + 6, Math.PI * 1.08, Math.PI * 1.92);
-        ctx.stroke();
-        ctx.fillStyle = "#ff6b4a";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW - 5, openingY);
-        ctx.lineTo(cx + halfW + 5, openingY);
-        ctx.lineTo(cx + halfW - 3, baseY - 4);
-        ctx.lineTo(cx - halfW + 3, baseY - 4);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - halfW + 4, openingY + 10, halfW * 2 - 8, baseY - 8, fillFrac, time);
-        ctx.fillStyle = "#e04f30";
-        ellipse(ctx, cx, openingY, halfW + 5, 8.5);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#7a2d1a";
+        rr(ctx, cx - halfW + 2, openingY + 4, halfW * 2 - 4, baseY - openingY - 2, 8);
+        ctx.clip();
+        ctx.globalAlpha = 0.88;
+        drawFill(ctx, cx - halfW + 2, openingY + 10, halfW * 2 - 4, baseY - 6, fillFrac, time);
+        ctx.restore();
+        if (key === "cacto") drawCactusGrowing(ctx, cx, dy + h * 0.472 + 3, w, h, fillFrac, time);
+        if (key === "caixa") drawCaixaOpening(ctx, dx, dy, w, h, cx, openingY, halfW);
+        // superfície do líquido na boca
+        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "rgba(168,220,242,0.85)";
         ellipse(ctx, cx, openingY, halfW, 6.4);
         ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.55)";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW + 8, openingY + 14);
-        ctx.lineTo(cx - halfW + 12, baseY - 16);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.4;
+        ellipse(ctx, cx, openingY, halfW, 6.4);
         ctx.stroke();
-        if (fillFrac > 0.25) {
+        if (fillFrac > 0.3) {
             ctx.fillStyle = "rgba(255,255,255,0.85)";
             for (let i = 0; i < 4; i++) {
                 const bx = cx - halfW + 8 + ((i * 17 + Math.floor(time * 7)) % Math.max(8, halfW * 2 - 16));
@@ -2514,201 +2777,31 @@ function drawTarget(ctx, s) {
                 ctx.fill();
             }
         }
-    }
-    else if (level.target === "planta") {
-        // leaves behind the pot rim
-        const leaf = (x, y, rx, ry, rot, color) => {
+        if (level.lid) {
             ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(rot);
-            ctx.fillStyle = color;
-            ellipse(ctx, 0, 0, rx, ry);
-            ctx.fill();
-            outline(ctx, 2.6);
-            ctx.restore();
-        };
-        ctx.strokeStyle = "#2f7a40";
-        ctx.lineWidth = 5;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(cx, openingY + 2);
-        ctx.quadraticCurveTo(cx - 16, openingY - 34, cx - 30, openingY - 52);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx, openingY + 2);
-        ctx.quadraticCurveTo(cx + 18, openingY - 36, cx + 32, openingY - 48);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx, openingY + 2);
-        ctx.lineTo(cx + 2, openingY - 58);
-        ctx.stroke();
-        leaf(cx - 38, openingY - 58, 20, 10, -0.6, "#58b368");
-        leaf(cx + 40, openingY - 54, 20, 10, 0.55, "#58b368");
-        leaf(cx + 2, openingY - 72, 12, 21, 0.1, "#3f9150");
-        leaf(cx - 20, openingY - 44, 16, 8.5, -0.9, "#3f9150");
-        leaf(cx + 24, openingY - 40, 16, 8.5, 0.9, "#3f9150");
-        // pot
-        ctx.fillStyle = "#c1663e";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW - 6, openingY);
-        ctx.lineTo(cx + halfW + 6, openingY);
-        ctx.lineTo(cx + halfW - 4, baseY - 4);
-        ctx.lineTo(cx - halfW + 4, baseY - 4);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - halfW + 4, openingY + 12, halfW * 2 - 8, baseY - 9, fillFrac, time);
-        ctx.fillStyle = "#a34f2c";
-        rr(ctx, cx - halfW - 9, openingY - 7, halfW * 2 + 18, 13, 5);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW_DARK : "#5d4037";
-        ellipse(ctx, cx, openingY, halfW, 5.6);
-        ctx.fill();
-    }
-    else if (level.target === "funil") {
-        // tanque da base
-        ctx.fillStyle = "#c7d2dc";
-        rr(ctx, cx - 26, openingY + 34, 52, baseY - openingY - 38, 9);
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - 19, openingY + 48, 38, baseY - 10, fillFrac, time);
-        ctx.fillStyle = "#9fb6c4";
-        ctx.fillRect(cx - 26, openingY + 58, 52, 7);
-        ctx.fillRect(cx - 26, baseY - 24, 52, 7);
-        // medidor
-        ctx.fillStyle = "#ffffff";
-        ellipse(ctx, cx + 13, openingY + 76, 8.5, 8.5);
-        ctx.fill();
-        outline(ctx, 2.6);
-        ctx.strokeStyle = "#e04f30";
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(cx + 13, openingY + 76);
-        ctx.lineTo(cx + 13 + Math.cos(-2.4 + fillFrac * 2.6) * 6, openingY + 76 + Math.sin(-2.4 + fillFrac * 2.6) * 6);
-        ctx.stroke();
-        for (let i = 0; i < 3; i++) {
-            ctx.fillStyle = fillFrac >= (i + 1) / 3 ? "#58b368" : "#8a94a0";
-            ellipse(ctx, cx - 14 + i * 14, baseY - 14, 4.6, 4.6);
-            ctx.fill();
-            outline(ctx, 2);
-        }
-        // funil
-        ctx.fillStyle = "#e07a4a";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW - 13, openingY - 4);
-        ctx.lineTo(cx + halfW + 13, openingY - 4);
-        ctx.lineTo(cx + 7, openingY + 30);
-        ctx.lineTo(cx - 7, openingY + 30);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = "#b5502e";
-        rr(ctx, cx - 8, openingY + 28, 16, 12, 3);
-        ctx.fill();
-        outline(ctx, 2.6);
-        ctx.fillStyle = "#f2a65a";
-        ellipse(ctx, cx, openingY - 4, halfW + 13, 8);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#5d2c17";
-        ellipse(ctx, cx, openingY - 4, halfW, 5.6);
-        ctx.fill();
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.4;
-        ellipse(ctx, cx, openingY - 4, halfW, 5.6);
-        ctx.stroke();
-    }
-    else if (level.target === "cristal") {
-        // cristais saindo do vaso
-        const shard = (x, h, w, color, tilt) => {
-            ctx.save();
-            ctx.translate(x, openingY + 4);
-            ctx.rotate(tilt);
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.moveTo(-w, 0);
-            ctx.lineTo(-w * 0.4, -h);
-            ctx.lineTo(w * 0.5, -h - 12);
-            ctx.lineTo(w, 0);
-            ctx.closePath();
-            ctx.fill();
-            outline(ctx, 2.6);
-            ctx.fillStyle = "rgba(255,255,255,0.55)";
-            ctx.beginPath();
-            ctx.moveTo(-1, -4);
-            ctx.lineTo(w * 0.3, -h + 2);
-            ctx.lineTo(w * 0.55, -4);
-            ctx.closePath();
-            ctx.fill();
-            ctx.restore();
-        };
-        const grow = 0.82 + fillFrac * 0.38;
-        shard(cx - 16, 44 * grow, 10, "#6ee7d8", -0.16);
-        shard(cx + 2, 62 * grow, 12, "#ff8fa3", 0.05);
-        shard(cx + 19, 38 * grow, 9, "#b388e8", 0.2);
-        if (fillFrac > 0.45) {
-            ctx.fillStyle = "rgba(255,255,255,0.9)";
-            for (let i = 0; i < 5; i++) {
-                const a = time * 2.2 + i * 1.26;
-                ellipse(ctx, cx + Math.cos(a) * (halfW + 8), openingY - 34 + Math.sin(a) * 20, 2.6, 2.6);
-                ctx.fill();
-            }
-        }
-        // vaso roxo
-        ctx.fillStyle = "#6a4a9e";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW - 6, openingY);
-        ctx.lineTo(cx + halfW + 6, openingY);
-        ctx.lineTo(cx + halfW - 4, baseY - 4);
-        ctx.lineTo(cx - halfW + 4, baseY - 4);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - halfW + 4, openingY + 12, halfW * 2 - 8, baseY - 9, fillFrac, time);
-        ctx.fillStyle = "#553a85";
-        rr(ctx, cx - halfW - 9, openingY - 7, halfW * 2 + 18, 13, 5);
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW_DARK : "#3b2a63";
-        ellipse(ctx, cx, openingY, halfW, 5.6);
-        ctx.fill();
-    }
-    else {
-        // hidrante
-        ctx.fillStyle = "#e63946";
-        rr(ctx, cx - 20, openingY + 6, 40, baseY - openingY - 14, 9);
-        ctx.fill();
-        outline(ctx, 3);
-        drawFill(ctx, cx - 12, openingY + 22, 24, baseY - 16, fillFrac, time);
-        // dome + opening
-        ctx.fillStyle = "#c92a37";
-        ctx.beginPath();
-        ctx.arc(cx, openingY + 8, 19, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-        outline(ctx, 3);
-        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#5c1219";
-        ellipse(ctx, cx, openingY, halfW, 6);
-        ctx.fill();
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.4;
-        ellipse(ctx, cx, openingY, halfW, 6);
-        ctx.stroke();
-        // side caps
-        for (const dx of [-24, 24]) {
-            ctx.fillStyle = "#f4a261";
-            ellipse(ctx, cx + dx, openingY + 34, 9, 9);
+            ctx.translate(cx + halfW + 8, openingY - 6);
+            ctx.rotate(-(0.18 + fillFrac * 0.8));
+            ctx.fillStyle = "#f5c518";
+            ellipse(ctx, -halfW - 6, 0, halfW + 16, 9);
             ctx.fill();
             outline(ctx, 3);
-            ctx.fillStyle = INK;
-            ellipse(ctx, cx + dx, openingY + 34, 3, 3);
-            ctx.fill();
+            ctx.restore();
         }
-        ctx.fillStyle = "#c92a37";
-        rr(ctx, cx - 26, baseY - 12, 52, 12, 5);
+    }
+    else {
+        // fallback enquanto o sprite carrega: corpo simples + líquido
+        ctx.fillStyle = "#ffffff";
+        rr(ctx, cx - halfW - 5, openingY, halfW * 2 + 10, baseY - openingY - 2, 8);
         ctx.fill();
         outline(ctx, 3);
+        drawFill(ctx, cx - halfW + 2, openingY + 10, halfW * 2 - 4, baseY - 8, fillFrac, time);
+        ctx.fillStyle = fillFrac > 0.04 ? YELLOW : "#a8dcf2";
+        ellipse(ctx, cx, openingY, halfW, 6.4);
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.4;
+        ellipse(ctx, cx, openingY, halfW, 6.4);
+        ctx.stroke();
     }
     drawOpeningRing(ctx, s);
 }
@@ -4091,7 +4184,8 @@ function endAttempt(e, won) {
 }
 function splash(e, x, y, hit) {
   const g = planetById(e.level.planet).gravityPx;
-  const n = hit ? 6 : 9;
+  if (e.particles.length > 260) { if (hit) sound.plink(e.streak); else sound.splash(); return; }
+  const n = hit ? 8 : 11;
   const speedScale = Math.sqrt(g / EARTH_GRAVITY_PX);
   for (let i = 0; i < n; i++) {
     e.particles.push({
@@ -4102,6 +4196,18 @@ function splash(e, x, y, hit) {
       color: hit ? "#ffe066" : "#f5c518",
       r: 1.8 + Math.random() * 2.2,
       grav: g * 0.78,
+    });
+  }
+  // espuminha branca por cima do respingo
+  for (let i = 0; i < (hit ? 5 : 3); i++) {
+    e.particles.push({
+      x: x + (Math.random() - 0.5) * 16, y: y - 2,
+      vx: (Math.random() - 0.5) * 60,
+      vy: -(14 + Math.random() * 46) * speedScale,
+      life: 0.5 + Math.random() * 0.4, maxLife: 0.9,
+      color: "#ffffff",
+      r: 1.6 + Math.random() * 2.6,
+      grav: g * 0.35,
     });
   }
   if (hit) sound.plink(e.streak); else sound.splash();
