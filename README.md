@@ -1,28 +1,19 @@
-# Corre pro Bar
+# Resenha Games
 
-Jogo de plataforma 2D mobile do **Resenha Games**: o Zé da Lata precisa chegar ao bar antes que o happy hour acabe — fugindo da esposa, que vem atrás gritando "Passa pra casa!".
+Hub de jogos do **Resenha Games**: abra o `index.html` e escolha o jogo.
 
-## Como jogar
+## Jogos
 
-- **◀ ▶** para correr e **PULAR** para pular (segurar pula mais alto).
-- Pegue as latinhas douradas, desvie dos animais e das pessoas, e chegue na porta do bar antes de a barra do happy hour zerar.
-- 3 corações, checkpoint no meio da fase, café acelera e cerveja dá invencibilidade breve.
-- **Mundo 1 — Saindo de casa** (6 fases) e **Mundo 2 — Praia do Happy Hour** (6 fases, com a esposa de bicicleta).
-- **Modo Infinito**: corrida sem fim com recorde de distância — a patroa acelera com o tempo e pega a bicicleta aos 800m.
-
-## Tecnologia
-
-Jogo web em um único `index.html` (HTML/CSS/JavaScript, sem build). Progresso, estrelas e recorde são salvos no aparelho do jogador (`localStorage`). Funciona em pé e deitado, com tela cheia.
-
-## Deploy
-
-Site estático: basta servir a raiz do repositório (ex.: importar o repositório na Vercel, sem comando de build).
+- **Xixi Certeiro** (`xixi-certeiro/`) — mire o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes.
+- **Boliche do Boteco** (`boliche-do-boteco/`) — role a bola pelo balcão do bar e derrube os pinos de garrafa.
+- **Corre pro Bar** (`corre-pro-bar/`) — corra, pule e chegue ao bar fugindo da esposa.
 
 ## Estrutura
 
-- `index.html` — o jogo (HTML, CSS e JavaScript).
-- `assets/` — imagens do jogo em arquivos separados, carregadas pelo `index.html`.
+- `index.html` — tela inicial (hub) com os cartões dos jogos.
+- `assets/` — capas dos jogos no hub.
+- `<jogo>/index.html` — cada jogo completo, com suas imagens em `<jogo>/assets/`.
 
 ## Publicar na Vercel
 
-Importe este repositório na Vercel como projeto estático: sem comando de build, diretório raiz padrão. O `index.html` na raiz é a página do jogo.
+Importe este repositório na Vercel como projeto estático: sem comando de build, diretório raiz padrão. A página inicial é o hub, e cada jogo abre pela sua pasta.
