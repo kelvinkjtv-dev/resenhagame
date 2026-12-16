@@ -635,6 +635,7 @@
             <button type="button" class="menu-btn btn-settings font-display" id="btn-settings">⚙️ CONFIGURAÇÕES</button>
           </nav>
           <div class="portrait-hint">🔄 Deitado o campo fica maior</div>
+          <div class="portrait-hint" id="test-badge" hidden>🧪 TESTE • tudo liberado</div>
         </div>
         <div class="menu-right">
           <img id="menu-char" data-img="assets/ze-terra.png" alt="Personagem selecionado" class="animate-wobble" />
@@ -889,6 +890,10 @@
 // campo útil e os alvos vão até bem longe à direita. Boneco e alvo ESTÁTICOS em
 // toda fase; o jogador controla inclinação e força. Cada planeta tem sua
 // gravidade, que muda o arco de cada gotinha de verdade.
+/* TEMPORÁRIO (pedido do Kelvin em 2026-12-16): libera todas as fases,
+   planetas e personagens pra teste. Voltar pra false quando ele pedir.
+   Só afeta seleção/exibição — o progresso salvo nunca é alterado. */
+const TEST_UNLOCK_ALL = true;
 const WORLD_W = 1500;
 const WORLD_H = 720;
 const GROUND_Y = 628;
@@ -3265,6 +3270,7 @@ function persistProgress() {
 /* Planeta novo libera ao completar as 4 primeiras fases do anterior —
    e nunca trava de novo se já houver estrela/fase feita nele. */
 function planetUnlocked(planetId) {
+  if (TEST_UNLOCK_ALL) return true;
   const idx = PLANETS.findIndex((pl) => pl.id === planetId);
   if (idx <= 0) return true;
   const mine = levelsOfPlanet(planetId);
@@ -3276,6 +3282,7 @@ function planetUnlocked(planetId) {
 }
 /* Fases liberam em sequência dentro do planeta. */
 function levelUnlocked(lvl) {
+  if (TEST_UNLOCK_ALL) return true;
   if (!planetUnlocked(lvl.planet)) return false;
   if (lvl.order <= 1) return true;
   if (progress.levels[lvl.id - 1]?.completed) return true;
@@ -3320,7 +3327,8 @@ function saveSettings() {
 }
 let characterId = "ze";
 try { characterId = localStorage.getItem("xixi-character") || "ze"; } catch { /* ignore */ }
-function characterUnlocked(c) { return totalStars() >= c.unlockStars; }
+function characterUnlocked(c) { return TEST_UNLOCK_ALL || totalStars() >= c.unlockStars; }
+if (TEST_UNLOCK_ALL) { const tb = document.getElementById("test-badge"); if (tb) tb.hidden = false; }
 function selectedCharacter() {
   const c = characterById(characterId);
   return characterUnlocked(c) ? c : CHARACTERS[0];
