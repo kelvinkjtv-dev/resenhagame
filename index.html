@@ -37,6 +37,10 @@
       }
 
       button { font-family: inherit; }
+      /* Primeira pintura: o hub fica escondido ate o JS montar tudo com as
+         estatisticas reais — sem piscar 0/366 nem cards vazios */
+      html.rg-loading .hub { visibility: hidden; }
+      html.rg-loading .progress-fill { transition: none; }
       .hub {
         min-height: 100dvh;
         max-width: 620px;
@@ -222,10 +226,6 @@
         transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
         animation: entrar .5s cubic-bezier(.2,1.4,.4,1) both;
       }
-      .card:nth-child(2) { animation-delay: .08s; }
-      .card:nth-child(3) { animation-delay: .16s; }
-      .card:nth-child(4) { animation-delay: .24s; }
-      .card:nth-child(5) { animation-delay: .32s; }
       @keyframes entrar {
         from { opacity: 0; transform: translateY(22px) scale(.97); }
         to { opacity: 1; transform: none; }
@@ -555,66 +555,6 @@
         .card, .capa img, .play, .install-button, .progress-fill { transition: none; }
       }
     </style>
-  </head>
-  <body>
-    <main class="hub">
-      <header>
-        <div>
-          <h1>Resenha Games</h1>
-          <p class="tagline">Jogos pra rir e jogar 🎮</p>
-        </div>
-        <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos cinco jogos">★ 0/366</div>
-          <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
-        </div>
-      </header>
-
-      <section class="mission" id="mission" aria-live="polite" aria-label="Missão do dia">
-        <div class="mission-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <circle cx="12" cy="12" r="8.5"></circle>
-            <circle cx="12" cy="12" r="4.8"></circle>
-            <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"></circle>
-          </svg>
-        </div>
-        <div>
-          <div class="mission-kicker">Missão do dia <span id="mission-date"></span></div>
-          <h2 id="mission-title">Vença 3 fases hoje</h2>
-          <p id="mission-hint">Vença fases pra contar.</p>
-        </div>
-        <div class="mission-score">
-          <strong id="mission-progress">0/3</strong>
-          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="mission-fill"></div></div>
-          <span class="mission-done">Cumprida ✓</span>
-        </div>
-      </section>
-
-      <section class="games" id="games" aria-label="Jogos"></section>
-
-      <section class="achievements" aria-label="Conquistas">
-        <div class="section-head">
-          <h2>Conquistas</h2>
-          <span class="achievements-count" id="achievements-count">0/7</span>
-        </div>
-        <div class="badges" id="badges"></div>
-      </section>
-    </main>
-
-    <div class="modal-backdrop" id="install-modal" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
-        <div class="modal-head">
-          <h2 id="install-title">Resenha na tela inicial</h2>
-          <button class="modal-close" id="install-close" type="button" aria-label="Fechar">×</button>
-        </div>
-        <p>Deixa o hub a um toque de distância, igual aplicativo.</p>
-        <div class="install-steps">
-          <div class="install-step"><strong>Android / Chrome:</strong> toque no menu <strong>⋮</strong> e depois em <strong>Adicionar à tela inicial</strong>.</div>
-          <div class="install-step"><strong>iPhone / Safari:</strong> toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</div>
-        </div>
-        <button class="modal-ok" id="install-ok" type="button">ENTENDI</button>
-      </div>
-    </div>
-
     <script src="assets/boliche-boteco-0.js"></script>
 <script src="assets/boliche-boteco-1.js"></script>
 <script src="assets/boliche-boteco-2.js"></script>
@@ -636,6 +576,86 @@
 <script src="assets/xixi-certeiro-2.js"></script>
 <script>document.querySelectorAll("img[data-img]").forEach(function(im){im.src=__IMG[im.getAttribute("data-img")];});</script>
 <script>
+      // Leitura SINCRONA das estatisticas antes da primeira pintura:
+      // o hub nasce escondido (rg-loading) e so aparece ja montado com os
+      // valores reais, numa unica passada de renderizacao.
+      document.documentElement.classList.add("rg-loading");
+      window.__RG_STATS_RAW__ = (function () {
+        try {
+          var bruto = localStorage.getItem("resenha_games_stats");
+          if (!bruto) return null;
+          var dados = JSON.parse(bruto);
+          return dados && typeof dados === "object" ? dados : null;
+        } catch (e) {
+          return null;
+        }
+      })();
+      // Seguranca: se algo travar, revela o hub mesmo assim.
+      setTimeout(function () {
+        document.documentElement.classList.remove("rg-loading");
+      }, 4000);
+    </script>
+  </head>
+  <body>
+    <main class="hub">
+      <header>
+        <div>
+          <h1>Resenha Games</h1>
+          <p class="tagline">Jogos pra rir e jogar 🎮</p>
+        </div>
+        <div class="top-actions">
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos cinco jogos">★ …/366</div>
+          <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
+        </div>
+      </header>
+
+      <section class="mission" id="mission" aria-live="polite" aria-label="Missão do dia">
+        <div class="mission-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5"></circle>
+            <circle cx="12" cy="12" r="4.8"></circle>
+            <circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="mission-kicker">Missão do dia <span id="mission-date"></span></div>
+          <h2 id="mission-title">Vença 3 fases hoje</h2>
+          <p id="mission-hint">Vença fases pra contar.</p>
+        </div>
+        <div class="mission-score">
+          <strong id="mission-progress">…</strong>
+          <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="mission-fill"></div></div>
+          <span class="mission-done">Cumprida ✓</span>
+        </div>
+      </section>
+
+      <section class="games" id="games" aria-label="Jogos"></section>
+
+      <section class="achievements" aria-label="Conquistas">
+        <div class="section-head">
+          <h2>Conquistas</h2>
+          <span class="achievements-count" id="achievements-count">…/7</span>
+        </div>
+        <div class="badges" id="badges"></div>
+      </section>
+    </main>
+
+    <div class="modal-backdrop" id="install-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
+        <div class="modal-head">
+          <h2 id="install-title">Resenha na tela inicial</h2>
+          <button class="modal-close" id="install-close" type="button" aria-label="Fechar">×</button>
+        </div>
+        <p>Deixa o hub a um toque de distância, igual aplicativo.</p>
+        <div class="install-steps">
+          <div class="install-step"><strong>Android / Chrome:</strong> toque no menu <strong>⋮</strong> e depois em <strong>Adicionar à tela inicial</strong>.</div>
+          <div class="install-step"><strong>iPhone / Safari:</strong> toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</div>
+        </div>
+        <button class="modal-ok" id="install-ok" type="button">ENTENDI</button>
+      </div>
+    </div>
+
+    <script>
       // ── Estatísticas compartilhadas pelos jogos ───────────────────────────
       // Os jogos atualizam esta chave ao vencer fases. O hub só lê: se ela
       // ainda não existir (ou estiver ilegível), tudo começa do zero.
@@ -659,7 +679,9 @@
         }
       }
 
-      var statsBrutos = lerStats();
+      // Uma unica leitura: a do script precoce no <head> (antes da pintura).
+      // lerStats() fica so como reserva se aquele script nao tiver rodado.
+      var statsBrutos = ("__RG_STATS_RAW__" in window) ? window.__RG_STATS_RAW__ : lerStats();
       var stats = {
         existe: !!statsBrutos,
         winsByDate: statsBrutos ? statsBrutos.winsByDate : null,
@@ -835,6 +857,7 @@
       ];
 
       var container = document.getElementById("games");
+      var cardsFrag = document.createDocumentFragment();
 
       JOGOS.forEach(function (jogo) {
         var card = document.createElement(jogo.emBreve ? "article" : "a");
@@ -902,8 +925,9 @@
           card.appendChild(selo);
         }
 
-        container.appendChild(card);
+        cardsFrag.appendChild(card);
       });
+      container.appendChild(cardsFrag);
 
       // ── Conquistas ────────────────────────────────────────────────────────
       var jogouOsCinco = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0) + (stats.sinucaStars > 0 ? 1 : 0) + (stats.dominoStars > 0 ? 1 : 0);
@@ -923,6 +947,7 @@
       ];
 
       var badges = document.getElementById("badges");
+      var badgesFrag = document.createDocumentFragment();
       var desbloqueadas = 0;
       CONQUISTAS.forEach(function (conquista) {
         var liberada = conquista.atual >= conquista.meta;
@@ -950,10 +975,14 @@
         texto.appendChild(progresso);
         badge.appendChild(texto);
 
-        badges.appendChild(badge);
+        badgesFrag.appendChild(badge);
       });
+      badges.appendChild(badgesFrag);
       document.getElementById("achievements-count").textContent =
         desbloqueadas + "/" + CONQUISTAS.length;
+
+      // Passada unica pronta: revela o hub ja com os valores reais.
+      document.documentElement.classList.remove("rg-loading");
 
       // ── Adicionar à tela inicial ──────────────────────────────────────────
       var installButton = document.getElementById("install-button");
