@@ -944,7 +944,14 @@ function syncSharedStats(isWin){
     var sh={}; try{ sh=JSON.parse(localStorage.getItem("resenha_games_stats"))||{}; }catch(e){ sh={}; }
     if(!sh.winsByDate||typeof sh.winsByDate!=="object") sh.winsByDate={};
     if(isWin){ var k=todayKey(); sh.winsByDate[k]=(+sh.winsByDate[k]||0)+1; sh.totalWins=(+sh.totalWins||0)+1; }
+    /* legado: stats antigos têm totalStars+bolicheStars sem xixiStars —
+       recupera a parte do Xixi (mesma conta do Boliche) antes de
+       recomputar o total, senão o Xixi some do agregado pra sempre */
+    var xixi=(sh.xixiStars!=null)?+sh.xixiStars:null;
+    if(xixi==null&&sh.totalStars!=null&&sh.bolicheStars!=null)
+      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0));
     sh.correStars=totalStars();
+    if(xixi!=null) sh.xixiStars=xixi;
     sh.correRecord=Math.max(+sh.correRecord||0, S.record||0);
     sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0)+(+sh.dominoStars||0);
     localStorage.setItem("resenha_games_stats",JSON.stringify(sh));
@@ -1070,15 +1077,19 @@ function playAnimalCustom(key){
   return false;
 }
 /* som de animal bloqueado (voz soando / anti-spam) NÃO se perde: fica
-   pendente e tenta de novo por até 1,4s — miado/zurro/cócó são sons de
-   momento único (bote, pisada) e precisam sair, igual às vozes */
+   pendente e tenta de novo até a voz acabar — miado/zurro/cócó são sons
+   de momento único (bote, pisada) e precisam sair, igual às vozes. A
+   validade acompanha o fim da fala atual (personalizada pode ter 10s) e
+   renova a cada retry se outra fala engatar na sequência, com teto de
+   20s desde o gatilho pra nunca virar som fantasma */
 var animalPending=null;
 function animalSfx(name){ return animalTry(name,false); }
 function animalTry(name,fromRetry){
   if(!S.settings.sound){ if(fromRetry) animalPending=null; return false; }
   var now=performance.now()/1000;
   if((voiceBusy()&&voiceAudible)||now-lastAnimalT<0.4){
-    if(!fromRetry) animalPending={name:name,until:now+4}; /* janela cobre a fala mais longa */
+    var since=(animalPending&&animalPending.name===name&&animalPending.since!=null)?animalPending.since:now;
+    animalPending={name:name,since:since,until:Math.min(voiceWaitExp(now),since+20)};
     return false;
   }
   if(fromRetry) animalPending=null;
@@ -1310,13 +1321,20 @@ function decodeVoices(){
 var voiceToken=0; /* invalida timers/handlers de falas anteriores */
 var voiceAudible=false; /* true só quando a fala está realmente soando */
 var voicePending=null; /* fala ambiente enfileirada: toca quando a atual acabar (não se perde) */
+/* validade de quem espera uma voz acabar: cobre o fim previsto da fala
+   atual + 2s de folga (voz personalizada pode ter até 10s — validade fixa
+   de 4s matava a fila atrás de um clipe longo), com teto de 12s */
+function voiceWaitExp(now){ return Math.max(now+4, Math.min(voiceBusyUntil+2, now+12)); }
 function voiceDone(tok){
   if(tok!==voiceToken) return;
   voiceSrc=null; voiceEl=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false; duckSfx(false);
   if(voicePending){
-    var pk=voicePending.key, exp=voicePending.exp; voicePending=null;
-    /* fora do jogo só fala de prioridade máxima (ex.: "te peguei") */
-    if(performance.now()/1000<exp&&(S.screen==="playing"||(VOICE_PRI[pk]||1)>=3)) playVoice(pk);
+    var pk=voicePending.key, exp=voicePending.exp, qa=voicePending.queuedAt||0; voicePending=null;
+    var nowS=performance.now()/1000;
+    /* fora do jogo só fala de prioridade máxima (ex.: "te peguei");
+       qa é a rede de segurança: quem enfileirou atrás da fala que acabou
+       de terminar toca mesmo se a duração real passou da prevista */
+    if((nowS<exp||nowS-qa<=12)&&(S.screen==="playing"||(VOICE_PRI[pk]||1)>=3)) playVoice(pk);
   }
 }
 function stopVoice(){
@@ -1331,8 +1349,10 @@ function playVoice(key){
   var pri=VOICE_PRI[key]||1;
   if(voiceBusy()&&pri<=voiceCurPri){
     /* não interrompe prioridade maior/igual, mas também não joga a fala
-       fora: enfileira (1 por vez, vale por 4s) e toca ao fim da atual */
-    voicePending={key:key,exp:performance.now()/1000+4};
+       fora: enfileira (1 por vez) e toca ao fim da atual — a validade
+       acompanha o fim da fala atual, então sobrevive a clipe de 10s */
+    var nowQ=performance.now()/1000;
+    voicePending={key:key,exp:voiceWaitExp(nowQ),queuedAt:nowQ};
     return true;
   }
   stopVoice();

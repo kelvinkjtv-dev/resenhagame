@@ -881,7 +881,14 @@ function syncSharedStats(isWin){
     let sh={};try{sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};}catch(e){sh={};}
     if(!sh.winsByDate||typeof sh.winsByDate!=='object')sh.winsByDate={};
     if(isWin){const k=todayKey();sh.winsByDate[k]=(+sh.winsByDate[k]||0)+1;sh.totalWins=(+sh.totalWins||0)+1;}
+    /* legado: stats antigos têm totalStars+bolicheStars sem xixiStars —
+       recupera a parte do Xixi (mesma conta do Boliche) antes de
+       recomputar o total, senão o Xixi some do agregado pra sempre */
+    let xixi=(sh.xixiStars!=null)?+sh.xixiStars:null;
+    if(xixi==null&&sh.totalStars!=null&&sh.bolicheStars!=null)
+      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0));
     sh.sinucaStars=totalStars();
+    if(xixi!=null)sh.xixiStars=xixi;
     sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+(+sh.correStars||0)+sh.sinucaStars+(+sh.dominoStars||0);
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
