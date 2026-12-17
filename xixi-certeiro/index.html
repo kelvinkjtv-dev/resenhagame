@@ -253,6 +253,57 @@
       .setting-action { border-radius: 14px; border: 2.5px solid var(--ink); padding: .5rem 1.1rem; font-weight: 800; font-size: clamp(15px, 4.6vh, 19px); background: linear-gradient(180deg, #ffe066, #f5a623); color: var(--ink); white-space: nowrap; }
       .setting-action.danger { background: linear-gradient(180deg, #ff9d8a, #ff6b4a); color: #fff; }
       .setting-action.plain { background: var(--bg); color: var(--text); }
+      @media (max-height: 500px) { .setting-row { min-height: 44px; } }
+
+      /* ---------- vozes das ações ---------- */
+      .voices-scroll {
+        flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        width: min(560px, 96vw); margin: 0 auto;
+        padding: .4rem .2rem calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .8rem);
+      }
+      .voices-note { text-align: center; color: #dbe7f0; font-weight: 700; font-size: 14px; line-height: 1.35; margin: .35rem .4rem .7rem; }
+      .voice-card {
+        background: var(--surface); color: var(--text); border: 3px solid var(--ink);
+        border-radius: 18px; box-shadow: 0 5px 0 rgba(30,42,58,.5);
+        padding: .65rem .8rem; margin: 0 0 .6rem;
+      }
+      .voice-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+      .voice-label { font-weight: 800; font-size: 18px; flex: 1; min-width: 140px; line-height: 1.15; }
+      .voice-chip {
+        font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+        background: var(--bg); border: 1.5px solid var(--border); color: var(--dim);
+      }
+      .voice-chip.custom { background: #dff3df; border-color: #58b368; color: #2e7d32; }
+      .voice-phrase { font-size: 13.5px; font-weight: 700; color: var(--dim); margin: .25rem 0 .55rem; line-height: 1.3; }
+      .voice-btns { display: flex; gap: .45rem; flex-wrap: wrap; }
+      .vbtn {
+        flex: 1 1 100px; min-height: 48px; border: 2.5px solid var(--ink); border-radius: 13px;
+        font-weight: 800; font-size: 15.5px; background: var(--bg); color: var(--text);
+        box-shadow: 0 3px 0 rgba(30,42,58,.5); padding: 8px 6px;
+      }
+      .vbtn:active:not(:disabled) { transform: translateY(2px) scale(1); box-shadow: 0 1px 0 rgba(30,42,58,.5); }
+      .vbtn.rec { background: linear-gradient(180deg, #ff9d8a, #ff6b4a); color: #fff; }
+      .vbtn.gold { background: linear-gradient(180deg, #ffe066, #f5a623); color: var(--ink); }
+      .vbtn.green { background: linear-gradient(180deg, #8ee08a, #58b368); color: #fff; }
+      .rec-panel {
+        background: var(--surface); color: var(--text); border: 3px solid #ff6b4a; border-radius: 18px;
+        box-shadow: 0 5px 0 rgba(30,42,58,.5); padding: .8rem; margin: 0 0 .7rem; text-align: center; display: none;
+      }
+      .rec-panel.on { display: block; }
+      .rec-title { font-size: 18px; font-weight: 800; line-height: 1.2; }
+      .rec-hint { font-size: 13.5px; font-weight: 700; color: var(--dim); margin: 4px 0 10px; line-height: 1.3; }
+      .rec-time { font-size: 30px; font-weight: 800; line-height: 1; margin: 6px 0; }
+      .rec-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: #ff1744; margin-right: 8px; vertical-align: middle; animation: rec-blink .6s infinite alternate; }
+      @keyframes rec-blink { from { opacity: 1; } to { opacity: .25; } }
+      .rec-msg { font-size: 14px; font-weight: 700; color: #c75b28; min-height: 20px; margin: 8px 0 0; line-height: 1.3; }
+      .voices-foot { width: min(560px, 96vw); margin: 0 auto; padding: 0 .2rem calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .8rem); }
+      .voices-foot .vbtn { width: 100%; min-height: 52px; font-size: 16.5px; }
+      @media (orientation: landscape) {
+        .voices-scroll { width: min(920px, 97vw); display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-content: start; }
+        .voices-scroll .voices-note, .voices-scroll .rec-panel { grid-column: 1 / -1; }
+        .voice-card { margin: 0; }
+        .voices-foot { width: min(920px, 97vw); }
+      }
 
       /* aviso discreto do retrato + faixa de controles (só aparecem em pé) */
       .portrait-hint { display: none; }
@@ -705,6 +756,11 @@
               <button type="button" class="toggle" id="toggle-preview" role="switch" aria-checked="true" aria-label="Prévia da mira"></button>
             </div>
             <div class="setting-row">
+              <span class="ico" aria-hidden="true">🎙️</span>
+              <span class="lbl">Vozes das ações</span>
+              <button type="button" class="setting-action font-display" id="btn-voices">Abrir</button>
+            </div>
+            <div class="setting-row">
               <span class="ico" aria-hidden="true">⛶</span>
               <span class="lbl">Tela cheia</span>
               <button type="button" class="setting-action font-display" data-fullscreen>Deitado</button>
@@ -722,6 +778,21 @@
             </div>
           </div>
         </div>
+      </main>
+    </div>
+
+    <!-- ============ vozes das ações ============ -->
+    <div id="screen-voices" class="screen space-bg hidden">
+      <main class="sub-layout">
+        <div class="sub-head">
+          <button type="button" class="back-btn" id="btn-voices-back" aria-label="Voltar às configurações">←</button>
+          <h1 class="sub-title font-display">🎙️ Vozes das ações</h1>
+        </div>
+        <div class="voices-scroll" id="voices-list"></div>
+        <div class="voices-foot">
+          <button type="button" class="vbtn rec font-display" id="btn-voices-reset-all">↩ Restaurar todas as vozes</button>
+        </div>
+        <input type="file" id="voice-file" accept="audio/*" style="display:none" />
       </main>
     </div>
 
@@ -889,6 +960,13 @@
 <script src="assets/ze-astronauta-1.js"></script>
 <script src="assets/ze-terra-0.js"></script>
 <script>document.querySelectorAll("img[data-img]").forEach(function(im){im.src=__IMG[im.getAttribute("data-img")];});</script>
+<script src="assets/voz-acao-cerveja-0.js"></script>
+<script src="assets/voz-acao-enchendo-0.js"></script>
+<script src="assets/voz-acao-errou-0.js"></script>
+<script src="assets/voz-acao-forte-0.js"></script>
+<script src="assets/voz-acao-fraco-0.js"></script>
+<script src="assets/voz-acao-pes-0.js"></script>
+<script src="assets/voz-acao-vitoria-0.js"></script>
 <script>
 // Xixi Certeiro — planetas, fases, personagem e constantes de física.
 // Mundo virtual: 1500 x 720 (paisagem, celular deitado). As laterais são
@@ -1289,6 +1367,13 @@ class SoundKit {
     ensure() {
         if (!this.enabled)
             return null;
+        return this.ensureCtxRaw();
+    }
+    // Cria o contexto mesmo com o som desligado: serve pra decodificar as
+    // vozes (padrão e personalizadas) e validar uploads. Quem decide se
+    // algo SOA é quem chama (a voz do jogo respeita o mudo; a prévia nas
+    // configurações toca porque o jogador tocou "Ouvir" de propósito).
+    ensureCtxRaw() {
         if (!this.ctx) {
             const AC = window.AudioContext ??
                 window.webkitAudioContext;
@@ -1298,6 +1383,9 @@ class SoundKit {
             this.master = this.ctx.createGain();
             this.master.gain.value = 0.5;
             this.master.connect(this.ctx.destination);
+            if (typeof onAudioReady === "function") {
+                try { onAudioReady(); } catch { /* vozes decodificam no próximo toque */ }
+            }
         }
         if (this.ctx.state === "suspended")
             void this.ctx.resume();
@@ -1443,6 +1531,489 @@ class SoundKit {
     }
 }
 const sound = new SoundKit();
+
+/* ================= vozes das ações =================
+   Cada "tiro" (jato do MIJAR até as gotas assentarem) ganha UMA fala,
+   classificada pelo resultado: encheu, molhou o pé, forte demais,
+   fraquinho, tá enchendo ou errou tudo — e a cerveja do popup tem a
+   dela. Áudio puro, sem legenda na tela. O jogador pode gravar/enviar
+   a própria voz pra cada ação (Configurações → Vozes das ações); os
+   blobs ficam no IndexedDB "xixi-certeiro-voices" e viram buffers que
+   substituem os mp3 padrão. Padrão herdado do Corre pro Bar: decode
+   depois do primeiro toque (autoplay), mudo respeitado no jogo,
+   prévia explícita nas configurações, ducking do som do jogo. */
+const ACTION_VOICES = [
+  { id: "forte",    emoji: "💨", label: "Mijou forte demais", phrase: "Eita! Passou longe demais!",            file: __AUD["assets/voz-acao-forte.mp3"],    dur: 2.7 },
+  { id: "fraco",    emoji: "💧", label: "Fraquinho",          phrase: "Fraquinho... nem chegou!",              file: __AUD["assets/voz-acao-fraco.mp3"],    dur: 2.1 },
+  { id: "pes",      emoji: "🦶", label: "Molhou o pé",        phrase: "Molhou o próprio pé! Que vergonha!",    file: __AUD["assets/voz-acao-pes.mp3"],      dur: 3.1 },
+  { id: "enchendo", emoji: "🎯", label: "Tá enchendo",        phrase: "Tá enchendo! Continua!",                file: __AUD["assets/voz-acao-enchendo.mp3"], dur: 2.0 },
+  { id: "vitoria",  emoji: "🏆", label: "Vitória",            phrase: "Encheu! Campeão do mijo certeiro!",     file: __AUD["assets/voz-acao-vitoria.mp3"],  dur: 3.0 },
+  { id: "cerveja",  emoji: "🍺", label: "Cerveja",            phrase: "Mais uma gelada pra recarregar a bexiga!", file: __AUD["assets/voz-acao-cerveja.mp3"], dur: 3.3 },
+  { id: "errou",    emoji: "🙈", label: "Errou tudo",         phrase: "Errou tudo! Nem uma gotinha!",          file: __AUD["assets/voz-acao-errou.mp3"],    dur: 3.1 },
+];
+const VOICE_FILES = {};
+const VOICE_DUR = {};
+const VOICE_LABEL = {};
+ACTION_VOICES.forEach((v) => { VOICE_FILES[v.id] = v.file; VOICE_DUR[v.id] = v.dur; VOICE_LABEL[v.id] = v; });
+
+/* ----- classificação do tiro -----
+   Zona dos pés: até ~0,8 m na frente da origem do jato (o boneco fica
+   em x≈402 e o jato sai em 430). Prioridade: vitória > pés (maioria
+   das gotas nos pés) > tá enchendo (alguma gota entrou e o nível
+   subiu — vence forte/fraco mesmo com respingo além do alvo) >
+   respingo forte nos pés (3+ gotas, sem acerto) > média das quedas
+   além da borda longe = forte, antes da borda perto = fraco, média
+   dentro da boca sem nenhuma gota dentro = errou tudo. */
+const FEET_MAX_X = ORIGIN.x + Math.round(0.8 * PX_PER_METER);
+function classifyShot(shot, level) {
+  if (!shot || !shot.fired) return null;
+  if (shot.won) return "vitoria";
+  const landings = shot.landings || [];
+  const n = landings.length;
+  const pesCount = landings.filter((x) => x <= FEET_MAX_X).length;
+  if (n > 0 && pesCount / n >= 0.5) return "pes";
+  if (shot.hits > 0) return "enchendo";
+  if (pesCount >= 3) return "pes";
+  if (n === 0) return "errou";
+  const mean = landings.reduce((a, b) => a + b, 0) / n;
+  if (mean > level.cx + level.halfW) return "forte";
+  if (mean < level.cx - level.halfW) return "fraco";
+  return "errou";
+}
+/* ----- ciclo de vida do tiro no motor -----
+   Um tiro nasce quando o jato liga e só resolve quando o jato parou
+   E todas as gotas dele assentaram. Religar o jato antes disso
+   continua o mesmo tiro. Sair da fase cancela sem falar. */
+function beginShot(e) {
+  if (!e.shot) e.shot = { fired: 0, hits: 0, landings: [], stopped: false, won: false };
+  e.shot.stopped = false;
+}
+function closeShot(e) { if (e.shot) e.shot.stopped = true; }
+function recordLanding(e, x, hit) {
+  if (!e.shot) return;
+  e.shot.landings.push(x);
+  if (hit) e.shot.hits += 1;
+}
+function resolveShot(e) {
+  if (!e.shot) return null;
+  const shot = e.shot;
+  e.shot = null;
+  const id = classifyShot(shot, e.level);
+  if (id) playActionVoice(id);
+  return id;
+}
+
+/* ----- vozes personalizadas (IndexedDB, padrão do Corre pro Bar) ----- */
+const customBuf = {}, customURL = {}, customDur = {}, customMeta = {};
+let customMemStore = {}; // fallback sem IndexedDB (vale só na sessão)
+let idbPromise = null;
+function idbOpen() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve) => {
+    try {
+      if (typeof indexedDB === "undefined" || !indexedDB) { resolve(null); return; }
+      const req = indexedDB.open("xixi-certeiro-voices", 1);
+      req.onupgradeneeded = () => { try { req.result.createObjectStore("voices", { keyPath: "id" }); } catch { /* já existe */ } };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch { resolve(null); }
+  });
+  return idbPromise;
+}
+function idbReq(mode, fn) {
+  return idbOpen().then((db) => {
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("voices", mode), st = tx.objectStore("voices");
+        const r = fn(st);
+        tx.oncomplete = () => resolve(r && "result" in r ? r.result : true);
+        tx.onerror = () => resolve(null);
+        tx.onabort = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  });
+}
+function customStorePut(key, blob, dur) {
+  customMemStore[key] = { id: key, blob, dur, ts: Date.now() };
+  return idbReq("readwrite", (st) => st.put(customMemStore[key]));
+}
+function customStoreDel(key) {
+  delete customMemStore[key];
+  return idbReq("readwrite", (st) => st.delete(key));
+}
+function customStoreClear() {
+  customMemStore = {};
+  return idbReq("readwrite", (st) => st.clear());
+}
+function customStoreAll() {
+  return idbReq("readonly", (st) => st.getAll()).then((rows) => {
+    if (rows && rows.length) return rows;
+    return Object.keys(customMemStore).map((k) => customMemStore[k]);
+  });
+}
+function customApply(key, blob, dur) {
+  customMeta[key] = { dur: dur || 0, ts: Date.now() };
+  if (dur) customDur[key] = dur;
+  try { if (customURL[key]) URL.revokeObjectURL(customURL[key]); } catch { /* ignore */ }
+  try { customURL[key] = URL.createObjectURL(blob); } catch { customURL[key] = null; }
+  customDecodeOne(key, blob);
+}
+function customRemove(key) {
+  delete customBuf[key]; delete customDur[key]; delete customMeta[key];
+  try { if (customURL[key]) URL.revokeObjectURL(customURL[key]); } catch { /* ignore */ }
+  delete customURL[key];
+}
+function customDecodeOne(key, blob) {
+  const ctx = sound.ctx;
+  if (!ctx || !blob || typeof blob.arrayBuffer !== "function" || typeof ctx.decodeAudioData !== "function") return;
+  blob.arrayBuffer().then((ab) => {
+    try { ctx.decodeAudioData(ab.slice(0), (b) => { customBuf[key] = b; customDur[key] = b.duration; }, () => {}); } catch { /* fica o padrão */ }
+  }).catch(() => {});
+}
+function decodeCustoms() {
+  if (!sound.ctx) return;
+  Object.keys(customMeta).forEach((k) => {
+    if (customBuf[k]) return;
+    const rec = customMemStore[k];
+    if (rec && rec.blob) customDecodeOne(k, rec.blob);
+  });
+}
+function customLoad() {
+  return customStoreAll().then((rows) => {
+    (rows || []).forEach((r) => {
+      if (r && r.id && VOICE_FILES[r.id] && r.blob) {
+        customMemStore[r.id] = r;
+        customApply(r.id, r.blob, r.dur);
+      }
+    });
+    decodeCustoms();
+    return rows ? rows.length : 0;
+  }).catch(() => 0);
+}
+function customHas(key) { return !!customMeta[key]; }
+function customCount() { return Object.keys(customMeta).length; }
+function voiceDurOf(key) { return customDur[key] || VOICE_DUR[key] || 2.2; }
+function voiceBufOf(key) { return customBuf[key] || voiceBuf[key] || null; }
+function voiceSrcOf(key) { return customURL[key] || VOICE_FILES[key]; }
+
+/* ----- reprodução (buffers WebAudio, fallback <audio>) ----- */
+const voiceRaw = {}, voiceBuf = {}, voiceLog = [];
+let voiceSrc = null, voiceEl = null, voiceGain = null, voiceToken = 0, voiceCurId = null;
+function duckMaster(on) {
+  if (!sound.ctx || !sound.master) return;
+  try { sound.master.gain.setTargetAtTime(on ? 0.18 : 0.5, sound.ctx.currentTime, 0.05); }
+  catch { sound.master.gain.value = on ? 0.18 : 0.5; }
+}
+function loadVoiceRaw() {
+  Object.keys(VOICE_FILES).forEach((k) => {
+    const src = VOICE_FILES[k];
+    try {
+      if (src.indexOf("data:") === 0) {
+        const bin = atob(src.split(",")[1]), u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        voiceRaw[k] = u.buffer;
+      } else if (typeof fetch === "function") {
+        fetch(src).then((r) => r.arrayBuffer())
+          .then((ab) => { voiceRaw[k] = ab; decodeActionVoices(); }).catch(() => {});
+      }
+    } catch { /* sem rede/sem fetch: o fallback <audio> cobre */ }
+  });
+}
+function decodeActionVoices() {
+  const ctx = sound.ctx;
+  if (!ctx || typeof ctx.decodeAudioData !== "function") return;
+  Object.keys(voiceRaw).forEach((k) => {
+    if (voiceBuf[k] || !voiceRaw[k]) return;
+    try { ctx.decodeAudioData(voiceRaw[k].slice(0), (b) => { voiceBuf[k] = b; }, () => {}); } catch { /* fallback cobre */ }
+  });
+}
+function onAudioReady() { decodeActionVoices(); decodeCustoms(); }
+function voiceDone(tok) {
+  if (tok !== voiceToken) return;
+  voiceSrc = null; voiceEl = null; voiceCurId = null; duckMaster(false);
+}
+function stopActionVoice() {
+  voiceToken += 1;
+  if (voiceSrc) { try { voiceSrc.onended = null; voiceSrc.stop(); } catch { /* já parou */ } voiceSrc = null; }
+  if (voiceEl) { try { voiceEl.pause(); } catch { /* ignore */ } voiceEl = null; }
+  voiceCurId = null; duckMaster(false);
+}
+function ensureVoiceGain(ctx) {
+  if (!voiceGain) { voiceGain = ctx.createGain(); voiceGain.gain.value = 0.95; voiceGain.connect(ctx.destination); }
+  return voiceGain;
+}
+function playActionVoice(id) {
+  if (!VOICE_FILES[id]) return false;
+  if (!settings.sound) return false; // mudo: nenhuma voz do jogo soa
+  stopActionVoice();
+  voiceCurId = id;
+  voiceLog.push({ id, t: performance.now() / 1000, custom: customHas(id) });
+  const tok = voiceToken;
+  // rede de segurança: solta o ducking no fim previsto mesmo se "ended" nunca vier
+  window.setTimeout(() => voiceDone(tok), (voiceDurOf(id) + 0.4) * 1000);
+  const ctx = sound.ensure();
+  if (!ctx) return true;
+  const buf = voiceBufOf(id); // personalizada vence a padrão
+  if (buf) {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ensureVoiceGain(ctx));
+    voiceSrc = src;
+    src.onended = () => { if (voiceSrc === src) voiceDone(tok); };
+    try { src.start(); duckMaster(true); } catch { voiceDone(tok); }
+  } else {
+    decodeActionVoices(); decodeCustoms();
+    try {
+      const a = new Audio(voiceSrcOf(id)); a.volume = 0.95; voiceEl = a;
+      a.onended = () => { if (voiceEl === a) voiceDone(tok); };
+      a.onerror = () => { if (voiceEl === a) voiceDone(tok); };
+      const pr = a.play();
+      if (pr && pr.then) pr.then(() => { if (voiceEl === a) duckMaster(true); }, () => { if (voiceEl === a) voiceDone(tok); });
+      else duckMaster(true);
+    } catch { voiceDone(tok); }
+  }
+  return true;
+}
+
+/* ----- tela de vozes: gravar / enviar / ouvir / restaurar ----- */
+const REC_MAX_S = 6, UPLOAD_MAX_S = 10, UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
+const recState = { mode: "idle", key: null, stream: null, recorder: null, chunks: [], timer: null, t0: 0, pending: null, previewEl: null };
+function fmtDur(s) { return (Math.round((s || 0) * 10) / 10).toFixed(1).replace(".", ",") + "s"; }
+function renderVoices() {
+  const box = $("voices-list");
+  box.innerHTML = "";
+  const note = document.createElement("p");
+  note.className = "voices-note";
+  note.textContent = "Grava com a tua voz ou envia um áudio curto pra cada ação do xixi. Sem personalizar, vale a voz padrão do jogo.";
+  box.appendChild(note);
+  const panel = document.createElement("div");
+  panel.className = "rec-panel"; panel.id = "rec-panel";
+  panel.innerHTML =
+    '<div class="rec-title" id="rec-title">🎙️ Gravar voz</div>' +
+    '<div class="rec-hint" id="rec-hint"></div>' +
+    '<div class="rec-time" id="rec-time" style="display:none"><span class="rec-dot"></span>0,0s</div>' +
+    '<div class="voice-btns" id="rec-btns"></div>' +
+    '<div class="rec-msg" id="rec-msg"></div>';
+  box.appendChild(panel);
+  ACTION_VOICES.forEach((v) => {
+    const custom = customHas(v.id);
+    const card = document.createElement("div");
+    card.className = "voice-card";
+    card.innerHTML =
+      '<div class="voice-top"><span class="voice-label font-display">' + v.emoji + " " + v.label + "</span>" +
+      '<span class="voice-chip' + (custom ? " custom" : "") + '">' + (custom ? "🎙️ Tua voz • " + fmtDur(customDur[v.id]) : "Padrão") + "</span></div>" +
+      '<div class="voice-phrase">Fala padrão: “' + v.phrase + '”</div>' +
+      '<div class="voice-btns">' +
+        '<button type="button" class="vbtn" data-act="play">▶ Ouvir</button>' +
+        '<button type="button" class="vbtn rec" data-act="rec">🎙️ Gravar</button>' +
+        '<button type="button" class="vbtn" data-act="file">📁 Arquivo</button>' +
+        (custom ? '<button type="button" class="vbtn gold" data-act="reset">↩ Padrão</button>' : "") +
+      "</div>";
+    card.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sound.ensureCtxRaw(); sound.click();
+        const act = btn.getAttribute("data-act");
+        if (act === "play") previewLine(v.id);
+        else if (act === "rec") recOpen(v.id);
+        else if (act === "file") uploadOpen(v.id);
+        else if (act === "reset") resetLine(v.id);
+      });
+    });
+    box.appendChild(card);
+  });
+  const rb = $("btn-voices-reset-all");
+  if (rb) rb.textContent = customCount() ? "↩ Restaurar todas as vozes (" + customCount() + " personalizada(s))" : "↩ Restaurar todas as vozes";
+  recRender();
+}
+function previewStop() {
+  if (recState.previewEl) { try { recState.previewEl.pause(); } catch { /* ignore */ } recState.previewEl = null; }
+  stopActionVoice();
+}
+function previewURL(url) {
+  previewStop();
+  try {
+    const a = new Audio(url); a.volume = 0.95; recState.previewEl = a;
+    a.onended = () => { if (recState.previewEl === a) recState.previewEl = null; };
+    const pr = a.play(); if (pr && pr.catch) pr.catch(() => {});
+  } catch { /* sem áudio: a prévia só não toca */ }
+}
+function previewLine(key) {
+  // prévia explícita: toca mesmo com o som do jogo desligado (o toque
+  // em "Ouvir" é o pedido) — igual ao Corre pro Bar.
+  const ctx = sound.ensureCtxRaw();
+  previewStop();
+  const buf = voiceBufOf(key);
+  if (buf && ctx) {
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ensureVoiceGain(ctx));
+    voiceSrc = src; voiceCurId = key;
+    const tok = ++voiceToken;
+    src.onended = () => { if (voiceSrc === src) voiceDone(tok); };
+    try { src.start(); } catch { voiceDone(tok); }
+  } else {
+    decodeActionVoices(); decodeCustoms();
+    previewURL(voiceSrcOf(key));
+  }
+}
+function recOpen(key) {
+  recCancel(true);
+  recState.key = key; recState.mode = "open"; recState.pending = null;
+  recRender();
+  const p = $("rec-panel"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "nearest" });
+}
+function recCancel(silent) {
+  if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+  if (recState.recorder) { try { recState.recorder.onstop = null; recState.recorder.stop(); } catch { /* já parou */ } recState.recorder = null; }
+  if (recState.stream) { try { recState.stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ } recState.stream = null; }
+  if (recState.pending && recState.pending.url) { try { URL.revokeObjectURL(recState.pending.url); } catch { /* ignore */ } }
+  recState.pending = null; recState.mode = "idle"; recState.key = null; recState.chunks = [];
+  previewStop();
+  if (!silent) recRender();
+}
+function recMsg(txt) { const m = $("rec-msg"); if (m) m.textContent = txt || ""; }
+function recRender() {
+  const panel = $("rec-panel"); if (!panel) return;
+  const on = recState.mode !== "idle";
+  panel.classList.toggle("on", on);
+  if (!on) return;
+  const v = VOICE_LABEL[recState.key] || {};
+  const title = $("rec-title"), hint = $("rec-hint"), time = $("rec-time"), btns = $("rec-btns");
+  btns.innerHTML = "";
+  const mkBtn = (txt, cls, fn) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "vbtn " + (cls || ""); b.textContent = txt;
+    b.addEventListener("click", () => { sound.ensureCtxRaw(); fn(); }); btns.appendChild(b); return b;
+  };
+  if (recState.mode === "open") {
+    title.textContent = "🎙️ " + (v.label || "Gravar voz");
+    hint.textContent = "Fala padrão: “" + (v.phrase || "") + "” — grava a tua versão (máx. " + REC_MAX_S + "s) ou envia um arquivo.";
+    time.style.display = "none";
+    mkBtn("🔴 Começar a gravar", "rec", recStart);
+    mkBtn("📁 Enviar arquivo", "", () => uploadOpen(recState.key));
+    mkBtn("Cancelar", "", () => { sound.click(); recCancel(false); });
+  } else if (recState.mode === "recording") {
+    title.textContent = "🔴 Gravando… " + (v.label || "");
+    hint.textContent = "Fala aí! Para sozinho em " + REC_MAX_S + "s.";
+    time.style.display = "block";
+    mkBtn("⏹ Parar", "gold", recStop);
+    mkBtn("Cancelar", "", () => { sound.click(); recCancel(false); });
+  } else if (recState.mode === "review") {
+    title.textContent = "🎧 Ficou bom?";
+    hint.textContent = "Ouve a prévia: " + fmtDur(recState.pending ? recState.pending.dur : 0) + " — salva pra usar no jogo.";
+    time.style.display = "none";
+    mkBtn("▶ Ouvir prévia", "", () => { if (recState.pending) previewURL(recState.pending.url); });
+    mkBtn("💾 Salvar", "green", recSave);
+    mkBtn("↻ Gravar de novo", "rec", () => { recState.pending = null; recState.mode = "open"; recRender(); recStart(); });
+    mkBtn("Cancelar", "", () => { sound.click(); recCancel(false); });
+  }
+}
+function recPickMime() {
+  try {
+    if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported) {
+      const opts = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      for (let i = 0; i < opts.length; i++) if (MediaRecorder.isTypeSupported(opts[i])) return opts[i];
+    }
+  } catch { /* segue sem mime */ }
+  return "";
+}
+function recStart() {
+  recMsg("");
+  if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    recMsg("Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+    recState.stream = stream; recState.chunks = [];
+    const mime = recPickMime();
+    let mr; try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+    catch { mr = new MediaRecorder(stream); }
+    recState.recorder = mr;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) recState.chunks.push(e.data); };
+    mr.onstop = () => recFinish();
+    recState.mode = "recording"; recState.t0 = performance.now();
+    mr.start(200);
+    recRender();
+    if (recState.timer) clearInterval(recState.timer);
+    recState.timer = setInterval(() => {
+      const el = (performance.now() - recState.t0) / 1000;
+      const t = $("rec-time");
+      if (t) t.innerHTML = '<span class="rec-dot"></span>' + fmtDur(Math.min(el, REC_MAX_S));
+      if (el >= REC_MAX_S) recStop();
+    }, 100);
+  }).catch(() => {
+    recMsg("Sem permissão do microfone 🎙️ Libera o microfone nas configurações do navegador — ou envia um arquivo 📁");
+  });
+}
+function recStop() {
+  if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+  if (recState.recorder) { try { recState.recorder.stop(); } catch { recFinish(); } }
+}
+function recFinish() {
+  if (recState.timer) { clearInterval(recState.timer); recState.timer = null; }
+  if (recState.stream) { try { recState.stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ } recState.stream = null; }
+  recState.recorder = null;
+  const type = (recState.chunks[0] && recState.chunks[0].type) || "audio/webm";
+  const blob = new Blob(recState.chunks, { type }); recState.chunks = [];
+  if (!blob.size) { recState.mode = "open"; recRender(); recMsg("Não captou nada 😕 Tenta de novo, falando perto do microfone."); return; }
+  setPending(blob);
+}
+function decodeBlobDur(blob) {
+  return new Promise((resolve) => {
+    const ctx = sound.ensureCtxRaw(); if (!ctx) { resolve(0); return; }
+    blob.arrayBuffer().then((ab) => {
+      try { ctx.decodeAudioData(ab.slice(0), (b) => resolve(b.duration || 0), () => resolve(-1)); }
+      catch { resolve(-1); }
+    }).catch(() => resolve(-1));
+  });
+}
+function setPending(blob) {
+  decodeBlobDur(blob).then((dur) => {
+    if (dur < 0) { recState.mode = "open"; recRender(); recMsg("Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…)."); return; }
+    recState.pending = { key: recState.key, blob, dur, url: URL.createObjectURL(blob) };
+    recState.mode = "review"; recRender();
+    previewURL(recState.pending.url);
+  });
+}
+function recSave() {
+  const p = recState.pending; if (!p) return;
+  customStorePut(p.key, p.blob, p.dur).then(() => {
+    customApply(p.key, p.blob, p.dur);
+    const key = p.key; recState.pending = null;
+    toast("🎙️ Voz salva! Já tá valendo no jogo");
+    recCancel(true); renderVoices(); syncSettings();
+    window.setTimeout(() => previewLine(key), 250);
+  });
+}
+function uploadOpen(key) {
+  recState.key = key;
+  if (recState.mode === "idle") { recState.mode = "open"; recRender(); }
+  const inp = $("voice-file"); inp.value = ""; inp.click();
+}
+function uploadValidate(file) {
+  if (!file) return Promise.resolve({ ok: false, msg: "Nenhum arquivo escolhido." });
+  if (file.size > UPLOAD_MAX_BYTES) return Promise.resolve({ ok: false, msg: "Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto." });
+  if (file.type && file.type.indexOf("audio/") !== 0 && !/\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name || ""))
+    return Promise.resolve({ ok: false, msg: "Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav." });
+  return decodeBlobDur(file).then((dur) => {
+    if (dur < 0) return { ok: false, msg: "Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…).", dur };
+    if (dur > UPLOAD_MAX_S) return { ok: false, msg: "Áudio muito longo (" + fmtDur(dur) + ") 😕 Máximo " + UPLOAD_MAX_S + "s — recorta a parte engraçada!", dur };
+    return { ok: true, dur };
+  });
+}
+function resetLine(key) {
+  customStoreDel(key).then(() => {
+    customRemove(key); sound.click();
+    toast("↩ Voz padrão restaurada");
+    renderVoices(); syncSettings();
+  });
+}
+let voicesResetArm = false, voicesResetTimer = null;
+function goVoices() {
+  stopStream();
+  renderVoices();
+  showScreen("voices");
+  sound.click();
+}
+loadVoiceRaw();
+customLoad(); // vozes personalizadas salvas (IndexedDB)
 
 const zeTerraUrl = __IMG["assets/ze-terra.png"];
 const zeAstronautaUrl = __IMG["assets/ze-astronauta.png"];
@@ -3718,7 +4289,7 @@ function saveResult(levelId, won, stars, precision, hits, drops) {
 }
 
 /* ---------------- estado ---------------- */
-let screen = "menu"; // menu | planets | levels | characters | settings | game
+let screen = "menu"; // menu | planets | levels | characters | settings | voices | game
 let selectedPlanet = "terra";
 let levelId = 1;
 let angle = 29;
@@ -3760,6 +4331,7 @@ function freshEngine(level) {
     effAngle: 29,
     hiccupAt: 5 + Math.random() * 5, hiccupStart: -10, hiccupAmp: 0,
     drinkUntil: -10, awaitingBeer: false,
+    shot: null, // tiro atual pras vozes das ações (ver classifyShot)
   };
 }
 let engine = freshEngine(LEVELS[0]);
@@ -3774,9 +4346,10 @@ function hiccupIntensity(e) {
 /* ---------------- telas ---------------- */
 function showScreen(name) {
   screen = name;
-  for (const n of ["menu", "planets", "levels", "characters", "settings", "game"]) {
+  for (const n of ["menu", "planets", "levels", "characters", "settings", "voices", "game"]) {
     $("screen-" + n).classList.toggle("hidden", name !== n);
   }
+  if (name !== "voices") recCancel(true);
   if (name === "game") sizeCanvas();
 }
 
@@ -3882,7 +4455,7 @@ function recordSharedWin() {
     stats.winsByDate[today] = (Number(stats.winsByDate[today]) || 0) + 1;
     stats.totalWins = (Number(stats.totalWins) || 0) + 1;
     stats.xixiStars = totalStars();
-    stats.totalStars = totalStars();
+    stats.totalStars = stats.xixiStars + (+stats.bolicheStars || 0) + (+stats.correStars || 0) + (+stats.sinucaStars || 0);
     localStorage.setItem("resenha_games_stats", JSON.stringify(stats));
   } catch { /* sem espaço/sem acesso: o jogo continua */ }
 }
@@ -4018,6 +4591,7 @@ function renderLevels() {
 function stopStream() {
   sound.stopStream();
   engine.streaming = false;
+  engine.shot = null; // saiu da fase: o tiro não resolve nem fala
 }
 function goMenu() {
   stopStream();
@@ -4061,6 +4635,8 @@ function syncSettings() {
   set("toggle-sound", settings.sound);
   set("toggle-vibration", settings.vibration);
   set("toggle-preview", settings.preview);
+  const vb = $("btn-voices");
+  if (vb) vb.textContent = customCount() ? "Abrir (" + customCount() + " tua(s))" : "Abrir";
 }
 
 /* ---------------- medidor de ângulo (arco) ---------------- */
@@ -4149,7 +4725,7 @@ function simulatedHitFrac(def, ang, pow, character, fast) {
   const amp = wobbleAmplitudeDeg(character || selectedCharacter(), 1, def.planet);
   const solids = [targetBody(def), ...targetExtras(def), ...def.obstacles];
   let hits = 0;
-  const N = fast ? 16 : 40;
+  const N = fast ? 16 : 120;
   for (let i = 0; i < N; i++) {
     const eff = ang + Math.sin((i / 55) * 4 * 2.1) * amp + (((i * 37) % 11) - 5) / 5 * 0.6;
     const a = (eff * Math.PI) / 180;
@@ -4179,7 +4755,9 @@ function simulatedHitFrac(def, ang, pow, character, fast) {
 }
 function randomizeAim(def) {
   const capacity = Math.round(def.bladder * selectedCharacter().bladderMultiplier);
-  const threshold = Math.min(0.22, (def.goal / capacity) * 0.75);
+  /* margem folgada: a simulação tem ruído de amostragem e o motor real
+     tem jitter por gota — mirar bem abaixo do necessário pra vencer */
+  const threshold = Math.min(0.10, (def.goal / capacity) * 0.45);
   let best = null;
   for (let tries = 0; tries < 80; tries++) {
     const ang = 24 + Math.floor(Math.random() * 11);
@@ -4282,9 +4860,11 @@ function toggleStream() {
   if (e.streaming) {
     e.streaming = false;
     sound.stopStream();
+    closeShot(e);
   } else if (e.bladder > 0) {
     e.streaming = true;
     sound.startStream();
+    beginShot(e);
   }
   syncHud();
 }
@@ -4312,6 +4892,7 @@ function drinkFromPopup() {
   $("overlay-beer").classList.add("hidden");
   sound.canOpen();
   sound.drink();
+  playActionVoice("cerveja");
   syncHud();
 }
 function giveUp() {
@@ -4450,6 +5031,7 @@ function endAttempt(e, won) {
   const g = planetById(e.level.planet).gravityPx;
   if (won) {
     sound.win();
+    if (e.shot) { e.shot.won = true; resolveShot(e); }
     window.setTimeout(() => sound.flush(), 380);
     if (settings.vibration && navigator.vibrate) {
       try { navigator.vibrate([70, 40, 110]); } catch { /* ignore */ }
@@ -4560,6 +5142,7 @@ function step(dt) {
         e.emitAcc -= 1;
         e.bladder -= 1;
         e.fired += 1;
+        if (e.shot) e.shot.fired += 1;
         const a = ((e.effAngle + (Math.random() - 0.5) * 1.2) * Math.PI) / 180;
         const v = speedForPower(power) * (0.985 + Math.random() * 0.03);
         const org = originOf(lvl);
@@ -4570,6 +5153,7 @@ function step(dt) {
       e.bladder = 0;
       e.streaming = false;
       sound.stopStream();
+      closeShot(e);
     }
   }
 
@@ -4584,6 +5168,7 @@ function step(dt) {
       d.y += d.vy * sdt;
       if (d.vy > 0 && prevY < lvl.openingY && d.y >= lvl.openingY &&
           d.x >= lvl.cx - lvl.halfW && d.x <= lvl.cx + lvl.halfW) {
+        recordLanding(e, d.x, true);
         if (e.status === "playing") {
           e.hits += 1;
           e.streak += 1;
@@ -4596,6 +5181,7 @@ function step(dt) {
       }
       for (const r of solids) {
         if (d.x >= r.x && d.x <= r.x + r.w && d.y >= r.y && d.y <= r.y + r.h) {
+          recordLanding(e, d.x, false);
           if (e.status === "playing") { e.misses += 1; e.streak = 0; }
           splash(e, d.x, Math.min(d.y, r.y + 4), false);
           return false;
@@ -4603,6 +5189,7 @@ function step(dt) {
       }
       const groundHere = terrainYAt(lvl, d.x);
       if (d.y >= groundHere + 2) {
+        recordLanding(e, d.x, false);
         if (e.status === "playing") { e.misses += 1; e.streak = 0; }
         splash(e, d.x, groundHere, false);
         e.stains.push({ x: d.x, r: 7 + Math.random() * 9, alpha: 0.5 });
@@ -4610,6 +5197,7 @@ function step(dt) {
         return false;
       }
       const inside = d.x > -30 && d.x < WORLD_W + 40 && d.y < WORLD_H + 40;
+      if (!inside) recordLanding(e, clamp(d.x, -30, WORLD_W + 40), false);
       if (!inside && e.status === "playing") { e.misses += 1; e.streak = 0; }
       return inside;
     });
@@ -4623,6 +5211,9 @@ function step(dt) {
     return p.life > 0;
   });
   for (const stain of e.stains) stain.alpha = Math.max(0.22, stain.alpha - dt * 0.012);
+
+  // tiro assentou (jato parado + gotas resolvidas): uma fala só
+  if (e.shot && e.shot.stopped && e.drops.length === 0) resolveShot(e);
 
   // bexiga acabou sem bater a meta: popup da cerveja
   if (e.status === "playing" && !e.awaitingBeer && e.bladder <= 0 &&
@@ -4814,6 +5405,37 @@ $("btn-planets-back").addEventListener("click", goMenu);
 $("btn-levels-back").addEventListener("click", goPlanets);
 $("btn-characters-back").addEventListener("click", goMenu);
 $("btn-settings-back").addEventListener("click", goMenu);
+$("btn-voices").addEventListener("click", goVoices);
+$("btn-voices-back").addEventListener("click", goSettings);
+$("voice-file").addEventListener("change", () => {
+  const inp = $("voice-file");
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (recState.mode === "idle") recState.mode = "open";
+  recRender(); recMsg("Lendo o arquivo…");
+  uploadValidate(f).then((v) => {
+    if (!v.ok) { recState.mode = "open"; recRender(); recMsg(v.msg); return; }
+    recState.pending = { key: recState.key, blob: f, dur: v.dur, url: URL.createObjectURL(f) };
+    recState.mode = "review"; recRender(); recMsg("");
+    previewURL(recState.pending.url);
+  });
+});
+$("btn-voices-reset-all").addEventListener("click", () => {
+  const b = $("btn-voices-reset-all");
+  sound.click();
+  if (!customCount()) { toast("Já tá tudo padrão 👍"); return; }
+  if (!voicesResetArm) {
+    voicesResetArm = true;
+    b.textContent = "⚠️ Apagar todas as tuas vozes? Toca de novo";
+    voicesResetTimer = window.setTimeout(() => { voicesResetArm = false; renderVoices(); }, 3000);
+    return;
+  }
+  window.clearTimeout(voicesResetTimer); voicesResetArm = false;
+  customStoreClear().then(() => {
+    Object.keys(customMeta).slice().forEach(customRemove);
+    toast("↩ Vozes restauradas! Voltou tudo pro padrão");
+    renderVoices(); syncSettings();
+  });
+});
 $("btn-reset").addEventListener("click", () => {
   $("reset-confirm").classList.remove("hidden");
   $("reset-actions").classList.add("hidden");
@@ -4840,7 +5462,7 @@ $("toggle-sound").addEventListener("click", () => {
   settings.sound = !settings.sound;
   soundOn = settings.sound;
   sound.enabled = soundOn;
-  if (!soundOn) sound.stopStream();
+  if (!soundOn) { sound.stopStream(); stopActionVoice(); }
   saveSettings();
   syncSettings();
   if (soundOn) sound.click();
@@ -4927,6 +5549,28 @@ setPower(power);
 syncSettings();
 renderMenu();
 showScreen("menu");
+
+/* Superfície de teste (harness node): não afeta o jogo. */
+window.XIXI = {
+  LEVELS, CHARACTERS, PLANETS, TEST_UNLOCK_ALL, FEET_MAX_X,
+  ACTION_VOICES, classifyShot, playActionVoice, stopActionVoice, voiceLog,
+  get voiceCurId() { return voiceCurId; },
+  voices: {
+    has: customHas, count: customCount, put: customStorePut, del: customStoreDel,
+    clear: customStoreClear, all: customStoreAll, apply: customApply, remove: customRemove,
+    bufOf: voiceBufOf, durOf: voiceDurOf, srcOf: voiceSrcOf, validate: uploadValidate,
+    recOpen, recStart, recStop, recSave, recCancel, recState, previewLine,
+    customDur, customBuf,
+  },
+  get engine() { return engine; },
+  get screen() { return screen; },
+  get settings() { return settings; },
+  get aim() { return { angle, power }; },
+  setChar(id) { characterId = id; },
+  startLevel, step, toggleStream, setAngle, setPower, drinkFromPopup,
+  simulatedHitFrac, randomizeAim, freshEngine, goVoices, goSettings, goMenu,
+  resolveShot, beginShot, closeShot, sound,
+};
 
     </script>
   </body>
