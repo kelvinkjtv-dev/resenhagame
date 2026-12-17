@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="color-scheme" content="dark">
 <meta name="description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
-<meta name="theme-color" content="#2a1408">
+<meta name="theme-color" content="#17102b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Boliche do Boteco — Resenha Games">
 <meta property="og:description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
@@ -14,6 +13,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/api/img?g=favicon">
+<meta name="color-scheme" content="dark">
 <title>Boliche do Boteco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
@@ -102,6 +102,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(23px,7.2vw,42px);color:#ffd94d;white-space:nowrap;
   text-shadow:0 3px 0 #b85e00,0 6px 16px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 #phrase.show{opacity:1;transform:translateX(-50%) scale(1)}
+#voiceCap{position:absolute;bottom:9%;left:50%;transform:translateX(-50%) translateY(8px);z-index:6;max-width:92%;
+  background:rgba(20,8,0,.72);color:#fff3d6;font-family:"Baloo 2",sans-serif;font-weight:800;
+  font-size:clamp(15px,4.4vw,21px);padding:6px 16px;border-radius:999px;border:2px solid rgba(255,179,64,.55);
+  text-align:center;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#voiceCap.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #dragHint{position:absolute;top:17%;left:50%;transform:translateX(-50%);z-index:5;display:none;
   background:rgba(20,8,0,.62);color:#ffe9c4;font-weight:800;font-size:clamp(14px,4vw,17px);
   padding:7px 16px;border-radius:999px;border:2px solid rgba(255,179,64,.65);white-space:nowrap;
@@ -233,7 +238,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button class="iconBtn" id="btnFullGame" aria-label="Tela cheia">⛶</button>
     <button class="iconBtn" id="btnPause" aria-label="Pausar">⏸</button>
   </div>
-  <div id="stage"><canvas id="cv"></canvas><div id="phrase"></div><div id="dragHint"><span class="finger">👆</span> Arraste na pista pra mirar</div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="phrase"></div><div id="voiceCap"></div><div id="dragHint"><span class="finger">👆</span> Arraste na pista pra mirar</div></div>
   <div class="panel" id="dirPanel">
     <div class="lab"><span>DIREÇÃO</span><span class="val" id="dirVal">0°</span></div>
     <div class="meterRow">
@@ -294,12 +299,27 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <script src="assets/capa-2.js"></script>
 <script src="assets/capa-3.js"></script>
 <script src="assets/ze-0.js"></script>
+<script>document.querySelectorAll("img[data-img]").forEach(function(im){im.src=__IMG[im.getAttribute("data-img")];});</script>
+<script src="assets/voz-aeee1-0.js"></script>
+<script src="assets/voz-aeee2-0.js"></script>
+<script src="assets/voz-galera-errou-0.js"></script>
+<script src="assets/voz-galera-pressao-0.js"></script>
+<script src="assets/voz-galera-valeta-0.js"></script>
+<script src="assets/voz-risada1-0.js"></script>
+<script src="assets/voz-risada2-0.js"></script>
+<script src="assets/voz-risada3-0.js"></script>
+<script src="assets/voz-ze-caixa-0.js"></script>
+<script src="assets/voz-ze-dourada-0.js"></script>
+<script src="assets/voz-ze-errou-0.js"></script>
+<script src="assets/voz-ze-perdeu-0.js"></script>
+<script src="assets/voz-ze-strike-0.js"></script>
+<script src="assets/voz-ze-valeta-0.js"></script>
+<script src="assets/voz-ze-venceu-0.js"></script>
 <script src="assets/garrafa-amarela-0.js"></script>
 <script src="assets/garrafa-clara-0.js"></script>
 <script src="assets/garrafa-dourada-0.js"></script>
 <script src="assets/garrafa-verde-0.js"></script>
 <script src="assets/garrafa-vermelha-0.js"></script>
-<script>document.querySelectorAll("img[data-img]").forEach(function(im){im.src=__IMG[im.getAttribute("data-img")];});</script>
 <script>
 "use strict";
 /* TEMPORÁRIO (pedido do Kelvin em 2026-12-16): libera todas as fases pra
@@ -307,7 +327,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
    o progresso salvo (estrelas, recordes) nunca é alterado. */
 const TEST_UNLOCK_ALL = true;
 /* Pré-carrega a Baloo 2 COM os acentos (ç ã ó é): texto de canvas não dispara
-   o download da webfont sozinho, e sem isso o letreiro/óleo podem desenhar
+   o download da webfont sozinho, e sem isso o letreiro/cerveja podem desenhar
    com fonte reserva nos primeiros frames. O loop redesenha a cada frame,
    então assim que a fonte chega os acentos aparecem certos. */
 if(document.fonts&&document.fonts.load){
@@ -340,13 +360,13 @@ const LEVELS=[
   pins:[[-0.6,8.0],[-0.84,8.48],[-0.36,8.48],[0.6,8.0],[0.84,8.48],[0.36,8.48]]},
  {name:"Dourada Escondida",L:11,meta:7,s2:9,s3:11,hint:"A dourada tá atrás da caixa...",
   pins:tri(0,8.2,4,0.5,9),obs:[{x:0,y:5.2,w:0.8,h:0.7,label:"CERVEJA"}]},
- {name:"Pista Encerada",L:11,meta:7,s2:9,s3:10,hint:"Óleo na pista: a bola curva pra direita!",
+ {name:"Cerveja Derramada",L:11,meta:7,s2:9,s3:10,hint:"Cerveja derramada: a bola escorrega pra direita!",
   pins:tri(0,8.3,4,0.5),oil:{y0:3.4,y1:6.4,ax:1.15}},
- {name:"Óleo ao Contrário",L:11,meta:7,s2:9,s3:10,hint:"Agora a curva é pra esquerda!",
+ {name:"Escorregou pro Outro Lado",L:11,meta:7,s2:9,s3:10,hint:"Agora a cerveja empurra pra esquerda!",
   pins:tri(0,8.3,4,0.5),oil:{y0:3.4,y1:6.4,ax:-1.15}},
  {name:"Balcão Comprido",L:13.5,meta:7,s2:9,s3:10,hint:"Pista longa: capricha na força!",
   pins:tri(0,10.6,4,0.5)},
- {name:"Final do Boteco",L:12.5,meta:9,s2:11,s3:13,hint:"Caixa, óleo e dourada. Boa sorte!",
+ {name:"Final do Boteco",L:12.5,meta:9,s2:11,s3:13,hint:"Caixa, cerveja derramada e dourada. Boa sorte!",
   pins:tri(0,9.7,4,0.5,9).concat(rowOf([-0.75,0.75],10.9)),
   obs:[{x:-0.55,y:5.0,w:0.75,h:0.65,label:"CERVEJA"}],oil:{y0:6.2,y1:8.8,ax:1.0}},
  /* ---- fases 13-24: cada vez mais difíceis ---- */
@@ -354,7 +374,7 @@ const LEVELS=[
   pins:tri(0,8.4,4,0.54)},
  {name:"Caixa no Meio do Rolê",L:11.5,meta:6,s2:8,s3:10,hint:"Caixa no caminho: desvia ou atropela com força!",
   pins:tri(0,8.6,4,0.52),obs:[{x:0.35,y:4.8,w:0.75,h:0.7,label:"CERVEJA"}]},
- {name:"Óleo de Sardinha",L:11.5,meta:8,s2:9,s3:10,hint:"Óleo forte: mira contra a curva!",
+ {name:"Derramou a Breja",L:11.5,meta:8,s2:9,s3:10,hint:"Cerveja derramada forte: mira contra a curva!",
   pins:tri(0,8.6,4,0.52),oil:{y0:3.0,y1:7.0,ax:1.6}},
  {name:"Split do Garçom",L:11.5,meta:6,s2:7,s3:8,hint:"Dois montinhos de novo, mais longe um do outro!",
   pins:[[-0.68,8.4],[-0.92,8.9],[-0.44,8.9],[-0.68,9.35],[0.68,8.4],[0.92,8.9],[0.44,8.9],[0.68,9.35]]},
@@ -362,7 +382,7 @@ const LEVELS=[
   pins:tri(0,8.9,4,0.52),obs:[{x:-0.7,y:4.6,w:0.62,h:0.62,label:"BANCO"},{x:0.45,y:6.2,w:0.75,h:0.65,label:"CERVEJA"}]},
  {name:"Dourada no Cofre",L:12,meta:7,s2:9,s3:11,hint:"A dourada tá no cofre, atrás de todo mundo!",
   pins:tri(0,9.0,4,0.52,7),obs:[{x:0.2,y:5.4,w:0.8,h:0.7,label:"CERVEJA"}]},
- {name:"Pista de Sabão",L:12,meta:8,s2:9,s3:10,hint:"Sabão na pista inteira: a curva é braba!",
+ {name:"Pista de Breja",L:12,meta:8,s2:9,s3:10,hint:"Cerveja na pista inteira: a curva é braba!",
   pins:tri(0,9.0,4,0.54),oil:{y0:2.8,y1:7.4,ax:-1.7}},
  {name:"Balcão sem Fim",L:15,meta:8,s2:9,s3:10,hint:"Capricha na força, o fim tá longe!",
   pins:tri(0,12.4,4,0.52)},
@@ -371,7 +391,7 @@ const LEVELS=[
  {name:"Split Impossível",L:12.5,meta:6,s2:8,s3:9,hint:"Split com dourada: escolhe o lado certo primeiro!",
   pins:[[-0.72,9.0],[-0.94,9.5],[-0.5,9.5],[-0.72,9.95],[0.72,9.0],[0.94,9.5],[0.5,9.5],[0.72,9.95,'gold']],
   obs:[{x:0,y:5.6,w:0.7,h:0.65,label:"CERVEJA"}]},
- {name:"Óleo com Caixote",L:13,meta:8,s2:10,s3:11,hint:"Óleo e caixote juntos. Respira e mira!",
+ {name:"Breja com Caixote",L:13,meta:8,s2:10,s3:11,hint:"Cerveja derramada e caixote juntos. Respira e mira!",
   pins:tri(0,9.8,4,0.54,7),obs:[{x:-0.6,y:4.4,w:0.75,h:0.65,label:"CERVEJA"}],oil:{y0:6.0,y1:9.0,ax:1.5}},
  {name:"Finalíssima do Boteco",L:14,meta:9,s2:11,s3:13,hint:"Tudo junto e misturado. É a finalíssima, parceiro!",
   pins:tri(0,11.0,4,0.54,7).concat(rowOf([-0.8,0.8],12.2)),
@@ -483,7 +503,7 @@ function stepSim(sim,dt){
         const d=Math.max(0.05,Math.hypot(dx,dy));
         knockPin(sim,q,dx/d,dy/d,ps*(sim.golden?1.25:0.95));
         const keep=sim.golden?0.72:0.45;
-        p.vx*=keep;p.vy*=keep;sim.events.push('chain');
+        p.vx*=keep;p.vy*=keep;sim.events.push(q.gold?'gold':'chain');
       }
     }
   }
@@ -537,7 +557,8 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let AC=null,rollNode=null;
 function audio(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume();
+  if(AC&&AC.state==='suspended'){try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+  if(AC)ensureVoiceBuffers();
   return AC;
 }
 function tone(f,dur,type,vol,slideTo,delay){
@@ -600,6 +621,277 @@ function rollSound(on,speed){
   }
 }
 function buzz(ms){if(S.settings.vib&&navigator.vibrate)navigator.vibrate(ms);}
+
+/* ================= VOZES (Zé + galera do boteco) =================
+   Falas gravadas em mp3. Uma fala por vez: sequências tocam em ordem,
+   risadas/comemorações podem sobrepor 2 arquivos com 150ms de atraso
+   (efeito galera), mas nunca por cima de uma fala. Prioridades:
+   vitória/derrota/strike (5) > dourada (4) > erro/valeta (3) > caixa (2)
+   > pressão da última bola (1, entra na fila se algo estiver tocando).
+   A legenda aparece mesmo com o som desligado.
+   Reprodução (correção do bug "só falou a valeta"): as falas disparam
+   segundos depois do toque em ROLAR, fora da janela de ativação do
+   navegador — play() em <audio> era rejeitado (NotAllowedError) e o erro
+   era engolido. Agora o caminho principal é WebAudio (buffers decodificados;
+   com o AudioContext desbloqueado no 1º gesto, start() nunca é barrado),
+   com <audio> primado no gesto como fallback. A fila avança pelo 'ended'
+   OU por timeout de segurança, e rejeição de play() libera o slot —
+   nada aqui pode travar a fila nem quebrar SFX/loop (tudo em vSafe/try). */
+const VOICE_FILES={
+  zeErrou:__AUD["assets/voz-ze-errou.mp3"], zeValeta:__AUD["assets/voz-ze-valeta.mp3"],
+  zeStrike:__AUD["assets/voz-ze-strike.mp3"], zeDourada:__AUD["assets/voz-ze-dourada.mp3"],
+  zeCaixa:__AUD["assets/voz-ze-caixa.mp3"], zeVenceu:__AUD["assets/voz-ze-venceu.mp3"],
+  zePerdeu:__AUD["assets/voz-ze-perdeu.mp3"],
+  galeraErrou:__AUD["assets/voz-galera-errou.mp3"], galeraValeta:__AUD["assets/voz-galera-valeta.mp3"],
+  galeraPressao:__AUD["assets/voz-galera-pressao.mp3"],
+  risada1:__AUD["assets/voz-risada1.mp3"], risada2:__AUD["assets/voz-risada2.mp3"], risada3:__AUD["assets/voz-risada3.mp3"],
+  aeee1:__AUD["assets/voz-aeee1.mp3"], aeee2:__AUD["assets/voz-aeee2.mp3"]};
+const VOICE_DUR={zeErrou:2.8,zeValeta:2.25,zeStrike:2.35,zeDourada:2.65,zeCaixa:1.65,
+  zeVenceu:3.15,zePerdeu:2.75,galeraErrou:1.35,galeraValeta:1.95,galeraPressao:2.35,
+  risada1:1.55,risada2:1.35,risada3:2.45,aeee1:1.3,aeee2:1.25};
+const CAP_ZE=t=>'🗣 Zé: "'+t+'"';
+const CAP_GAL=t=>'🍻 Galera: "'+t+'"';
+const voiceEls={};
+const voiceBuffers={};   // mp3s decodificados p/ WebAudio (caminho principal)
+const voiceDecoding={};
+const voicePrimed={};    // elementos <audio> já desbloqueados num gesto (fallback)
+const voicePriming={};   // prime em andamento (evita play() duplicado em gestos em rajada)
+let vCur=null,vPending=null,vSeqId=0;
+const vState={miss:0,pressure:false,crateBall:false};
+const vStats={wa:0,el:0,rejected:0,fallback:0};
+function vSafe(fn){try{return fn();}catch(e){return undefined;}}
+function voiceEl(key){
+  if(!voiceEls[key]){
+    const a=new Audio(VOICE_FILES[key]);a.preload='auto';
+    // handlers permanentes (sem {once:true}): quem decide é o token da reprodução atual
+    a.addEventListener('ended',()=>onVoiceElDone(key,false));
+    a.addEventListener('error',()=>onVoiceElDone(key,true));
+    voiceEls[key]=a;
+  }
+  return voiceEls[key];
+}
+function onVoiceElDone(key,isErr){
+  const el=voiceEls[key];if(!el||!el._vTok)return;
+  const tok=el._vTok;el._vTok=null;
+  if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);
+}
+function preloadVoices(){vSafe(()=>{Object.keys(VOICE_FILES).forEach(voiceEl);ensureVoiceBuffers();});}
+function voiceBytes(key,cb){
+  const src=VOICE_FILES[key];
+  if(src.indexOf('data:')===0){
+    if(typeof atob!=='function'){cb(null);return;}
+    try{
+      const bin=atob(src.split(',')[1]||'');
+      const buf=new ArrayBuffer(bin.length),u8=new Uint8Array(buf);
+      for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+      cb(buf);
+    }catch(e){cb(null);}
+  }else if(typeof fetch==='function'){
+    fetch(src).then(r=>r.arrayBuffer()).then(cb).catch(()=>cb(null));
+  }else cb(null);
+}
+function ensureVoiceBuffers(){
+  if(!AC||typeof AC.decodeAudioData!=='function')return;
+  Object.keys(VOICE_FILES).forEach(key=>{
+    if(voiceBuffers[key]||voiceDecoding[key])return;
+    voiceDecoding[key]=true;
+    voiceBytes(key,buf=>{
+      if(!buf){voiceDecoding[key]=false;return;}
+      try{
+        const p=AC.decodeAudioData(buf.slice(0),
+          decoded=>{voiceBuffers[key]=decoded;voiceDecoding[key]=false;},
+          ()=>{voiceDecoding[key]=false;});
+        if(p&&p.catch)p.catch(()=>{voiceDecoding[key]=false;});
+      }catch(e){voiceDecoding[key]=false;}
+    });
+  });
+}
+/* Desbloqueia os elementos <audio> durante um gesto do jogador: play() mudo
+   (volume 0) + pause imediato. Depois disso o navegador/WebView deixa o
+   elemento tocar programaticamente (fallback; o caminho principal é WebAudio). */
+function primeVoices(){
+  if(vCur)return;
+  Object.keys(VOICE_FILES).forEach(key=>{
+    if(voicePrimed[key]||voicePriming[key])return;
+    const el=voiceEl(key);
+    if(el._vTok)return;
+    voicePriming[key]=true;
+    try{
+      el.volume=0;
+      const p=el.play();
+      const finish=ok=>{
+        voicePriming[key]=false;
+        try{el.pause();}catch(e){}
+        try{el.currentTime=0;}catch(e){}
+        try{el.volume=0.95;}catch(e){}
+        if(ok)voicePrimed[key]=true;
+      };
+      if(p&&p.then)p.then(()=>finish(true),()=>finish(false));else finish(true);
+    }catch(e){voicePriming[key]=false;try{el.volume=0.95;}catch(_){}}
+  });
+}
+function voiceCapShow(txt){
+  try{const el=$('voiceCap');if(!el)return;el.textContent=txt;el.classList.add('show');}catch(e){}
+}
+function voiceCapHide(){try{const el=$('voiceCap');if(el)el.classList.remove('show');}catch(e){}}
+function stopVoice(){
+  vSeqId++; // invalida qualquer callback da sequência atual
+  if(vCur){
+    vCur.timers.forEach(clearTimeout);
+    vCur.nodes.forEach(n=>{try{n.onended=null;n.stop();}catch(e){}});
+    vCur.els.forEach(a=>{try{a._vTok=null;a.pause();a.currentTime=0;}catch(e){}});
+    vCur=null;
+  }
+  voiceCapHide();
+}
+function itemDur(keys){
+  return keys.length?Math.max.apply(null,keys.map((k,i)=>((voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2))+i*0.15))):1.2;
+}
+function startVoiceKey(key,vol,id,idx,done){
+  let finished=false;
+  const finish=rejected=>{if(finished)return;finished=true;if(rejected)vStats.rejected++;done(rejected);};
+  const playWA=()=>{
+    const src=AC.createBufferSource();src.buffer=voiceBuffers[key];
+    const g=AC.createGain();g.gain.value=vol!=null?vol:0.95;
+    src.connect(g);g.connect(AC.destination);
+    src.onended=()=>finish(false);
+    if(vCur&&vCur.id===id)vCur.nodes.push(src);
+    src.start();vStats.wa++;
+  };
+  // 1) WebAudio: com o AC rodando (desbloqueado no 1º gesto), start() nunca é
+  //    barrado pela política de autoplay — é o caminho que resolve o bug.
+  if(AC&&AC.state==='running'&&voiceBuffers[key]){
+    try{playWA();return;}catch(e){/* cai pro elemento */}
+  }
+  // 2) Elemento <audio> (fallback primado no gesto)
+  try{
+    const el=voiceEl(key);
+    el._vTok={id,idx,done:finish};
+    try{el.currentTime=0;}catch(e){}
+    try{el.volume=vol!=null?vol:0.95;}catch(e){}
+    if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
+    const p=el.play();vStats.el++;
+    if(p&&p.then){
+      p.then(()=>{voicePrimed[key]=true;},()=>{
+        // play() rejeitado (autoplay/AbortError): tenta WebAudio; senão libera o slot
+        el._vTok=null;
+        if(AC&&voiceBuffers[key]){
+          vSafe(()=>{const rp=AC.resume();if(rp&&rp.catch)rp.catch(()=>{});});
+          if(AC.state==='running'){try{playWA();return;}catch(e){}}
+        }
+        finish(true);
+      });
+    }
+  }catch(e){finish(true);}
+}
+function playVoiceItem(id,idx,items){
+  if(!vCur||vCur.id!==id)return;
+  if(idx>=items.length){endVoiceSeq(id);return;}
+  vCur.idx=idx;
+  const it=items[idx]||{};
+  if(it.cap)voiceCapShow(it.cap);
+  const keys=it.play||[];
+  const durMs=(itemDur(keys)+0.25)*1000;
+  let advanced=false;
+  const advance=()=>{if(advanced)return;advanced=true;playVoiceItem(id,idx+1,items);};
+  const stillCurrent=()=>!!(vCur&&vCur.id===id&&vCur.idx===idx);
+  // liberação por timeout de segurança: se o 'ended' nunca vier (play rejeitado,
+  // elemento travado), a fila anda mesmo assim — nunca trava.
+  vCur.timers.push(setTimeout(()=>{if(stillCurrent()){vStats.fallback++;advance();}},durMs+450));
+  if(!S.settings.sound||!keys.length){
+    vCur.timers.push(setTimeout(()=>{if(stillCurrent())advance();},durMs));
+    return;
+  }
+  let remaining=keys.length,anyRejected=false;
+  const startedAt=performance.now();
+  keys.forEach((k,i)=>{
+    vCur.timers.push(setTimeout(()=>{
+      if(!stillCurrent())return;
+      startVoiceKey(k,it.vol,id,idx,rejected=>{
+        if(rejected)anyRejected=true;
+        remaining--;
+        if(remaining<=0&&stillCurrent()){
+          // todas terminaram (ended ou rejeição): avança após respiro de 250ms;
+          // se algo foi rejeitado, segura a legenda ao menos 900ms pra dar pra ler
+          const wait=Math.max(250,(anyRejected?900:0)-(performance.now()-startedAt));
+          vCur.timers.push(setTimeout(()=>{if(stillCurrent())advance();},wait));
+        }
+      });
+    },i*150));
+  });
+}
+function endVoiceSeq(id){
+  if(!vCur||vCur.id!==id)return;
+  vCur.timers.forEach(clearTimeout);
+  vCur=null;
+  voiceCapHide();
+  if(vPending){const p=vPending;vPending=null;playVoiceSeq(p.items,p.prio);}
+}
+function playVoiceSeq(items,prio){
+  const id=++vSeqId;
+  vCur={id,prio,timers:[],els:[],nodes:[],idx:-1};
+  playVoiceItem(id,0,items);
+}
+function voiceSeq(items,prio){
+  vSafe(()=>{
+    if(vCur&&prio<vCur.prio){vPending={items,prio};return;}
+    if(vCur)stopVoice();
+    playVoiceSeq(items,prio);
+  });
+}
+/* Todo gesto do jogador renova o desbloqueio de áudio (AC + buffers + elementos).
+   É o que faltava: as falas disparam segundos depois do toque, fora da janela
+   de ativação — sem este desbloqueio, o play() era rejeitado em silêncio. */
+function unlockAudio(){
+  vSafe(()=>{audio();ensureVoiceBuffers();primeVoices();});
+}
+if(document.addEventListener){
+  ['pointerdown','touchstart','keydown','click'].forEach(ev=>{
+    document.addEventListener(ev,unlockAudio,{capture:true,passive:true});
+  });
+}
+function seqMiss(){
+  vState.miss++;
+  if(vState.miss%2===1)voiceSeq([
+    {play:['zeErrou'],cap:CAP_ZE('Acho que já estou muito bêbado!')},
+    {play:['risada1','risada2'],cap:'🍻 Galera: Kkkkk! 😂'}],3);
+  else voiceSeq([
+    {play:['galeraErrou'],cap:CAP_GAL('Errou feio, Zé!')},
+    {play:['risada2','risada1'],cap:'🍻 Galera: Kkkkk! 😂'}],3);
+}
+function seqGutter(){
+  voiceSeq([
+    {play:['zeValeta'],cap:CAP_ZE('Eita... foi pra valeta!')},
+    {play:['galeraValeta'],cap:CAP_GAL('Tá vendo dobrado, Zé?')},
+    {play:['risada1'],cap:'🍻 Galera: Kkkkk! 😂',vol:0.75}],3);
+}
+function seqStrike(){
+  voiceSeq([
+    {play:['zeStrike'],cap:CAP_ZE('Strike! O rei do balcão!')},
+    {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}],5);
+}
+function seqWin(){
+  voiceSeq([
+    {play:['zeVenceu'],cap:CAP_ZE('Limpei a mesa! Bora comemorar!')},
+    {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}],5);
+}
+function seqLose(){
+  voiceSeq([
+    {play:['zePerdeu'],cap:CAP_ZE('Amanhã eu volto... sóbrio.')},
+    {play:['risada3'],cap:'🍻 Galera: He he he...',vol:0.45}],5);
+}
+function seqGolden(){
+  voiceSeq([{play:['zeDourada'],cap:CAP_ZE('A dourada! Essa vale ouro!')}],4);
+}
+function seqCrate(){
+  voiceSeq([{play:['zeCaixa'],cap:CAP_ZE('Ai! Minha bola!')}],2);
+}
+function seqPressure(){
+  voiceSeq([{play:['galeraPressao'],cap:CAP_GAL('Vai, Zé! Não decepciona!')}],1);
+}
+function seqCheers(){
+  voiceSeq([{play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}],5);
+}
 
 /* registro compartilhado com o hub (missão do dia / conquistas) */
 function todayKey(){
@@ -684,6 +976,7 @@ function startLevel(i,keepTourney){
   G.countedWin=false;G.tourneyCounted=false;
   G.points=0;G.phase='aim';G.confetti=[];G.strikeBall=false;G.paused=false;$('pause').classList.remove('on');
   G.sim=makeSim(LEVELS[i],G.down,G.goldenDown); G.parts=[];
+  vState.miss=0;vState.pressure=false;vState.crateBall=false;vPending=null;stopVoice();preloadVoices();
   $('pop').classList.remove('on');$('tourney').classList.remove('on');
   show('game');
   const inT=G.mode==='tournament'&&G.tourney;
@@ -740,7 +1033,7 @@ function endTournamentPhase(stars){
       'Recorde: '+S.records.bestTourney+' pts. O Zé tá orgulhoso!';
     $('tourneyNext').textContent='NOVO TORNEIO 🏆';
     $('tourneyQuit').textContent='MENU 🏠';
-    cheer();spawnConfetti();
+    seqCheers();spawnConfetti();
   }else{
     $('tourneyMedal').textContent='🏆';
     $('tourneyTitle').textContent='Fase '+(T.idx+1)+' de 3 feita!';
@@ -764,7 +1057,7 @@ function showPhrase(txt,ms){
 }
 function roll(){
   if(G.phase!=='aim')return;
-  audio();clickSnd();buzz(25);
+  audio();clickSnd();buzz(25);vState.crateBall=false;
   G.phase='rolling';G.prevPoints=G.points;G.dragging=false;refreshDragHint();
   const golden=G.goldenArmed&&G.goldenLeft>0;
   if(golden){G.goldenLeft=0;G.goldenArmed=false;}
@@ -794,8 +1087,8 @@ function finishBall(){
   updateHUD();rollSound(false,0);refreshGoldenBtn();
   if(allDown){
     G.phase='over';G.strikeBall=ballsUsed===1;
-    showPhrase(pick(ballsUsed===1?PHRASES.strike:PHRASES.spare),2200);
-    cheer();buzz([60,40,120]);G.zeJump=1;spawnConfetti();
+    if(G.strikeBall)seqStrike();else showPhrase(pick(PHRASES.spare),2200);
+    buzz([60,40,120]);G.zeJump=1;spawnConfetti();
     setTimeout(endLevel,1900);return;
   }
   if(G.ballsLeft<=0){
@@ -803,12 +1096,15 @@ function finishBall(){
     showPhrase(G.points>=lvl.meta?'Passou, parceiro!':'Acabaram as bolas!',1800);
     setTimeout(endLevel,1700);return;
   }
-  if(G.sim.gutter&&gain===0){showPhrase(pick(PHRASES.gutter));sad();}
+  if(G.sim.gutter&&gain===0)seqGutter();
   else if(gain>=4)showPhrase(pick(PHRASES.good));
   else if(gain>=1)showPhrase(pick(PHRASES.ok));
-  else if(!G.sim.hitAny&&G.sim.ball.y<lvl.pins[0][1]-1.2)showPhrase(pick(PHRASES.weak));
-  else showPhrase(pick(PHRASES.miss));
+  else seqMiss(); // zerou as garrafas (inclui bola fraca que nem chegou)
   G.phase='aim';
+  if(G.ballsLeft===1&&!vState.pressure){
+    vState.pressure=true;
+    setTimeout(()=>{if(G.phase==='aim'&&G.ballsLeft===1&&!G.paused)seqPressure();},900);
+  }
   G.sim=makeSim(lvl,G.down,G.goldenDown);
   randomAim();refreshGoldenBtn();
   $('rollBtn').disabled=false;
@@ -821,6 +1117,7 @@ function endLevel(){
   if(G.points>=lvl.s3||G.strikeBall)stars=3;
   if(stars>S.stars[G.level]){S.stars[G.level]=stars;store.save();}
   if(stars>0)registerWin();
+  if(stars>0){if(!G.strikeBall)seqWin();}else seqLose();
   if(G.mode==='tournament'&&G.tourney){endTournamentPhase(stars);return;}
   $('popTitle').textContent=stars===0?'Não foi dessa vez':(G.strikeBall?'STRIKE DO BOTECO!':'Fase completa!');
   const spans=$('popStars').children;
@@ -835,7 +1132,6 @@ function endLevel(){
     next.textContent=G.level>=23?'MENU 🏠':'PRÓXIMA ▶';
   }
   $('pop').classList.add('on');
-  if(stars>0)cheer();else sad();
 }
 
 /* ================= CONTROLS ================= */
@@ -1180,19 +1476,87 @@ function drawLane(now){
     ctx.beginPath();ctx.moveTo(0,-s*1.8);ctx.lineTo(s,s);ctx.lineTo(-s,s);ctx.closePath();ctx.fill();
     ctx.restore();
   });
-  // oil patch
+  // cerveja derramada: poça âmbar com espuma (área escorregadia)
   if(lvl.oil){
-    lanePoly(-0.92,0.92,lvl.oil.y0,lvl.oil.y1);
-    const og=ctx.createLinearGradient(0,0,landscape()?W:0,landscape()?0:H);
-    og.addColorStop(0,'rgba(80,180,255,0.10)');
-    og.addColorStop(0.5,'rgba(140,220,255,0.34)');
-    og.addColorStop(1,'rgba(80,180,255,0.10)');
-    ctx.fillStyle=og;ctx.fill();
-    ctx.strokeStyle='rgba(160,225,255,0.55)';ctx.lineWidth=2;ctx.stroke();
-    const mid=proj(0,(lvl.oil.y0+lvl.oil.y1)/2);
-    ctx.font='800 '+Math.round(mid.unit*0.30)+'px "Baloo 2",sans-serif';
-    ctx.textAlign='center';ctx.fillStyle='rgba(220,245,255,0.9)';
-    ctx.fillText(lvl.oil.ax>0?'óleo ➜':'⬅ óleo',mid.cx,mid.cy);
+    const y0=lvl.oil.y0,y1=lvl.oil.y1,ym=(y0+y1)/2,ry=(y1-y0)/2;
+    const rnd=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
+    const wobA=a=>1+Math.sin(a*3+1.3)*0.05+Math.sin(a*5+4.1)*0.035+Math.sin(a*8+0.7)*0.02;
+    const spillPath=(sc)=>{
+      ctx.beginPath();
+      const N=30;
+      for(let i=0;i<=N;i++){
+        const a=i/N*Math.PI*2,wob=wobA(a);
+        const x=Math.cos(a)*0.93*sc*wob,y=ym+Math.sin(a)*ry*sc*wob;
+        const q=proj(x,y);i?ctx.lineTo(q.cx,q.cy):ctx.moveTo(q.cx,q.cy);
+      }
+      ctx.closePath();
+    };
+    // mancha molhada escurecendo a madeira ao redor
+    spillPath(1.07);ctx.fillStyle='rgba(110,62,8,0.30)';ctx.fill();
+    // corpo da cerveja: âmbar dourado
+    spillPath(1);
+    const pA=proj(0,y0),pB=proj(0,y1);
+    const bg=ctx.createLinearGradient(pA.cx,pA.cy,pB.cx,pB.cy);
+    bg.addColorStop(0,'rgba(255,196,64,0.92)');
+    bg.addColorStop(0.5,'rgba(242,154,24,0.92)');
+    bg.addColorStop(1,'rgba(214,116,8,0.94)');
+    ctx.fillStyle=bg;ctx.fill();
+    // núcleo mais claro no meio da poça
+    spillPath(0.8);ctx.fillStyle='rgba(255,214,110,0.35)';ctx.fill();
+    // bordinha dourada escura
+    spillPath(1);ctx.strokeStyle='rgba(146,84,4,0.55)';ctx.lineWidth=1.6;ctx.stroke();
+    // espuma: bolhas ao redor da borda + ilhas de espuma
+    const foam=(fx,fy,r)=>{
+      const q=proj(fx,fy);
+      ctx.fillStyle='rgba(255,248,226,0.95)';
+      ctx.beginPath();ctx.ellipse(q.cx,q.cy,r*q.unit,r*q.unit*0.62,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      ctx.beginPath();ctx.ellipse(q.cx-r*q.unit*0.25,q.cy-r*q.unit*0.2,r*q.unit*0.45,r*q.unit*0.28,0,0,7);ctx.fill();
+    };
+    for(let i=0;i<30;i++){
+      const a=(i+rnd(i*7+3)*0.7)/30*Math.PI*2,wob=wobA(a);
+      foam(Math.cos(a)*0.93*wob*0.99,ym+Math.sin(a)*ry*wob*0.99,0.028+rnd(i)*0.05);
+    }
+    [[-0.35,0.3],[0.3,0.55],[-0.05,0.78],[0.5,0.22]].forEach(([fx,fy])=>{
+      const yy=y0+(y1-y0)*fy;
+      foam(fx,yy,0.07);foam(fx+0.07,yy+0.08,0.05);foam(fx-0.06,yy+0.1,0.045);
+    });
+    // bolhinhas dentro da poça
+    for(let i=0;i<26;i++){
+      const bx=(rnd(i*3+1)*2-1)*0.8,by=y0+(y1-y0)*(0.08+rnd(i*3+2)*0.84),br=0.012+rnd(i*3+3)*0.02;
+      const q=proj(bx,by);
+      ctx.strokeStyle='rgba(255,246,210,0.75)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.ellipse(q.cx,q.cy,br*q.unit,br*q.unit*0.65,0,0,7);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.beginPath();ctx.ellipse(q.cx-br*q.unit*0.3,q.cy-br*q.unit*0.25,br*q.unit*0.35,br*q.unit*0.22,0,0,7);ctx.fill();
+    }
+    // brilho molhado deslizando devagar
+    ctx.save();spillPath(1);ctx.clip();
+    const sh=proj(Math.sin(now/2600)*0.3,ym);
+    const sg=ctx.createRadialGradient(sh.cx,sh.cy,2,sh.cx,sh.cy,sh.unit*0.55);
+    sg.addColorStop(0,'rgba(255,255,255,0.4)');sg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=sg;ctx.beginPath();ctx.arc(sh.cx,sh.cy,sh.unit*0.55,0,7);ctx.fill();
+    [[-0.45,0.35],[0.4,0.65]].forEach(([fx,fy])=>{
+      const q=proj(fx,y0+(y1-y0)*fy);
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.beginPath();ctx.ellipse(q.cx,q.cy,q.unit*0.09,q.unit*0.025,-0.5,0,7);ctx.fill();
+    });
+    ctx.restore();
+    // respingos de cerveja fora da poça
+    [[-1.0,0.2,0.05],[0.99,0.45,0.04],[-0.97,0.7,0.035],[1.0,0.85,0.045],[0.35,1.06,0.04],[-0.45,-0.05,0.035]].forEach(([fx,fy,r])=>{
+      const q=proj(fx,y0+(y1-y0)*fy);
+      ctx.fillStyle='rgba(232,140,18,0.85)';
+      ctx.beginPath();ctx.ellipse(q.cx,q.cy,r*q.unit,r*q.unit*0.6,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,248,226,0.9)';
+      ctx.beginPath();ctx.ellipse(q.cx+r*q.unit*0.3,q.cy-r*q.unit*0.25,r*q.unit*0.4,r*q.unit*0.25,0,0,7);ctx.fill();
+    });
+    // setinha: pra onde a cerveja empurra a bola
+    const ap=proj(lvl.oil.ax>0?0.55:-0.55,ym),au=ap.unit*0.1,dir=lvl.oil.ax>0?1:-1;
+    ctx.save();ctx.translate(ap.cx,ap.cy);if(landscape())ctx.rotate(Math.PI/2);
+    ctx.beginPath();ctx.moveTo(dir*au*1.5,0);ctx.lineTo(-dir*au,au*0.9);ctx.lineTo(-dir*au,-au*0.9);ctx.closePath();
+    ctx.fillStyle='rgba(255,250,235,0.92)';ctx.fill();
+    ctx.strokeStyle='rgba(120,64,0,0.85)';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.restore();
   }
   // pit cushion
   lanePoly(-1.42,1.42,L+0.35,L+0.62);
@@ -1207,27 +1571,101 @@ function drawCrate(o,now){
   const w=o.w*u,h=(landscape()?o.w:o.h)*u*0.95;
   const sh=o.shake*Math.sin(now/28)*3;
   ctx.save();ctx.translate(p.cx+sh,p.cy);
-  // shadow
-  ctx.fillStyle='rgba(0,0,0,0.3)';
-  ctx.beginPath();ctx.ellipse(0,2,w*0.55,h*0.16,0,0,7);ctx.fill();
+  // sombra de contato suave
+  const shg=ctx.createRadialGradient(0,2,2,0,2,w*0.62);
+  shg.addColorStop(0,'rgba(20,10,2,0.42)');shg.addColorStop(1,'rgba(20,10,2,0)');
+  ctx.fillStyle=shg;
+  ctx.beginPath();ctx.ellipse(0,2,w*0.62,h*0.2,0,0,7);ctx.fill();
   if(o.down){ctx.rotate(o.fallT*0.5);ctx.globalAlpha=1-o.fallT*0.45;ctx.scale(1,1-o.fallT*0.55);}
   const bh=h*1.15;
-  const grd=ctx.createLinearGradient(0,-bh,0,0);
-  grd.addColorStop(0,'#a86a2c');grd.addColorStop(1,'#7a4a18');
-  ctx.fillStyle=grd;
-  ctx.beginPath();ctx.roundRect(-w/2,-bh,w,bh,4);ctx.fill();
-  ctx.strokeStyle='#4c2c08';ctx.lineWidth=Math.max(2,u*0.03);ctx.stroke();
-  ctx.strokeStyle='rgba(76,44,8,0.7)';ctx.lineWidth=Math.max(1.5,u*0.022);
-  for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(-w/2,-bh*i/3);ctx.lineTo(w/2,-bh*i/3);ctx.stroke();}
-  ctx.beginPath();ctx.moveTo(-w/2,-bh);ctx.lineTo(w/2,0);ctx.moveTo(w/2,-bh);ctx.lineTo(-w/2,0);ctx.stroke();
-  ctx.font='800 '+Math.round(u*0.17)+'px "Baloo 2",sans-serif';
-  ctx.textAlign='center';ctx.fillStyle='#ffe9c4';
-  ctx.fillText(o.label,0,-bh/2+u*0.06);
-  // bottles peeking on top
-  [-0.28,0,0.28].forEach((fx,i)=>{
-    ctx.fillStyle=BOTTLE_COLORS[(i+2)%BOTTLE_COLORS.length];
-    ctx.beginPath();ctx.roundRect(fx*w-u*0.045,-bh-u*0.16,u*0.09,u*0.18,3);ctx.fill();
-  });
+  if(o.label==='BANCO'){
+    // banquinho de boteco: assento redondo de madeira, pernas e aro de apoio
+    const seatY=-bh*0.78,seatRx=w*0.52,seatRy=h*0.16;
+    ctx.strokeStyle='#5a3a1c';ctx.lineCap='round';
+    // pernas traseiras
+    ctx.lineWidth=Math.max(3,u*0.055);
+    ctx.beginPath();
+    ctx.moveTo(-seatRx*0.62,seatY+seatRy*0.4);ctx.lineTo(-seatRx*0.8,-2);
+    ctx.moveTo(seatRx*0.62,seatY+seatRy*0.4);ctx.lineTo(seatRx*0.8,-2);
+    ctx.stroke();
+    // aro de apoio dos pés
+    ctx.strokeStyle='#7a5226';ctx.lineWidth=Math.max(2.4,u*0.04);
+    ctx.beginPath();ctx.ellipse(0,-bh*0.26,seatRx*0.78,seatRy*0.55,0,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+    // pernas dianteiras
+    ctx.strokeStyle='#6e4423';ctx.lineWidth=Math.max(3,u*0.055);
+    ctx.beginPath();
+    ctx.moveTo(-seatRx*0.45,seatY+seatRy*0.5);ctx.lineTo(-seatRx*0.52,0);
+    ctx.moveTo(seatRx*0.45,seatY+seatRy*0.5);ctx.lineTo(seatRx*0.52,0);
+    ctx.stroke();
+    // assento: lateral + topo com veio e brilho
+    ctx.fillStyle='#8a5a2b';
+    ctx.beginPath();ctx.ellipse(0,seatY+seatRy*0.45,seatRx,seatRy,0,0,Math.PI);ctx.fill();
+    ctx.fillRect(-seatRx,seatY,seatRx*2,seatRy*0.45);
+    const sg2=ctx.createRadialGradient(-seatRx*0.3,seatY-seatRy*0.3,2,0,seatY,seatRx*1.15);
+    sg2.addColorStop(0,'#d99a4e');sg2.addColorStop(0.7,'#b57a34');sg2.addColorStop(1,'#96601f');
+    ctx.fillStyle=sg2;
+    ctx.beginPath();ctx.ellipse(0,seatY,seatRx,seatRy,0,0,7);ctx.fill();
+    ctx.strokeStyle='#4c2c08';ctx.lineWidth=Math.max(2,u*0.03);ctx.stroke();
+    ctx.strokeStyle='rgba(120,72,30,0.5)';ctx.lineWidth=Math.max(1.4,u*0.02);
+    ctx.beginPath();ctx.ellipse(0,seatY,seatRx*0.66,seatRy*0.62,0,0,7);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,seatY,seatRx*0.34,seatRy*0.3,0,0,7);ctx.stroke();
+    ctx.fillStyle='rgba(255,240,210,0.5)';
+    ctx.beginPath();ctx.ellipse(-seatRx*0.34,seatY-seatRy*0.32,seatRx*0.3,seatRy*0.24,-0.4,0,7);ctx.fill();
+    // parafusos do assento
+    ctx.fillStyle='#4c2c08';
+    [[-0.45,0],[0.45,0],[0,-0.5]].forEach(([fx,fy])=>{ctx.beginPath();ctx.arc(fx*seatRx,seatY+fy*seatRy,Math.max(1.6,u*0.022),0,7);ctx.fill();});
+  }else{
+    // caixa de cerveja de madeira: tábuas, cantoneiras, pregos e garrafas dentro
+    const topY=-bh;
+    // garrafas aparecendo por cima (sprites reais, só o gargalo)
+    const keys=['verde','vermelha','amarela','clara'];
+    [-0.3,-0.1,0.1,0.3].forEach((fx,i)=>{
+      const img=bottleImgs[keys[(i+((o.x*7)|0))%4]];
+      const bw2=u*0.13,bh2=u*0.3,bx=fx*w-bw2/2,by=topY-bh2*0.62;
+      if(img&&img.complete&&img.naturalWidth){
+        ctx.drawImage(img,img.naturalWidth*0.28,0,img.naturalWidth*0.44,img.naturalHeight*0.34,bx,by,bw2,bh2*0.62);
+      }else{
+        ctx.fillStyle=BOTTLE_COLORS[(i+2)%BOTTLE_COLORS.length];
+        ctx.beginPath();ctx.roundRect(bx,by,bw2,bh2*0.62,3);ctx.fill();
+      }
+    });
+    // corpo da caixa com tábuas horizontais
+    const grd=ctx.createLinearGradient(0,topY,0,0);
+    grd.addColorStop(0,'#c0833f');grd.addColorStop(0.5,'#a86a2c');grd.addColorStop(1,'#7d4f1c');
+    ctx.fillStyle=grd;
+    ctx.beginPath();ctx.roundRect(-w/2,topY,w,bh,4);ctx.fill();
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(-w/2,topY,w,bh,4);ctx.clip();
+    // veio da madeira
+    ctx.strokeStyle='rgba(90,52,16,0.35)';ctx.lineWidth=Math.max(1.2,u*0.016);
+    for(let i=0;i<7;i++){
+      const yy=topY+bh*(0.12+i*0.13);
+      ctx.beginPath();ctx.moveTo(-w/2,yy);
+      ctx.quadraticCurveTo(0,yy+Math.sin(i*2.3)*2.4,w/2,yy);ctx.stroke();
+    }
+    // luz no topo
+    ctx.fillStyle='rgba(255,230,180,0.28)';
+    ctx.fillRect(-w/2,topY,w,bh*0.1);
+    ctx.restore();
+    // ripas verticais + diagonais de reforço
+    ctx.strokeStyle='#5f3a10';ctx.lineWidth=Math.max(2.4,u*0.034);
+    ctx.beginPath();ctx.roundRect(-w/2,topY,w,bh,4);ctx.stroke();
+    ctx.lineWidth=Math.max(2,u*0.028);
+    [-0.33,0,0.33].forEach(fx=>{ctx.beginPath();ctx.moveTo(fx*w,topY);ctx.lineTo(fx*w,0);ctx.stroke();});
+    ctx.beginPath();ctx.moveTo(-w/2,topY+bh*0.08);ctx.lineTo(w/2,-bh*0.08);ctx.stroke();
+    // pregos nas ripas
+    ctx.fillStyle='#3c2408';
+    [-0.46,-0.33,0,0.33,0.46].forEach(fx=>{
+      [0.12,0.5,0.88].forEach(fy=>{ctx.beginPath();ctx.arc(fx*w,topY+bh*fy,Math.max(1.5,u*0.02),0,7);ctx.fill();});
+    });
+    // rótulo pintado na caixa
+    ctx.font='800 '+Math.round(u*0.16)+'px "Baloo 2",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(60,32,6,0.75)';
+    ctx.fillText(o.label,1,-bh/2+u*0.065);
+    ctx.fillStyle='#ffe9c4';
+    ctx.fillText(o.label,0,-bh/2+u*0.06);
+  }
   ctx.restore();
 }
 /* ---- quebra de garrafa: cacos, espuma, tampinha ---- */
@@ -1497,8 +1935,8 @@ function loop(now){
       stepSim(G.sim,step);acc-=step;guard++;
       for(const ev of G.sim.events){
         if(ev==='pin'||ev==='chain'){breakSound(false);buzz(30);}
-        else if(ev==='gold'){breakSound(true);clink(true);showPhrase(pick(PHRASES.gold),1300);buzz(60);}
-        else if(ev==='crate'){thud();buzz(45);}
+        else if(ev==='gold'){breakSound(true);clink(true);seqGolden();buzz(60);}
+        else if(ev==='crate'){thud();buzz(45);if(!vState.crateBall){vState.crateBall=true;seqCrate();}}
         else if(ev==='smash'){thud();clink(false);buzz(70);showPhrase('Atropelou a caixa!',1200);}
         else if(ev==='land'){thud();}
         else if(ev==='wobble'){tone(900,0.12,'triangle',0.08,600);}
@@ -1518,9 +1956,17 @@ requestAnimationFrame(loop);
 resize();refreshMenu();updateControls();
 
 /* hooks for verification */
-window.BB={LEVELS,simulate,G,S,startLevel,startTournament,quitTournament,roll,show,refreshGoldenBtn,
+window.BB={LEVELS,simulate,makeSim,launch,stepSim,G,S,startLevel,startTournament,quitTournament,roll,show,refreshGoldenBtn,
   setAim:(d,f)=>{G.dir=d;G.force=f;updateControls();},
-  randomAim,proj:()=>({W,H})};
+  randomAim,proj:()=>({W,H}),
+  voice:{seqMiss,seqGutter,seqStrike,seqWin,seqLose,seqGolden,seqCrate,seqPressure,seqCheers,
+    stopVoice,finishBall,endLevel,
+    state:()=>({busy:!!vCur,prio:vCur?vCur.prio:null,pending:!!vPending,
+      vState:{miss:vState.miss,pressure:vState.pressure,crateBall:vState.crateBall}}),
+    stats:()=>({wa:vStats.wa,el:vStats.el,rejected:vStats.rejected,fallback:vStats.fallback,
+      buffers:Object.keys(voiceBuffers).length,
+      primed:Object.keys(voicePrimed).filter(k=>voicePrimed[k]).length}),
+    files:VOICE_FILES,dur:VOICE_DUR}};
 </script>
 </body>
 </html>

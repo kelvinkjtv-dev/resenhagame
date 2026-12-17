@@ -7,6 +7,7 @@ Hub de jogos do **Resenha Games**: abra o `index.html` e escolha o jogo.
 - **Xixi Certeiro** (`xixi-certeiro/`) — mire o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes.
 - **Boliche do Boteco** (`boliche-do-boteco/`) — role a bola pelo balcão do bar e derrube os pinos de garrafa.
 - **Corre pro Bar** (`corre-pro-bar/`) — corra, pule e chegue ao bar fugindo da esposa.
+- **Sinuca do Boteco** (`sinuca-do-boteco/`) — encaçape pela tabela, desvie das garrafas e vença o Tião (24 fases + modo contra o bot).
 
 ## Estrutura
 
