@@ -178,8 +178,9 @@
       .sub-layout { position: relative; height: 100%; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + .55rem) .9rem calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + .7rem); }
       .sub-head { display: flex; align-items: center; gap: .7rem; flex-shrink: 0; }
       .back-btn {
-        width: clamp(44px, 12vh, 54px); height: clamp(44px, 12vh, 54px); flex-shrink: 0; border-radius: 16px;
-        background: rgba(30,42,58,.82); color: #fff; font-size: 24px; font-weight: 800;
+        min-width: 44px; height: clamp(44px, 12vh, 54px); flex-shrink: 0; border-radius: 16px;
+        padding: 0 .95rem; white-space: nowrap;
+        background: rgba(30,42,58,.82); color: #fff; font-size: 16.5px; font-weight: 800;
         display: flex; align-items: center; justify-content: center;
       }
       .sub-title { flex: 1; margin: 0; font-size: clamp(24px, 7.5vh, 38px); font-weight: 800; line-height: 1; text-shadow: 0 2px 0 rgba(30,42,58,.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -535,10 +536,10 @@
         .corner-btn { width: 48px; height: 48px; font-size: 22px; }
         /* telas de escolha: cartões em grade que cabe sem rolar */
         .sub-layout { padding-left: .7rem; padding-right: .7rem; }
-        .back-btn { width: 46px; height: 46px; }
+        .back-btn { height: 46px; padding: 0 .8rem; font-size: 15.5px; }
         .sub-head { gap: .55rem; }
-        .sub-title { font-size: clamp(18px, 5.2vw, 25px); }
-        .stars-pill { font-size: 15px; padding: .28rem .65rem; }
+        .sub-title { font-size: clamp(14.5px, 4.1vw, 20px); }
+        .stars-pill { font-size: 13.5px; padding: .26rem .55rem; }
         .cards-row {
           display: grid; gap: .6rem; padding-top: .65rem;
           margin: 0; max-height: none; min-height: 0;
@@ -673,7 +674,7 @@
     <div id="screen-menu" class="screen sky-bg hidden">
       <div class="menu-topbar">
         <a class="hub-btn font-display" href="../" aria-label="Voltar pro Resenha Games e escolher outro jogo">← Resenha Games</a>
-        <div class="corner-pill font-display" aria-label="Estrelas conquistadas"><span class="star">★</span> <span id="menu-stars">0</span>/96</div>
+        <div class="corner-pill font-display" aria-label="Estrelas conquistadas"><span class="star">★</span> <span id="menu-stars"></span>/96</div>
         <button type="button" class="corner-btn" data-fullscreen aria-label="Tela cheia deitado">⛶</button>
       </div>
       <main class="menu-layout">
@@ -699,9 +700,9 @@
     <div id="screen-planets" class="screen space-bg hidden">
       <main class="sub-layout">
         <div class="sub-head">
-          <button type="button" class="back-btn" id="btn-planets-back" aria-label="Voltar ao menu">←</button>
+          <button type="button" class="back-btn font-display" id="btn-planets-back" aria-label="Voltar ao menu">← Voltar</button>
           <h1 class="sub-title font-display">🪐 Escolhe o planeta</h1>
-          <div class="stars-pill font-display">★ <span id="planets-stars">0</span>/96</div>
+          <div class="stars-pill font-display">★ <span id="planets-stars"></span>/96</div>
         </div>
         <div class="cards-row" id="planet-grid"></div>
       </main>
@@ -711,7 +712,7 @@
     <div id="screen-levels" class="screen space-bg hidden">
       <main class="sub-layout">
         <div class="sub-head">
-          <button type="button" class="back-btn" id="btn-levels-back" aria-label="Voltar aos planetas">←</button>
+          <button type="button" class="back-btn font-display" id="btn-levels-back" aria-label="Voltar aos planetas">← Voltar</button>
           <h1 class="sub-title font-display" id="levels-title"></h1>
           <div class="stars-pill font-display" id="levels-stars"></div>
         </div>
@@ -723,9 +724,9 @@
     <div id="screen-characters" class="screen space-bg hidden">
       <main class="sub-layout">
         <div class="sub-head">
-          <button type="button" class="back-btn" id="btn-characters-back" aria-label="Voltar ao menu">←</button>
+          <button type="button" class="back-btn font-display" id="btn-characters-back" aria-label="Voltar ao menu">← Voltar</button>
           <h1 class="sub-title font-display">🧍 Personagens</h1>
-          <div class="stars-pill font-display">★ <span id="characters-stars">0</span>/96</div>
+          <div class="stars-pill font-display">★ <span id="characters-stars"></span>/96</div>
         </div>
         <div class="cards-row" id="character-grid"></div>
       </main>
@@ -735,7 +736,7 @@
     <div id="screen-settings" class="screen space-bg hidden">
       <main class="sub-layout">
         <div class="sub-head">
-          <button type="button" class="back-btn" id="btn-settings-back" aria-label="Voltar ao menu">←</button>
+          <button type="button" class="back-btn font-display" id="btn-settings-back" aria-label="Voltar ao menu">← Voltar</button>
           <h1 class="sub-title font-display">⚙️ Configurações</h1>
         </div>
         <div class="settings-wrap">
@@ -785,7 +786,7 @@
     <div id="screen-voices" class="screen space-bg hidden">
       <main class="sub-layout">
         <div class="sub-head">
-          <button type="button" class="back-btn" id="btn-voices-back" aria-label="Voltar às configurações">←</button>
+          <button type="button" class="back-btn font-display" id="btn-voices-back" aria-label="Voltar às configurações">← Voltar</button>
           <h1 class="sub-title font-display">🎙️ Vozes das ações</h1>
         </div>
         <div class="voices-scroll" id="voices-list"></div>
@@ -882,7 +883,6 @@
             <button type="button" class="act-green font-display" id="btn-pause-continue">▶ Continuar</button>
             <button type="button" class="act-gold act-flex font-display" id="btn-pause-restart">↻ De novo</button>
             <button type="button" class="act-plain act-flex font-display" id="btn-pause-levels">Fases</button>
-            <a class="act-hub font-display" href="../" aria-label="Voltar pro Resenha Games e escolher outro jogo">← Resenha Games</a>
           </div>
         </div>
       </div>
@@ -2007,10 +2007,8 @@ function resetLine(key) {
 }
 let voicesResetArm = false, voicesResetTimer = null;
 function goVoices() {
-  stopStream();
-  renderVoices();
-  showScreen("voices");
   sound.click();
+  navPush(navEntry("voices"));
 }
 loadVoiceRaw();
 customLoad(); // vozes personalizadas salvas (IndexedDB)
@@ -4345,6 +4343,14 @@ function hiccupIntensity(e) {
 
 /* ---------------- telas ---------------- */
 function showScreen(name) {
+  /* Estatísticas renderizadas de forma síncrona ANTES de mostrar a tela:
+     a primeira pintura já traz as estrelas reais do save (nada de piscar 0). */
+  if (name === "menu") renderMenu();
+  else if (name === "planets") renderPlanets();
+  else if (name === "levels") renderLevels();
+  else if (name === "characters") renderCharacters();
+  else if (name === "settings") syncSettings();
+  else if (name === "voices") renderVoices();
   screen = name;
   for (const n of ["menu", "planets", "levels", "characters", "settings", "voices", "game"]) {
     $("screen-" + n).classList.toggle("hidden", name !== n);
@@ -4352,6 +4358,141 @@ function showScreen(name) {
   if (name !== "voices") recCancel(true);
   if (name === "game") sizeCanvas();
 }
+
+/* ---------------- navegação (histórico do celular) ----------------
+   Menu = estado base e ÚNICA tela com o botão "← Resenha Games".
+   Cada tela empilha um estado; o voltar do celular desce um por vez.
+   Sub-telas têm "← Voltar" (history.back). Durante a partida, voltar
+   abre a pausa (nunca sai pro hub); com popup aberto, voltar fecha o
+   popup primeiro. Recarregar a página volta pro menu. Tela cheia não
+   mexe no histórico: o voltar primeiro sai da tela cheia (navegador). */
+const NAV_OK = (() => { try { return !!(window.history && window.history.pushState); } catch { return false; } })();
+let navSeq = 0;
+let navStack = [];
+let navIdx = -1;
+let navExiting = false; // saída programática do jogo: não interceptar como "voltar" 
+function navEntry(screenName, extra) {
+  return Object.assign({ rg: 1, n: ++navSeq, screen: screenName, popup: null }, extra || {});
+}
+function navCur() { return navStack[navIdx] || null; }
+function gameEntry(popup) {
+  return navEntry("game", { level: engine.level.id, daily: dailyMode, popup: popup || null });
+}
+function navCommit(entry, mode) {
+  if (mode === "replace") {
+    if (navIdx < 0) { navStack = [entry]; navIdx = 0; } else navStack[navIdx] = entry;
+    if (NAV_OK) { try { window.history.replaceState(entry, ""); } catch { /* ignore */ } }
+  } else {
+    navStack = navStack.slice(0, navIdx + 1);
+    navStack.push(entry); navIdx = navStack.length - 1;
+    if (NAV_OK) { try { window.history.pushState(entry, ""); } catch { /* ignore */ } }
+  }
+}
+function navPush(entry) { navCommit(entry, "push"); renderEntry(entry); }
+function navReplace(entry) { navCommit(entry, "replace"); renderEntry(entry); }
+function navBack() {
+  if (NAV_OK && navIdx > 0) { try { window.history.back(); return; } catch { /* ignore */ } }
+  /* sem histórico utilizável: volta pra tela-mãe lógica */
+  const cur = navCur();
+  const parent = !cur ? "menu"
+    : cur.screen === "voices" ? "settings"
+    : cur.screen === "levels" ? "planets"
+    : "menu";
+  navReplace(navEntry(parent));
+}
+function navUnwindTo(screenName, planetId) {
+  for (let i = navIdx - 1; i >= 0; i--) {
+    const e = navStack[i];
+    if (e.screen === screenName && (screenName !== "levels" || e.planet === planetId)) {
+      if (navCur() && navCur().screen === "game") navExiting = true;
+      if (NAV_OK) { try { window.history.go(i - navIdx); return; } catch { /* ignore */ } }
+      navIdx = i; renderEntry(e); return;
+    }
+  }
+  navPush(navEntry(screenName, screenName === "levels" ? { planet: planetId } : null));
+}
+function markTutorialSeen() {
+  try { localStorage.setItem("xixi-tutorial-v2", "seen"); } catch { /* ignore */ }
+}
+function renderEntry(entry) {
+  if (!entry) entry = navEntry("menu");
+  if (entry.screen === "game") { renderGameEntry(entry); return; }
+  stopStream();
+  paused = false;
+  $("overlay-pause").classList.add("hidden");
+  $("overlay-result").classList.add("hidden");
+  $("overlay-beer").classList.add("hidden");
+  if (tutorialOpen) setTutorial(false);
+  if (entry.screen === "levels") selectedPlanet = entry.planet || selectedPlanet;
+  showScreen(entry.screen);
+}
+function renderGameEntry(entry) {
+  const sameGame = screen === "game" && engine && engine.level &&
+    (entry.daily ? dailyMode : (!dailyMode && engine.level.id === entry.level));
+  if (!sameGame) {
+    startLevel(entry.daily ? dailyLevel() : entry.level, { fromNav: true });
+  } else {
+    showScreen("game");
+  }
+  let pop = entry.popup || null;
+  /* bexiga vazia esperando a cerveja: o popup dela é o estado vigente */
+  if (pop !== "beer" && engine.awaitingBeer && engine.status === "playing") {
+    pop = "beer";
+    navCommit(gameEntry("beer"), "replace");
+  }
+  if (pop === "pause" && engine.status === "playing") setPaused(true);
+  else if (paused) setPaused(false);
+  else { paused = false; $("overlay-pause").classList.add("hidden"); }
+  if (pop === "tutorial") setTutorial(true);
+  else if (tutorialOpen) { setTutorial(false); markTutorialSeen(); }
+  if (pop === "beer") renderBeerPopup();
+  else $("overlay-beer").classList.add("hidden");
+  if (pop === "result" && engine.status !== "playing") renderResult();
+  else $("overlay-result").classList.add("hidden");
+}
+function exitGame() {
+  stopStream();
+  paused = false;
+  $("overlay-pause").classList.add("hidden");
+  $("overlay-result").classList.add("hidden");
+  $("overlay-beer").classList.add("hidden");
+  if (dailyMode) navUnwindTo("menu");
+  else navUnwindTo("levels", engine.level.planet);
+}
+function openPause() {
+  if (screen !== "game" || engine.status !== "playing" || paused) return;
+  navPush(gameEntry("pause"));
+}
+function closePause() {
+  if (screen !== "game") return;
+  navReplace(gameEntry(null));
+}
+window.addEventListener("popstate", (ev) => {
+  const entry = ev.state;
+  if (!entry || entry.rg !== 1) { navReplace(navEntry("menu")); return; }
+  const prev = navCur();
+  const idx = navStack.findIndex((e) => e.n === entry.n);
+  if (idx < 0) { navStack = [entry]; navIdx = 0; renderEntry(entry); return; }
+  const goingBack = idx < navIdx;
+  const exiting = navExiting; navExiting = false;
+  /* voltar durante a partida (sem popup): abre a pausa, nunca sai */
+  if (goingBack && !exiting && prev && prev.screen === "game" && !prev.popup &&
+      screen === "game" && engine.status === "playing") {
+    navStack = navStack.slice(0, idx + 1); navIdx = idx;
+    navPush(gameEntry(null));
+    navPush(gameEntry("pause"));
+    return;
+  }
+  /* voltar com o popup da cerveja aberto = desistir (fluxo do popup) */
+  if (goingBack && prev && prev.screen === "game" && prev.popup === "beer") {
+    navIdx = idx;
+    engine.awaitingBeer = false;
+    exitGame();
+    return;
+  }
+  navIdx = idx;
+  renderEntry(entry);
+});
 
 function planetStars(planetId) {
   return levelsOfPlanet(planetId).reduce((sum, l) => sum + (progress.levels[l.id - 1]?.stars ?? 0), 0);
@@ -4594,37 +4735,24 @@ function stopStream() {
   engine.shot = null; // saiu da fase: o tiro não resolve nem fala
 }
 function goMenu() {
-  stopStream();
-  renderMenu();
-  showScreen("menu");
   sound.click();
+  navPush(navEntry("menu"));
 }
 function goPlanets() {
-  stopStream();
-  renderPlanets();
-  showScreen("planets");
   sound.click();
+  navPush(navEntry("planets"));
 }
 function goLevels(planetId) {
-  paused = false;
-  $("overlay-pause").classList.add("hidden");
-  stopStream();
-  selectedPlanet = planetId;
-  renderLevels();
-  showScreen("levels");
   sound.click();
+  navPush(navEntry("levels", { planet: planetId }));
 }
 function goCharacters() {
-  stopStream();
-  renderCharacters();
-  showScreen("characters");
   sound.click();
+  navPush(navEntry("characters"));
 }
 function goSettings() {
-  stopStream();
-  syncSettings();
-  showScreen("settings");
   sound.click();
+  navPush(navEntry("settings"));
 }
 function syncSettings() {
   const set = (id, on) => {
@@ -4783,7 +4911,8 @@ function showLevelCard(def) {
   window.clearTimeout(levelCardTimer);
   levelCardTimer = window.setTimeout(() => card.classList.remove("show"), 2300);
 }
-function startLevel(id) {
+function startLevel(id, opts) {
+  opts = opts || {};
   const def = (id && typeof id === "object") ? id : (LEVELS.find((l) => l.id === id) || LEVELS[0]);
   dailyMode = !!def.daily;
   paused = false;
@@ -4818,13 +4947,17 @@ function startLevel(id) {
   showLevelCard(def);
   /* sem travar orientação: em pé joga em pé, deitado joga deitado;
      girar no meio da fase só troca o layout, a tentativa continua */
+  let tut = false;
   if (def.id === 1) {
     let seen = false;
     try { seen = localStorage.getItem("xixi-tutorial-v2") === "seen"; } catch { /* ignore */ }
-    setTutorial(!seen);
-  } else {
-    setTutorial(false);
+    tut = !seen;
   }
+  if (!opts.fromNav) {
+    navCommit(navEntry("game", { level: def.id, daily: !!def.daily }), opts.replace ? "replace" : "push");
+    if (tut) navCommit(navEntry("game", { level: def.id, daily: !!def.daily, popup: "tutorial" }), "push");
+  }
+  setTutorial(tut);
 }
 function restart() {
   sound.stopStream();
@@ -4838,6 +4971,7 @@ function restart() {
   randomizeAim(def);
   syncHud();
   showLevelCard(def);
+  navCommit(gameEntry(null), "replace");
   sound.click();
 }
 function setPaused(on) {
@@ -4890,19 +5024,21 @@ function drinkFromPopup() {
     });
   }
   $("overlay-beer").classList.add("hidden");
+  navCommit(gameEntry(null), "replace");
   sound.canOpen();
   sound.drink();
   playActionVoice("cerveja");
   syncHud();
 }
 function giveUp() {
-  sound.stopStream();
-  engine.streaming = false;
   engine.awaitingBeer = false;
-  $("overlay-beer").classList.add("hidden");
-  if (dailyMode) goMenu(); else goLevels(engine.level.planet);
+  exitGame();
 }
 function showBeerPopup() {
+  if (screen !== "game" || !engine.awaitingBeer) return;
+  navPush(gameEntry("beer"));
+}
+function renderBeerPopup() {
   const e = engine, lvl = e.level;
   const beerPhrases = ["A cerveja chama! 🍺", "Só mais uma latinha…", "A bexiga pede socorro!"];
   $("beer-text").textContent = e.beersLeft > 0
@@ -4918,6 +5054,10 @@ function showBeerPopup() {
   $("overlay-beer").classList.remove("hidden");
 }
 function showResult() {
+  if (screen !== "game") return;
+  navPush(gameEntry("result"));
+}
+function renderResult() {
   const e = engine, lvl = e.level;
   const planet = planetById(lvl.planet);
   const resolved = e.hits + e.misses;
@@ -4962,7 +5102,7 @@ function showResult() {
       ? `${planetById(nextLevel.planet).emoji} ${planetById(nextLevel.planet).name} 🚀`
       : "Próxima fase ▶";
     nextBtn.classList.remove("hidden");
-    nextBtn.onclick = () => { sound.click(); startLevel(nextLevel.id); };
+    nextBtn.onclick = () => { sound.click(); startLevel(nextLevel.id, { replace: true }); };
   } else {
     nextBtn.classList.add("hidden");
   }
@@ -5379,34 +5519,34 @@ $("btn-angle-plus").addEventListener("click", () => setAngle(angle + 1));
 $("btn-power-minus").addEventListener("click", () => setPower(power - 1));
 $("btn-power-plus").addEventListener("click", () => setPower(power + 1));
 $("btn-mijar").addEventListener("click", toggleStream);
-$("btn-help").addEventListener("click", () => setTutorial(true));
-$("btn-pause").addEventListener("click", () => setPaused(true));
-$("btn-pause-continue").addEventListener("click", () => setPaused(false));
+$("btn-help").addEventListener("click", () => { if (screen === "game") navPush(gameEntry("tutorial")); });
+$("btn-pause").addEventListener("click", openPause);
+$("btn-pause-continue").addEventListener("click", closePause);
 $("btn-pause-restart").addEventListener("click", restart);
-$("btn-pause-levels").addEventListener("click", () => { paused = false; $("overlay-pause").classList.add("hidden"); if (dailyMode) goMenu(); else goLevels(engine.level.planet); });
+$("btn-pause-levels").addEventListener("click", exitGame);
 $("btn-restart").addEventListener("click", restart);
-$("btn-back").addEventListener("click", () => { if (dailyMode) goMenu(); else goLevels(engine.level.planet); });
+$("btn-back").addEventListener("click", exitGame);
 $("btn-tutorial-ok").addEventListener("click", () => {
-  setTutorial(false);
+  markTutorialSeen();
+  navReplace(gameEntry(null));
   showLevelCard(engine.level);
   sound.click();
-  try { localStorage.setItem("xixi-tutorial-v2", "seen"); } catch { /* ignore */ }
 });
 $("btn-drink").addEventListener("click", drinkFromPopup);
 $("btn-beer-restart").addEventListener("click", restart);
 $("btn-give-up").addEventListener("click", giveUp);
 $("btn-result-restart").addEventListener("click", restart);
-$("btn-result-levels").addEventListener("click", () => { if (dailyMode) goMenu(); else goLevels(engine.level.planet); });
+$("btn-result-levels").addEventListener("click", exitGame);
 $("btn-play").addEventListener("click", goPlanets);
 $("btn-daily").addEventListener("click", () => { sound.click(); startLevel(dailyLevel()); });
 $("btn-characters").addEventListener("click", goCharacters);
 $("btn-settings").addEventListener("click", goSettings);
-$("btn-planets-back").addEventListener("click", goMenu);
-$("btn-levels-back").addEventListener("click", goPlanets);
-$("btn-characters-back").addEventListener("click", goMenu);
-$("btn-settings-back").addEventListener("click", goMenu);
+$("btn-planets-back").addEventListener("click", () => { sound.click(); navBack(); });
+$("btn-levels-back").addEventListener("click", () => { sound.click(); navBack(); });
+$("btn-characters-back").addEventListener("click", () => { sound.click(); navBack(); });
+$("btn-settings-back").addEventListener("click", () => { sound.click(); navBack(); });
 $("btn-voices").addEventListener("click", goVoices);
-$("btn-voices-back").addEventListener("click", goSettings);
+$("btn-voices-back").addEventListener("click", () => { sound.click(); navBack(); });
 $("voice-file").addEventListener("change", () => {
   const inp = $("voice-file");
   const f = inp.files && inp.files[0]; if (!f) return;
@@ -5492,7 +5632,7 @@ window.addEventListener("keydown", (ev) => {
   else if (ev.key === "ArrowRight") { setPower(power + 1); ev.preventDefault(); }
   else if (ev.key === "ArrowLeft") { setPower(power - 1); ev.preventDefault(); }
   else if (ev.key === " " && target && target.tagName !== "BUTTON") { toggleStream(); ev.preventDefault(); }
-  else if (ev.key === "Escape" || ev.key === "p" || ev.key === "P") { setPaused(!paused); }
+  else if (ev.key === "Escape" || ev.key === "p" || ev.key === "P") { if (paused) closePause(); else openPause(); }
 });
 
 /* ---------------- tela cheia + deitar ---------------- */
@@ -5547,8 +5687,7 @@ buildGauge();
 setAngle(angle);
 setPower(power);
 syncSettings();
-renderMenu();
-showScreen("menu");
+navReplace(navEntry("menu"));
 
 /* Superfície de teste (harness node): não afeta o jogo. */
 window.XIXI = {
@@ -5564,6 +5703,11 @@ window.XIXI = {
   },
   get engine() { return engine; },
   get screen() { return screen; },
+  nav: {
+    back: navBack,
+    stack: () => navStack.map((e) => ({ screen: e.screen, popup: e.popup, level: e.level, planet: e.planet, daily: !!e.daily })),
+    idx: () => navIdx,
+  },
   get settings() { return settings; },
   get aim() { return { angle, power }; },
   setChar(id) { characterId = id; },

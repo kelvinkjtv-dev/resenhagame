@@ -242,7 +242,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button id="btnHow" class="bigbtn alt" type="button">COMO JOGAR</button>
     <button id="btnSettings" class="bigbtn alt" type="button">SOM / AJUSTES</button>
   </div>
-  <div id="menuStars">⭐ 0 / 72 estrelas</div>
+  <div id="menuStars">⭐ … / 72 estrelas</div>
   <div class="tagline">Encaçapa todas — mas a 8 é por último! 🎱</div>
 </div>
 
@@ -270,7 +270,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <h2>Ajustes</h2>
   <div class="setRow"><span>🔊 Som e vozes</span><button id="tglSound" class="tgl on" type="button" aria-label="Som"></button></div>
   <div class="setRow"><span>🎙️ Vozes das ações</span><button id="btnVoices" class="setBtn" type="button">Personalizar</button></div>
-  <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">0 / 72</span></div>
+  <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">… / 72</span></div>
   <div class="setRow"><span>🏆 Vitórias contra o Tião</span><span id="setWins">0</span></div>
   <div class="setRow"><span>Apagar progresso</span><button id="btnReset" class="setBtn danger" type="button">Apagar</button></div>
 </div>
@@ -2850,8 +2850,26 @@ function render(now){
       ctx.beginPath();ctx.arc(p.x,p.y,C.R*view.s*1.5,0,7);ctx.stroke();}
   }
 }
-/* ---------- fluxo ---------- */
-function show(id){
+/* ---------- fluxo + navegacao com historico ---------- */
+/* Regra do Kelvin: "← Resenha Games" so no menu inicial. Dentro de qualquer
+   funcao some; o voltar do celular anda uma tela por vez. Cada transicao
+   vira uma entrada de historico (pushState); o popstate mostra a tela
+   anterior. Voltar durante o jogo abre a pausa (nunca cai no hub direto).
+   Refresh/deep-link sempre abre no menu (estado base via replaceState). */
+const navStack=[{screen:'menu',pop:null}];
+let curScreen='menu';
+let pendingPause=false;
+let navGoingHome=false;
+const popRenderers={};
+function navTop(){return navStack[navStack.length-1];}
+function navDepth(){return navStack.length-1;}
+function hasHist(){try{return typeof history!=='undefined'&&!!history&&typeof history.pushState==='function';}catch(e){return false;}}
+function histPush(){if(!hasHist())return;try{const t=navTop();history.pushState({depth:navDepth(),screen:t.screen,pop:t.pop||null},'');}catch(e){}}
+function histReplace(){if(!hasHist())return;try{const t=navTop();history.replaceState({depth:navDepth(),screen:t.screen,pop:t.pop||null},'');}catch(e){}}
+function navPush(entry){navStack.push(entry);histPush();}
+function navReplaceTop(entry){navStack[navStack.length-1]=entry;histReplace();}
+function renderScreen(id){
+  curScreen=id;
   ['menu','levels','how','settings','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
   if(id!=='voices'){previewStop();recCancel(true);}
   if(id==='menu')refreshMenu();
@@ -2860,7 +2878,84 @@ function show(id){
   if(id==='voices')refreshVoices();
   if(id==='game'){resize();requestAnimationFrame(loop);}
 }
+function applyEntry(target,prev,backward){
+  const goingHome=navGoingHome;navGoingHome=false;
+  /* voltar durante o jogo: pausa/confirmar saida, nunca hub nem menu direto */
+  if(backward&&!goingHome&&prev&&prev.screen==='game'&&!prev.pop){
+    if(G.state==='rolling'||G.state==='strikeAnim'){pendingPause=true;navPush({screen:'game',pop:null});renderScreen('game');return;}
+    if(G.state==='breakWait'){navPush({screen:'game',pop:null});renderScreen('game');return;}
+    navPush({screen:'game',pop:null});renderScreen('game');openPause();return;
+  }
+  /* voltar no popup de resultado: encerra e volta pro menu */
+  if(backward&&prev&&prev.pop==='result'&&target.screen==='game'&&!target.pop){navHome();return;}
+  /* voltar na pausa: fecha a pausa e continua o jogo */
+  if(prev&&prev.pop==='pause'&&target.screen==='game'&&!target.pop){hidePop();curScreen='game';return;}
+  hidePop();
+  renderScreen(target.screen);
+  if(target.screen==='menu'&&prev&&prev.screen==='game'){try{stopVoice();}catch(e){}}
+  if(target.pop&&popRenderers[target.pop])popRenderers[target.pop]();
+}
+function navBack(){
+  if(navStack.length<=1){applyEntry(navTop(),null,false);return;}
+  if(hasHist()){try{history.back();return;}catch(e){}}
+  const prev=navStack.pop();applyEntry(navTop(),prev,true);
+}
+function navHome(){
+  hidePop();
+  if(navStack.length<=1){renderScreen('menu');return;}
+  navGoingHome=true;
+  if(hasHist()){try{history.go(-navDepth());return;}catch(e){navGoingHome=false;}}
+  const prev=navTop();navStack.length=1;navStack[0]={screen:'menu',pop:null};
+  navGoingHome=true;applyEntry(navTop(),prev,true);
+}
+function navBackOr(fallback){if(navStack.length>1)navBack();else show(fallback);}
+function onPopState(e){
+  const st=e&&e.state;
+  if(!st||typeof st.depth!=='number'){const prev=navTop();navStack.length=1;navStack[0]={screen:'menu',pop:null};applyEntry(navTop(),prev,true);return;}
+  const prev=navTop();
+  const backward=st.depth<navDepth();
+  if(st.depth<navStack.length){navStack.length=st.depth+1;navStack[st.depth]={screen:st.screen||'menu',pop:st.pop||null};}
+  else{while(navStack.length<=st.depth)navStack.push({screen:st.screen||'menu',pop:st.pop||null});}
+  applyEntry(navTop(),prev,backward);
+}
+function navInit(){
+  navStack.length=1;navStack[0]={screen:'menu',pop:null};curScreen='menu';
+  histReplace();
+  try{if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('popstate',onPopState);}catch(e){}
+  /* tela cheia: o voltar do celular sai do fullscreen primeiro (o navegador
+     cuida disso e nem sempre dispara popstate) — nao brigamos com isso. */
+}
+function openPop(kind,render){
+  popRenderers[kind]=render;
+  const t=navTop();
+  if(t.pop===kind){render();return;}
+  if(t.pop)navReplaceTop({screen:t.screen,pop:kind});else navPush({screen:curScreen,pop:kind});
+  render();
+}
+function closePopUI(){if(navTop().pop)navBack();else hidePop();}
+function openPause(){
+  if(G.state==='rolling'||G.state==='strikeAnim'){pendingPause=true;return;}
+  openPop('pause',renderPausePop);
+}
+function maybePendingPause(){if(pendingPause){pendingPause=false;if(curScreen==='game'&&G.state==='aim')openPause();}}
+function show(id){
+  if(id==='menu'){navHome();return;}
+  const t=navTop();
+  hidePop();
+  if(id==='game'){
+    if(t.pop)navReplaceTop({screen:'game',pop:null});
+    else if(t.screen!=='game')navPush({screen:'game',pop:null});
+    renderScreen('game');return;
+  }
+  if(t.screen===id&&!t.pop){renderScreen(id);return;}
+  if(t.pop)navReplaceTop({screen:id,pop:null});else navPush({screen:id,pop:null});
+  renderScreen(id);
+}
 function refreshMenu(){
+  /* O save da Sinuca e a fonte da verdade: grava sinucaStars (+ total com
+     recuperacao do Xixi legado) toda vez que o menu abre — assim o card
+     do hub nunca fica atrasado em relacao a este menu. */
+  syncSharedStats(false);
   $('menuStars').textContent='⭐ '+totalStars()+' / 72 estrelas · 24 fases'+(TEST_UNLOCK_ALL?' · 🧪 TESTE: tudo liberado':'')+
     (S.records.matchWins>0?' · 🎱 Tião vencido '+S.records.matchWins+'x':'');
   const next=S.stars.findIndex(s=>s===0);
@@ -2953,6 +3048,7 @@ function updateHUD(){
   $('dragHint').style.display=(G.state==='aim'&&!G.dragged&&G.mode==='solo'&&G.solo.idx===0)?'block':'none';
 }
 function startSoloGame(idx){
+  pendingPause=false;
   G.mode='solo';G.solo=C.startSolo(idx);G.countedWin=false;G.missStreak=0;
   G.ballInHand=false;G.state='aim';G.pocketFx=[];G.fx=[];G.breakType=null;
   preloadVoices();
@@ -2961,9 +3057,10 @@ function startSoloGame(idx){
   if(G.solo.ph.bank)showBankBanner(2500,false);else hideBankBanner();
 }
 function startMatchGame(diffKey){
+  pendingPause=false;
   G.mode='match';G.match=C.startMatch(diffKey);G.countedWin=false;G.tiaoVezCount=0;
   G.ballInHand=false;G.state='aim';G.pocketFx=[];G.fx=[];G.breakType=null;
-  S.records.matchPlayed++;store.save();
+  S.records.matchPlayed++;store.save();syncSharedStats(false);
   preloadVoices();hideBankBanner();
   hidePop();show('game');defaultAim();updateHUD();
   phrase('Valendo! Você sai!');
@@ -3029,24 +3126,30 @@ function finishShot(){
         S.records.totalWins++;store.save();syncSharedStats(true);
         seqWin();
         const next=G.solo.idx+1;
-        showPop('<h2>🎉 Fase completa!</h2><div class="starsBig">'+('⭐'.repeat(out.stars))+('☆'.repeat(3-out.stars))+'</div>'+
-          '<p>'+G.solo.shotsUsed+' tacadas · '+G.solo.ph.name+'</p><div class="popBtns">'+
-          (next<24?'<button class="bigbtn" id="popNext">PRÓXIMA FASE ▶</button>':'')+
-          '<button class="bigbtn alt" id="popReplay">Jogar de novo</button>'+
-          '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
-        if(next<24)$('popNext').addEventListener('click',()=>startSoloGame(next));
-        $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
-        $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+        pendingPause=false;
+        openPop('result',()=>{
+          showPop('<h2>🎉 Fase completa!</h2><div class="starsBig">'+('⭐'.repeat(out.stars))+('☆'.repeat(3-out.stars))+'</div>'+
+            '<p>'+G.solo.shotsUsed+' tacadas · '+G.solo.ph.name+'</p><div class="popBtns">'+
+            (next<24?'<button class="bigbtn" id="popNext">PRÓXIMA FASE ▶</button>':'')+
+            '<button class="bigbtn alt" id="popReplay">Jogar de novo</button>'+
+            '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+          if(next<24)$('popNext').addEventListener('click',()=>startSoloGame(next));
+          $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
+          $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+        });
       }else{
         seqLose();
-        showPop('<h2>😅 Acabaram as tacadas!</h2><p>'+G.solo.ph.name+' — faltou pouco, Zé!</p><div class="popBtns">'+
-          '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
-          '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
-        $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
-        $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+        pendingPause=false;
+        openPop('result',()=>{
+          showPop('<h2>😅 Acabaram as tacadas!</h2><p>'+G.solo.ph.name+' — faltou pouco, Zé!</p><div class="popBtns">'+
+            '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
+            '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+          $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
+          $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+        });
       }
     }else{
-      G.state='aim';defaultAimKeep();updateHUD();
+      G.state='aim';defaultAimKeep();updateHUD();maybePendingPause();
     }
   }else{
     const m=G.match,wasPlayer=m.turn==='player';
@@ -3063,35 +3166,40 @@ function finishShot(){
         S.records.matchWins++;S.records.totalWins++;store.save();syncSharedStats(true);
         seqPlayerBeatsBot();
       }else seqBotWins();
-      showPop('<h2>'+(out.winner==='player'?'🏆 Você venceu o Tião!':'🎱 O Tião venceu!')+'</h2>'+
-        '<p>Você '+m.scores.player+' × '+m.scores.bot+' '+m.diff.name+'</p><div class="popBtns">'+
-        '<button class="bigbtn" id="popRematch">REVANCHE</button>'+
-        '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
-      $('popRematch').addEventListener('click',()=>startMatchGame(m.diffKey));
-      $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+      pendingPause=false;
+      openPop('result',()=>{
+        showPop('<h2>'+(out.winner==='player'?'🏆 Você venceu o Tião!':'🎱 O Tião venceu!')+'</h2>'+
+          '<p>Você '+m.scores.player+' × '+m.scores.bot+' '+m.diff.name+'</p><div class="popBtns">'+
+          '<button class="bigbtn" id="popRematch">REVANCHE</button>'+
+          '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+        $('popRematch').addEventListener('click',()=>startMatchGame(m.diffKey));
+        $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+      });
     }else if(m.ballInHand&&m.turn==='player'){
       G.ballInHand=true;G.state='aim';
       const cue=cueBall();if(cue&&!cue.active){const s=C.findFreeSpot(m.balls,m.obs,200,200);cue.x=s.x;cue.y=s.y;cue.active=true;}
       phrase('Bola na mão!');
-      updateHUD();
+      updateHUD();maybePendingPause();
     }else if(m.turn==='bot'){
       G.state='botWait';G.botTimer=0.9;
       G.tiaoVezCount++;if(G.tiaoVezCount%2===1)seqTiaoVez();
       updateHUD();
     }else{
-      G.state='aim';defaultAimKeep();updateHUD();
+      G.state='aim';defaultAimKeep();updateHUD();maybePendingPause();
     }
   }
 }
 function showBreakPop(){
-  G.state='over';
+  G.state='over';pendingPause=false;
   const copo=G.breakType==='glass';
-  showPop('<h2>💥 '+(copo?'Quebrou o copo! 🍺':'Quebrou a garrafa! 🍾')+'</h2>'+
-    '<p>O dono do bar não gostou nada disso, Zé... Perdeu a fase!</p><div class="popBtns">'+
-    '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
-    '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
-  $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
-  $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+  openPop('result',()=>{
+    showPop('<h2>💥 '+(copo?'Quebrou o copo! 🍺':'Quebrou a garrafa! 🍾')+'</h2>'+
+      '<p>O dono do bar não gostou nada disso, Zé... Perdeu a fase!</p><div class="popBtns">'+
+      '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
+      '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+    $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
+    $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
+  });
 }
 function defaultAimKeep(){
   // mantém a mira atual (o jogador já estava ajustando), só garante alvo válido
@@ -3260,20 +3368,19 @@ if(window.visualViewport){
 }
 $('btnFull').addEventListener('click',toggleFull);
 $('fullBtnMenu').addEventListener('click',toggleFull);
-function pausePop(){
-  if(G.state==='rolling'||G.state==='strikeAnim')return;
+function renderPausePop(){
   showPop('<h2>⏸ Pausa</h2><div class="popBtns">'+
     '<button class="bigbtn" id="popResume">CONTINUAR</button>'+
     '<button class="bigbtn alt" id="popRestart">Reiniciar</button>'+
     '<button class="bigbtn alt" id="popSound">'+(S.settings.sound?'🔊 Som: ligado':'🔇 Som: desligado')+'</button>'+
-    '<a class="bigbtn alt" href="../" style="text-decoration:none;text-align:center">← Resenha Games</a>'+
     '<button class="bigbtn alt" id="popMenu">Menu do jogo</button></div>');
-  $('popResume').addEventListener('click',hidePop);
+  $('popResume').addEventListener('click',closePopUI);
   $('popRestart').addEventListener('click',()=>{if(G.mode==='solo')startSoloGame(G.solo.idx);else startMatchGame(G.match.diffKey);});
-  $('popSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();pausePop();});
+  $('popSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();renderPausePop();});
   $('popMenu').addEventListener('click',()=>{hidePop();stopVoice();show('menu');});
 }
-$('btnPause').addEventListener('click',pausePop);
+function pausePop(){openPause();}
+$('btnPause').addEventListener('click',openPause);
 $('bankBanner').addEventListener('pointerdown',hideBankBanner);
 $('bankBanner').addEventListener('click',hideBankBanner);
 $('btnPlay').addEventListener('click',()=>{
@@ -3285,7 +3392,7 @@ $('btnLevels').addEventListener('click',()=>show('levels'));
 $('btnHow').addEventListener('click',()=>show('how'));
 $('btnSettings').addEventListener('click',()=>show('settings'));
 $('btnVoices').addEventListener('click',()=>{audio();show('voices');});
-$('btnVoicesBack').addEventListener('click',()=>{previewStop();recCancel(true);show('settings');});
+$('btnVoicesBack').addEventListener('click',()=>{previewStop();recCancel(true);navBackOr('settings');});
 $('voiceFile').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   if(recState.mode==='idle'){recState.mode='open';}
@@ -3308,21 +3415,25 @@ $('btnVoicesResetAll').addEventListener('click',()=>{
 });
 $('btnBot').addEventListener('click',()=>{
   audio();preloadVoices();
-  showPop('<h2>🎱 Desafio do Tião</h2><p>Escolhe o Tião:</p><div class="diffBtns">'+
-    '<button class="bigbtn" data-diff="bebado">🍺 Tião Bêbado (fácil)</button>'+
-    '<button class="bigbtn bot" data-diff="sobrio">😎 Tião Sóbrio (médio)</button>'+
-    '<button class="bigbtn alt" data-diff="mestre">👑 Tião Mestre (difícil)</button>'+
-    '<button class="bigbtn alt" id="popCancel">Voltar</button></div>');
-  document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>startMatchGame(b.dataset.diff)));
-  $('popCancel').addEventListener('click',hidePop);
+  openPop('bot',()=>{
+    showPop('<h2>🎱 Desafio do Tião</h2><p>Escolhe o Tião:</p><div class="diffBtns">'+
+      '<button class="bigbtn" data-diff="bebado">🍺 Tião Bêbado (fácil)</button>'+
+      '<button class="bigbtn bot" data-diff="sobrio">😎 Tião Sóbrio (médio)</button>'+
+      '<button class="bigbtn alt" data-diff="mestre">👑 Tião Mestre (difícil)</button>'+
+      '<button class="bigbtn alt" id="popCancel">Voltar</button></div>');
+    document.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>startMatchGame(b.dataset.diff)));
+    $('popCancel').addEventListener('click',closePopUI);
+  });
 });
-document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>show('menu')));
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>navBackOr('menu')));
 $('tglSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();refreshSettings();});
 $('btnReset').addEventListener('click',()=>{
-  showPop('<h2>Apagar progresso?</h2><p>Estrelas e vitórias serão apagadas.</p><div class="popBtns">'+
-    '<button class="bigbtn" id="popYes">APAGAR</button><button class="bigbtn alt" id="popNo">Cancelar</button></div>');
-  $('popYes').addEventListener('click',()=>{S.stars=new Array(24).fill(0);S.records={matchWins:0,matchPlayed:0,totalWins:0};store.save();syncSharedStats(false);hidePop();refreshSettings();});
-  $('popNo').addEventListener('click',hidePop);
+  openPop('reset',()=>{
+    showPop('<h2>Apagar progresso?</h2><p>Estrelas e vitórias serão apagadas.</p><div class="popBtns">'+
+      '<button class="bigbtn" id="popYes">APAGAR</button><button class="bigbtn alt" id="popNo">Cancelar</button></div>');
+    $('popYes').addEventListener('click',()=>{S.stars=new Array(24).fill(0);S.records={matchWins:0,matchPlayed:0,totalWins:0};store.save();syncSharedStats(false);closePopUI();refreshSettings();});
+    $('popNo').addEventListener('click',closePopUI);
+  });
 });
 applyAppSize();
 loadBallSprites();
@@ -3360,6 +3471,7 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
       state:()=>({mode:recState.mode,action:recState.action,hasPending:!!recState.pending})},
     store:{all:customStoreAll,put:customStorePut,del:customStoreDel,clear:customStoreClear}},
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
+  nav:{stack:()=>navStack.map(e=>({screen:e.screen,pop:e.pop||null})),current:()=>({screen:curScreen,pop:navTop().pop||null,depth:navDepth()}),back:navBack,home:navHome,openPause,closePop:closePopUI},
   voice:{state:()=>({cur:!!vCur,pending:!!vPending}),stats:()=>({...vStats}),
     miss:()=>({lastKey:lastMissKey,plays:missVoiceState.plays,laughs:missVoiceState.laughs,
       history:[...missVoiceState.history],pool:MISS_VOICES.map(v=>v.key)}),
@@ -3369,8 +3481,8 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
       history:[...winBag.history],pool:WIN_VOICES.map(v=>v.key)}),
     custom:a=>({last:customPickState[a].last,plays:customPickState[a].plays,
       history:[...customPickState[a].history],clips:clipsOf(a).map(c=>c.id)})},TEST_UNLOCK_ALL};
+navInit();
 refreshMenu();
-try{if(typeof location!=='undefined'&&location.hash&&location.hash.indexOf('vozes')>=0)show('voices');}catch(e){}
 </script>
 </body>
 </html>

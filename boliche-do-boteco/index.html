@@ -47,7 +47,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #btnPlay{grid-column:1/-1}
 .menuBtns .bigbtn.alt,.menuBtns .bigbtn.tourney{font-size:clamp(16px,4.6vmin,21px);padding:11px 4px}
 .bigbtn.tourney{background:linear-gradient(#c77dff,#7b2cbf);color:#fff;border-bottom-color:#4a148c}
-#menuStars{font-size:clamp(15px,4vmin,19px);font-weight:800;color:#ffd94d;text-shadow:0 2px 4px #000}
+#menuStars{font-size:clamp(15px,4vmin,19px);font-weight:800;color:#ffd94d;text-shadow:0 2px 4px #000;position:relative;z-index:2;text-align:center;max-width:94vw}
 #hubLink,#fullBtnMenu{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));color:#ffcf87;font-weight:800;font-size:15px;
   text-decoration:none;background:rgba(0,0,0,.45);border:2px solid rgba(255,179,64,.7);padding:8px 14px;border-radius:999px;min-height:40px;display:flex;align-items:center;z-index:3}
 #hubLink{left:12px}
@@ -220,7 +220,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 </style>
 </head>
 <body>
-<section id="menu" class="screen on">
+<section id="menu" class="screen">
   <a id="hubLink" href="../">← Resenha Games</a>
   <button id="fullBtnMenu">⛶ Tela cheia</button>
   <img class="cover" data-img="assets/capa.webp" alt="Boliche do Boteco">
@@ -243,11 +243,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <section id="records" class="screen sub">
   <div class="backRow"><button class="backBtn" data-back>← Voltar</button></div>
   <h2>RECORDES</h2>
-  <div class="setRow">🔥 Maior sequência de strikes <span class="recVal" id="recStreak">0</span></div>
-  <div class="setRow">🎯 Total de strikes <span class="recVal" id="recStrikes">0</span></div>
+  <div class="setRow">🔥 Maior sequência de strikes <span class="recVal" id="recStreak"></span></div>
+  <div class="setRow">🎯 Total de strikes <span class="recVal" id="recStrikes"></span></div>
   <div class="setRow">🏆 Melhor torneio <span class="recVal" id="recTourney">—</span></div>
-  <div class="setRow">🍾 Fases vencidas <span class="recVal" id="recWins">0</span></div>
-  <div class="setRow">⭐ Estrelas <span class="recVal" id="recStars">0 / 72</span></div>
+  <div class="setRow">🍾 Fases vencidas <span class="recVal" id="recWins"></span></div>
+  <div class="setRow">⭐ Estrelas <span class="recVal" id="recStars"></span></div>
 </section>
 <section id="settings" class="screen sub">
   <div class="backRow"><button class="backBtn" data-back>← Voltar</button></div>
@@ -306,7 +306,6 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button class="bigbtn" id="popNext">PRÓXIMA ▶</button>
     <button class="bigbtn alt" id="popRetry">JOGAR DE NOVO</button>
     <button class="bigbtn alt" id="popLevels">FASES</button>
-    <a class="bigbtn alt" href="../">← RESENHA GAMES</a>
   </div>
 </div></div>
 <div id="tourney"><div class="popCard">
@@ -317,7 +316,6 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="popBtns">
     <button class="bigbtn" id="tourneyNext">PRÓXIMA FASE ▶</button>
     <button class="bigbtn alt" id="tourneyQuit">DESISTIR</button>
-    <a class="bigbtn alt" href="../">← RESENHA GAMES</a>
   </div>
 </div></div>
 <div id="pause"><div class="popCard">
@@ -329,7 +327,6 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button class="bigbtn alt" id="pauseFull">⛶ TELA CHEIA</button>
     <button class="bigbtn alt" id="pauseQuitTourney" style="display:none">🏳 DESISTIR DO TORNEIO</button>
     <button class="bigbtn alt" id="pauseLevels">FASES</button>
-    <a class="bigbtn alt" href="../">← RESENHA GAMES</a>
   </div>
 </div></div>
 <div id="toast"></div>
@@ -1150,13 +1147,103 @@ function registerWin(){
 }
 
 /* ================= SCREENS ================= */
-function show(id){
-  ['menu','levels','settings','records','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
+function renderShow(id){
+  /* Estatísticas renderizadas de forma síncrona ANTES de mostrar a tela:
+     a primeira pintura já traz estrelas/recordes reais (nada de piscar 0). */
   if(id==='menu')refreshMenu();
-  if(id==='levels')buildLevels();
-  if(id==='records')buildRecords();
-  if(id==='voices')refreshVoices();
+  else if(id==='levels')buildLevels();
+  else if(id==='records')buildRecords();
+  else if(id==='voices')refreshVoices();
+  ['menu','levels','settings','records','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
   if(id==='game')resize();
+}
+/* ================= NAVEGAÇÃO (histórico do celular) =================
+   Menu = estado base e ÚNICA tela com o botão "← Resenha Games".
+   Cada tela empilha um estado; o voltar do celular desce um por vez.
+   Sub-telas têm "← Voltar" (history.back). Durante a partida, voltar
+   abre a pausa (nunca sai pro hub); com popup aberto, voltar fecha o
+   popup primeiro. Recarregar a página volta pro menu. Tela cheia não
+   mexe no histórico: o voltar primeiro sai da tela cheia (navegador). */
+const NAV_OK=(()=>{try{return !!(window.history&&window.history.pushState);}catch(e){return false;}})();
+let navSeq=0,navStack=[],navIdx=-1,navExiting=false; // saída programática: não interceptar como "voltar" 
+function navEntry(screen,extra){return Object.assign({rg:1,n:++navSeq,screen:screen,popup:null},extra||{});}
+function navCur(){return navStack[navIdx]||null;}
+function gameEntry(popup){return navEntry('game',{level:G.level,mode:G.mode,popup:popup||null});}
+function navCommit(entry,mode){
+  if(mode==='replace'){
+    if(navIdx<0){navStack=[entry];navIdx=0;}else navStack[navIdx]=entry;
+    if(NAV_OK){try{window.history.replaceState(entry,'');}catch(e){}}
+  }else{
+    navStack=navStack.slice(0,navIdx+1);navStack.push(entry);navIdx=navStack.length-1;
+    if(NAV_OK){try{window.history.pushState(entry,'');}catch(e){}}
+  }
+}
+function navPush(entry){navCommit(entry,'push');renderEntry(entry);}
+function navReplace(entry){navCommit(entry,'replace');renderEntry(entry);}
+function navBack(){
+  if(NAV_OK&&navIdx>0){try{window.history.back();return;}catch(e){}}
+  /* sem histórico utilizável: volta pra tela-mãe lógica */
+  const cur=navCur();
+  navReplace(navEntry(cur&&cur.screen==='voices'?'settings':'menu'));
+}
+function navUnwindTo(screen){
+  for(let i=navIdx-1;i>=0;i--){
+    if(navStack[i].screen===screen){
+      if(navCur()&&navCur().screen==='game')navExiting=true;
+      if(NAV_OK){try{window.history.go(i-navIdx);return;}catch(e){}}
+      navIdx=i;renderEntry(navStack[i]);return;
+    }
+  }
+  navPush(navEntry(screen));
+}
+function renderEntry(entry){
+  if(!entry)entry=navEntry('menu');
+  if(entry.screen==='game'){renderGameEntry(entry);return;}
+  $('pop').classList.remove('on');$('tourney').classList.remove('on');
+  setPaused(false);rollSound(false,0);
+  renderShow(entry.screen);
+}
+function renderGameEntry(entry){
+  const onGame=$('game').classList.contains('on');
+  const sameGame=onGame&&G.level===entry.level&&(entry.mode!=='tournament'||(G.mode==='tournament'&&!!G.tourney));
+  if(!sameGame){
+    if(entry.mode==='tournament'&&G.tourney)startLevel(entry.level,true,{fromNav:true});
+    else if(entry.mode==='tournament')startTournament({fromNav:true});
+    else startLevel(entry.level,false,{fromNav:true});
+  }else{
+    renderShow('game');
+  }
+  let pop=entry.popup||null;
+  if(pop==='pop'&&G.phase!=='over')pop=null;
+  if(pop==='tourney'&&!G.tourney)pop=null;
+  $('pop').classList.toggle('on',pop==='pop');
+  $('tourney').classList.toggle('on',pop==='tourney');
+  setPaused(pop==='pause');
+}
+function openPause(){ if($('game').classList.contains('on')&&!G.paused)navPush(gameEntry('pause')); }
+function closePause(){ if($('game').classList.contains('on'))navReplace(gameEntry(null)); }
+window.addEventListener('popstate',ev=>{
+  const entry=ev.state;
+  if(!entry||entry.rg!==1){navReplace(navEntry('menu'));return;}
+  const prev=navCur();
+  const idx=navStack.findIndex(e=>e.n===entry.n);
+  if(idx<0){navStack=[entry];navIdx=0;renderEntry(entry);return;}
+  const goingBack=idx<navIdx;
+  const exiting=navExiting;navExiting=false;
+  /* voltar durante a partida (sem popup): abre a pausa, nunca sai */
+  if(goingBack&&!exiting&&prev&&prev.screen==='game'&&!prev.popup&&$('game').classList.contains('on')&&G.phase!=='over'){
+    navStack=navStack.slice(0,idx+1);navIdx=idx;
+    navPush(gameEntry(null));
+    navPush(gameEntry('pause'));
+    return;
+  }
+  navIdx=idx;renderEntry(entry);
+});
+function show(id,opts){
+  opts=opts||{};
+  if(opts.fromNav){renderShow(id);return;}
+  const e=id==='game'?gameEntry(null):navEntry(id);
+  if(opts.replace)navReplace(e);else navPush(e);
 }
 function totalStars(){return S.stars.reduce((a,b)=>a+b,0);}
 function refreshMenu(){
@@ -1194,7 +1281,8 @@ function randomAim(){
   G.force=Math.round(Math.random()<0.5?15+Math.random()*17:80+Math.random()*18);
   updateControls();
 }
-function startLevel(i,keepTourney){
+function startLevel(i,keepTourney,opts){
+  opts=opts||{};
   if(!keepTourney){G.mode='normal';G.tourney=null;}
   G.level=i;G.ballsLeft=3;G.down=LEVELS[i].pins.map(()=>false);
   G.goldenDown=LEVELS[i].pins.map(()=>false);
@@ -1204,7 +1292,8 @@ function startLevel(i,keepTourney){
   G.sim=makeSim(LEVELS[i],G.down,G.goldenDown); G.parts=[];
   vState.miss=0;vState.pressure=false;vState.crateBall=false;vState.breakBall=false;vState.goldenBall=false;vPending=null;stopVoice();preloadVoices();
   $('pop').classList.remove('on');$('tourney').classList.remove('on');
-  show('game');
+  if(!opts.fromNav)navCommit(navEntry('game',{level:i,mode:G.mode}),opts.replace?'replace':'push');
+  renderShow('game');
   const inT=G.mode==='tournament'&&G.tourney;
   $('hudName').textContent=LEVELS[i].name;
   $('hudGoal').textContent=inT
@@ -1226,15 +1315,15 @@ function pickTourneyLevels(){
   }
   return [0,1,2]; // começo de jogo: as 3 primeiras
 }
-function startTournament(){
+function startTournament(opts){
   G.mode='tournament';
   G.tourney={levels:pickTourneyLevels(),idx:0,total:0,scores:[]};
-  startLevel(G.tourney.levels[0],true);
+  startLevel(G.tourney.levels[0],true,opts||{});
 }
 function quitTournament(dest){
   G.mode='normal';G.tourney=null; // desistiu: sem salvar recorde
   $('tourney').classList.remove('on');$('pause').classList.remove('on');G.paused=false;
-  rollSound(false,0);show(dest||'menu');
+  rollSound(false,0);navUnwindTo(dest||'menu');
 }
 function endTournamentPhase(stars){
   const T=G.tourney;if(!T||G.tourneyCounted)return;
@@ -1267,7 +1356,7 @@ function endTournamentPhase(stars){
     $('tourneyNext').textContent='PRÓXIMA FASE ▶';
     $('tourneyQuit').textContent='🏳 DESISTIR DO TORNEIO';
   }
-  $('tourney').classList.add('on');
+  navPush(gameEntry('tourney'));
 }
 function updateHUD(){
   const lvl=LEVELS[G.level];
@@ -1336,6 +1425,7 @@ function finishBall(){
   $('rollBtn').disabled=false;
 }
 function endLevel(){
+  if(!$('game').classList.contains('on'))return;
   const lvl=LEVELS[G.level];
   let stars=0;
   if(G.points>=lvl.meta)stars=1;
@@ -1357,7 +1447,7 @@ function endLevel(){
     next.style.display='';
     next.textContent=G.level>=23?'MENU 🏠':'PRÓXIMA ▶';
   }
-  $('pop').classList.add('on');
+  navPush(gameEntry('pop'));
 }
 
 /* ================= CONTROLS ================= */
@@ -1449,22 +1539,22 @@ $('goldenBtn').onclick=()=>{
 };
 $('btnQuit').onclick=()=>{clickSnd();setPaused(false);
   if(G.mode==='tournament')quitTournament('menu');
-  else{rollSound(false,0);show('menu');}};
+  else{rollSound(false,0);navUnwindTo('menu');}};
 function setPaused(on){
   G.paused=on;$('pause').classList.toggle('on',on);
   if(on)rollSound(false,0);
 }
-$('btnPause').onclick=()=>{clickSnd();setPaused(true);};
-$('pauseResume').onclick=()=>{clickSnd();setPaused(false);};
-$('pauseRestart').onclick=()=>{clickSnd();setPaused(false);startLevel(G.level);};
+$('btnPause').onclick=()=>{clickSnd();openPause();};
+$('pauseResume').onclick=()=>{clickSnd();closePause();};
+$('pauseRestart').onclick=()=>{clickSnd();startLevel(G.level,false,{replace:true});};
 $('pauseLevels').onclick=()=>{clickSnd();setPaused(false);
-  if(G.mode==='tournament')quitTournament('levels');else show('levels');};
+  if(G.mode==='tournament')quitTournament('levels');else navUnwindTo('levels');};
 $('pauseQuitTourney').onclick=()=>{clickSnd();quitTournament('menu');};
 $('tourneyNext').onclick=()=>{
   clickSnd();
-  const T=G.tourney;if(!T){show('menu');return;}
-  if(T.idx>=2){startTournament();return;}
-  T.idx++;startLevel(T.levels[T.idx],true);
+  const T=G.tourney;if(!T){navUnwindTo('menu');return;}
+  if(T.idx>=2){startTournament({replace:true});return;}
+  T.idx++;startLevel(T.levels[T.idx],true,{replace:true});
 };
 $('tourneyQuit').onclick=()=>{clickSnd();quitTournament('menu');};
 $('pauseFull').onclick=()=>{clickSnd();toggleFullscreen();};
@@ -1478,13 +1568,13 @@ $('btnLevels').onclick=()=>{clickSnd();show('levels');};
 $('btnTourney').onclick=()=>{clickSnd();audio();startTournament();};
 $('btnRecords').onclick=()=>{clickSnd();show('records');};
 $('btnSettings').onclick=()=>{clickSnd();show('settings');};
-document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{clickSnd();show('menu');});
-$('popRetry').onclick=()=>{clickSnd();startLevel(G.level);};
-$('popLevels').onclick=()=>{clickSnd();$('pop').classList.remove('on');show('levels');};
+document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{clickSnd();navBack();});
+$('popRetry').onclick=()=>{clickSnd();startLevel(G.level,false,{replace:true});};
+$('popLevels').onclick=()=>{clickSnd();navUnwindTo('levels');};
 $('popNext').onclick=()=>{
   clickSnd();
-  if(G.level>=23){$('pop').classList.remove('on');show('menu');}
-  else startLevel(G.level+1);
+  if(G.level>=23)navUnwindTo('menu');
+  else startLevel(G.level+1,false,{replace:true});
 };
 document.addEventListener('keydown',e=>{
   if(!$('game').classList.contains('on'))return;
@@ -1493,7 +1583,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowUp'){G.force+=2;updateControls();}
   else if(e.key==='ArrowDown'){G.force-=2;updateControls();}
   else if(e.key===' '){e.preventDefault();if(!G.paused)roll();}
-  else if(e.key==='Escape'||e.key==='p'||e.key==='P')setPaused(!G.paused);
+  else if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(G.paused)closePause();else openPause();}
 });
 /* ---------- tela de vozes das ações ---------- */
 const recState={mode:'idle',key:null,stream:null,recorder:null,chunks:[],timer:null,t0:0,pending:null,previewEl:null};
@@ -1723,7 +1813,7 @@ function resetAction(id){
 }
 let voicesResetArm=false,voicesResetTimer=null;
 $('btnVoices').onclick=()=>{clickSnd();show('voices');};
-$('btnVoicesBack').onclick=()=>{clickSnd();recCancel(true);show('settings');};
+$('btnVoicesBack').onclick=()=>{clickSnd();recCancel(true);navBack();};
 $('btnVoicesResetAll').onclick=()=>{
   clickSnd();
   if(!customCount()){toast('Já tá tudo padrão 👍 Nenhuma voz personalizada');return;}
@@ -2432,10 +2522,12 @@ function loop(now){
   draw(now,dt);
 }
 requestAnimationFrame(loop);
-resize();refreshMenu();updateControls();
+navReplace(navEntry('menu'));
+resize();updateControls();
 
 /* hooks for verification */
 window.BB={LEVELS,simulate,makeSim,launch,stepSim,G,S,startLevel,startTournament,quitTournament,roll,show,refreshGoldenBtn,
+  nav:{back:navBack,stack:()=>navStack.map(e=>({screen:e.screen,popup:e.popup,level:e.level,mode:e.mode})),idx:()=>navIdx},
   setAim:(d,f)=>{G.dir=d;G.force=f;updateControls();},
   randomAim,proj:()=>({W,H}),
   voice:{seqMiss,seqGutter,seqStrike,seqWin,seqLose,seqGolden,seqCrate,seqPressure,seqCheers,
