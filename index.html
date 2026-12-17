@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar e Sinuca do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta name="theme-color" content="#0a1736">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Resenha Games — 4 jogos de boteco no celular">
+<meta property="og:description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar e Sinuca do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Xixi Certeiro, Boliche do Boteco e Corre pro Bar num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
-    <meta name="theme-color" content="#0a1736">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Resenha Games — 3 jogos de boteco no celular">
-    <meta property="og:description" content="Xixi Certeiro, Boliche do Boteco e Corre pro Bar num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
-    <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" type="image/png" href="/api/img?g=favicon">
     <title>Resenha Games</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -231,6 +231,7 @@
       .card.verde   { background: linear-gradient(135deg, #7cb518 0%, #4c8c0a 55%, #33691e 100%); }
       .card.laranja { background: linear-gradient(135deg, #c96a1e 0%, #9c4a12 55%, #6d3208 100%); }
       .card.roxo    { background: linear-gradient(135deg, #2c3e8f 0%, #1d2566 55%, #12173f 100%); }
+      .card.azul    { background: linear-gradient(135deg, #0e7c86 0%, #0a5c66 55%, #063f47 100%); }
 
       a.card { cursor: pointer; }
       a.card:hover, a.card:focus-visible {
@@ -560,7 +561,7 @@
           <p class="tagline">Jogos pra rir e jogar 🎮</p>
         </div>
         <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos três jogos">★ 0/258</div>
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos quatro jogos">★ 0/330</div>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
         </div>
       </header>
@@ -619,6 +620,10 @@
 <script src="assets/corre-pro-bar-1.js"></script>
 <script src="assets/corre-pro-bar-2.js"></script>
 <script src="assets/corre-pro-bar-3.js"></script>
+<script src="assets/sinuca-boteco-0.js"></script>
+<script src="assets/sinuca-boteco-1.js"></script>
+<script src="assets/sinuca-boteco-2.js"></script>
+<script src="assets/sinuca-boteco-3.js"></script>
 <script src="assets/xixi-certeiro-0.js"></script>
 <script src="assets/xixi-certeiro-1.js"></script>
 <script src="assets/xixi-certeiro-2.js"></script>
@@ -655,20 +660,21 @@
         xixiStars: statsBrutos ? limitar(statsBrutos.xixiStars, 96) : 0,
         bolicheStars: statsBrutos ? limitar(statsBrutos.bolicheStars, 72) : 0,
         correStars: statsBrutos ? limitar(statsBrutos.correStars, 90) : 0,
+        sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
         totalStars: 0
       };
-      // Total do hub: soma das estrelas dos três jogos (96 + 72 + 90).
+      // Total do hub: soma das estrelas dos quatro jogos (96 + 72 + 90 + 72).
       stats.totalStars = limitar(
-        stats.xixiStars + stats.bolicheStars + stats.correStars, 258);
+        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars, 330);
 
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
       var MISSOES = [
-        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche ou Corre pro Bar." },
+        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche, Corre pro Bar ou Sinuca." },
         { meta: 2, titulo: "Dobradinha da resenha", dica: "Vença 2 fases hoje, no jogo que quiser." },
         { meta: 4, titulo: "Maratona do boteco", dica: "Vença 4 fases hoje pra fechar a conta." },
         { meta: 1, titulo: "Primeira vitória do dia", dica: "Vença 1 fase hoje pra abrir a resenha." },
-        { meta: 3, titulo: "Trio campeão", dica: "Vença 3 fases hoje entre os três jogos." },
+        { meta: 3, titulo: "Quarteto campeão", dica: "Vença 3 fases hoje entre os quatro jogos." },
         { meta: 2, titulo: "Duas pra esquentar", dica: "Vença 2 fases hoje e mantém o ritmo." }
       ];
 
@@ -742,7 +748,7 @@
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
-      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/258";
+      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/330";
 
       // ── Lista de jogos do hub ─────────────────────────────────────────────
       // Pra adicionar um jogo novo: copia um bloco, troca nome/capa/descrição,
@@ -787,6 +793,19 @@
           maxEstrelas: 90,
           link: "corre-pro-bar/",
           cor: "roxo",
+          emBreve: false,
+          selo: null
+        },
+        {
+          nome: "Sinuca do Boteco",
+          capa: __IMG["assets/sinuca-boteco.webp"],
+          capaAlt: "Capa da Sinuca do Boteco: Zé com o taco na mesa de sinuca do bar",
+          descricao: "Encaçapa pela tabela e vence o Tião!",
+          fases: 24,
+          estrelas: stats.sinucaStars,
+          maxEstrelas: 72,
+          link: "sinuca-do-boteco/",
+          cor: "azul",
           emBreve: false,
           selo: null
         }
@@ -864,14 +883,14 @@
       });
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsTres = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0);
+      var jogouOsQuatro = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0) + (stats.sinucaStars > 0 ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
         { nome: "30 vitórias", icone: "30", atual: Math.min(stats.totalWins, 30), meta: 30 },
         { nome: "25 estrelas", icone: "★", atual: Math.min(stats.totalStars, 25), meta: 25 },
         { nome: "60 estrelas", icone: "★★", atual: Math.min(stats.totalStars, 60), meta: 60 },
-        { nome: "Jogou os três jogos", icone: "3", atual: jogouOsTres, meta: 3 },
+        { nome: "Jogou os quatro jogos", icone: "4", atual: jogouOsQuatro, meta: 4 },
         {
           nome: "Missão cumprida",
           icone: "◎",

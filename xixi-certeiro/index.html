@@ -3,20 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
+<meta name="theme-color" content="#0a1736">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Xixi Certeiro — Resenha Games">
+<meta property="og:description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
+<meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=xixi">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Xixi Certeiro" />
-    <meta name="description" content="Mira ângulo e força pra acertar o alvo em 4 planetas com gravidades diferentes. 32 fases, desafio do dia e personagens desbloqueáveis.">
-    <meta name="theme-color" content="#6ecbf5">
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Xixi Certeiro — Resenha Games">
-    <meta property="og:description" content="Mira ângulo e força pra acertar o alvo em 4 planetas com gravidades diferentes. 32 fases, desafio do dia e personagens desbloqueáveis.">
-    <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=xixi">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-    <link rel="icon" type="image/png" href="/api/img?g=favicon">
     <title>Xixi Certeiro</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1026,7 +1026,7 @@ const LEVELS = [
         goal: 50, bladder: 220, wind: 0, beers: 3, obstacles: [],
     },
     {
-        id: 3, order: 3, planet: "terra", name: "Mictório do bar", hint: "Mictório alto!",
+        id: 3, order: 3, planet: "terra", name: "Penico da vovó", hint: "Penico alto!",
         target: "mictorio", cx: 1010, openingY: 485, halfW: 26, baseY: GROUND_Y,
         goal: 50, bladder: 220, wind: 0, beers: 3, obstacles: [],
     },
@@ -1055,29 +1055,29 @@ const LEVELS = [
         obstacles: [{ x: 820, y: 360, w: 54, h: GROUND_Y - 360, kind: "wall" }],
     },
     {
-        id: 20, order: 8, planet: "terra", name: "Quintal do vizinho", hint: "Alvo bem longe, 22 metros!",
+        id: 20, order: 8, planet: "terra", name: "Penico do vizinho", hint: "Penico bem longe, 22 metros!",
         target: "balde", cx: 1270, openingY: 568, halfW: 28, baseY: GROUND_Y,
         goal: 55, bladder: 270, wind: 0, beers: 3,
         obstacles: [{ x: 850, y: 520, w: 90, h: GROUND_Y - 520, kind: "crate" }],
     },
     // ---------------- Lua (1,62 m/s²) ----------------
     {
-        id: 5, order: 1, planet: "lua", name: "Balde da nave", hint: "Na Lua flutua! Pouca força!",
+        id: 5, order: 1, planet: "lua", name: "Caixa d'água da nave", hint: "Na Lua flutua! Pouca força!",
         target: "balde", cx: 910, openingY: 568, halfW: 32, baseY: GROUND_Y,
         goal: 45, bladder: 200, wind: 0, beers: 3, obstacles: [],
     },
     {
-        id: 6, order: 2, planet: "lua", name: "Vaso na cratera", hint: "Vaso na cratera!",
+        id: 6, order: 2, planet: "lua", name: "Vaso dourado flutuante", hint: "Gravidade fraca, arco longo!",
         target: "vaso", cx: 1090, openingY: 575, halfW: 30, baseY: GROUND_Y,
         goal: 50, bladder: 210, wind: 0, beers: 3, obstacles: [],
     },
     {
-        id: 7, order: 3, planet: "lua", name: "Arco flutuante", hint: "Arco flutuante!",
+        id: 7, order: 3, planet: "lua", name: "Caixa d'água flutuante", hint: "Caixa longe, arco flutuante!",
         target: "balde", cx: 1230, openingY: 568, halfW: 30, baseY: GROUND_Y,
         goal: 50, bladder: 240, wind: 0, beers: 3, obstacles: [],
     },
     {
-        id: 8, order: 4, planet: "lua", name: "Base lunar", hint: "Pedra lunar no caminho!",
+        id: 8, order: 4, planet: "lua", name: "Vaso atrás da pedra", hint: "Pedra lunar no caminho!",
         target: "vaso", cx: 1170, openingY: 558, halfW: 24, baseY: GROUND_Y,
         goal: 55, bladder: 240, wind: 0, beers: 3,
         obstacles: [{ x: 780, y: 448, w: 84, h: GROUND_Y - 448 }],
@@ -1089,13 +1089,13 @@ const LEVELS = [
         terrain: [[0, GROUND_Y], [760, GROUND_Y], [900, 692], [1180, 692], [1320, GROUND_Y], [1500, GROUND_Y]],
     },
     {
-        id: 22, order: 6, planet: "lua", name: "Morro lunar", hint: "Do morro, arco flutuante descendo!",
+        id: 22, order: 6, planet: "lua", name: "Caixa lá embaixo", hint: "Do morro, arco flutuante descendo!",
         target: "balde", cx: 1080, openingY: 568, halfW: 30, baseY: GROUND_Y,
         goal: 50, bladder: 230, wind: 0, beers: 3, obstacles: [],
         terrain: [[0, 470], [520, 470], [780, GROUND_Y], [1500, GROUND_Y]],
     },
     {
-        id: 23, order: 7, planet: "lua", name: "Topo do módulo", hint: "Balde em cima do módulo lunar!",
+        id: 23, order: 7, planet: "lua", name: "Caixa no módulo lunar", hint: "Caixa d'água em cima do módulo!",
         target: "balde", cx: 1055, openingY: 418, halfW: 30, baseY: 478,
         goal: 50, bladder: 230, wind: 0, beers: 3,
         obstacles: [{ x: 960, y: 478, w: 190, h: GROUND_Y - 478, kind: "module" }],
@@ -1108,7 +1108,7 @@ const LEVELS = [
     },
     // ---------------- Marte (3,71 m/s² + vento) ----------------
     {
-        id: 9, order: 1, planet: "marte", name: "Funil do tanque", hint: "Funil do tanque!",
+        id: 9, order: 1, planet: "marte", name: "Caixa d'água de Marte", hint: "Caixa d'água marciana!",
         target: "funil", cx: 970, openingY: 500, halfW: 26, baseY: GROUND_Y,
         goal: 50, bladder: 220, wind: 0, beers: 3, obstacles: [],
     },
@@ -1118,12 +1118,12 @@ const LEVELS = [
         goal: 55, bladder: 230, wind: 90, beers: 3, obstacles: [],
     },
     {
-        id: 11, order: 3, planet: "marte", name: "Tempestade contra", hint: "← Poeira contra!",
+        id: 11, order: 3, planet: "marte", name: "Cacto na tempestade", hint: "← Poeira contra!",
         target: "balde", cx: 1130, openingY: 568, halfW: 29, baseY: GROUND_Y,
         goal: 55, bladder: 260, wind: -130, beers: 3, obstacles: [],
     },
     {
-        id: 12, order: 4, planet: "marte", name: "Funil da tempestade", hint: "Funil estreito + pedra + vento!",
+        id: 12, order: 4, planet: "marte", name: "Caixa na tempestade", hint: "Caixa estreita + pedra + vento!",
         target: "funil", cx: 1230, openingY: 498, halfW: 21, baseY: GROUND_Y,
         goal: 55, bladder: 280, wind: -85, beers: 3,
         obstacles: [{ x: 810, y: 388, w: 78, h: GROUND_Y - 388 }],
@@ -1141,20 +1141,20 @@ const LEVELS = [
         obstacles: [{ x: 940, y: 540, w: 190, h: GROUND_Y - 540, kind: "platform" }],
     },
     {
-        id: 27, order: 7, planet: "marte", name: "Tempestade de Poeira", hint: "← Poeira forte contra!",
+        id: 27, order: 7, planet: "marte", name: "Cacto na poeira forte", hint: "← Poeira forte contra!",
         target: "balde", cx: 1150, openingY: 568, halfW: 28, baseY: GROUND_Y,
         goal: 55, bladder: 300, wind: -170, beers: 3,
         obstacles: [{ x: 800, y: 500, w: 84, h: GROUND_Y - 500, kind: "rock" }],
     },
     {
-        id: 28, order: 8, planet: "marte", name: "Rover longe", hint: "22 metros, vento e pedra!",
+        id: 28, order: 8, planet: "marte", name: "Balde no fim de Marte", hint: "22 metros, vento e pedra!",
         target: "balde", cx: 1270, openingY: 568, halfW: 28, baseY: GROUND_Y,
         goal: 55, bladder: 300, wind: -70, beers: 3,
         obstacles: [{ x: 840, y: 470, w: 90, h: GROUND_Y - 470, kind: "rock" }],
     },
     // ---------------- Planeta Gigante (24,8 m/s²) ----------------
     {
-        id: 13, order: 1, planet: "gigante", name: "Planta de cristal", hint: "A gota despenca!",
+        id: 13, order: 1, planet: "gigante", name: "Tigela alienígena", hint: "A gota despenca!",
         target: "cristal", cx: 770, openingY: 565, halfW: 30, baseY: GROUND_Y,
         goal: 45, bladder: 230, wind: 0, beers: 3, obstacles: [],
     },
@@ -1164,7 +1164,7 @@ const LEVELS = [
         goal: 50, bladder: 250, wind: 0, beers: 3, obstacles: [],
     },
     {
-        id: 15, order: 3, planet: "gigante", name: "Balde distante", hint: "Cristal no caminho!",
+        id: 15, order: 3, planet: "gigante", name: "Tigela distante", hint: "Cristal no caminho!",
         target: "balde", cx: 1050, openingY: 568, halfW: 28, baseY: GROUND_Y,
         goal: 55, bladder: 280, wind: 0, beers: 3,
         obstacles: [{ x: 690, y: 448, w: 70, h: GROUND_Y - 448 }],
@@ -1175,20 +1175,20 @@ const LEVELS = [
         goal: 60, bladder: 320, wind: 0, beers: 4, obstacles: [],
     },
     {
-        id: 29, order: 5, planet: "gigante", name: "Cogumelo gigante", hint: "Cristal no topo do cogumelo!",
+        id: 29, order: 5, planet: "gigante", name: "Cogumelo gigante", hint: "Tigela no topo do cogumelo!",
         target: "cristal", cx: 1030, openingY: 399, halfW: 28, baseY: 462,
         goal: 50, bladder: 300, wind: 0, beers: 3,
         obstacles: [{ x: 930, y: 462, w: 200, h: GROUND_Y - 462, kind: "mushroom" }],
     },
     {
-        id: 30, order: 6, planet: "gigante", name: "Cristal abaixo", hint: "Da plataforma de cristal, mijando pra baixo!",
+        id: 30, order: 6, planet: "gigante", name: "Tigela lá embaixo", hint: "Da plataforma de cristal, mijando pra baixo!",
         target: "cristal", cx: 980, openingY: 565, halfW: 28, baseY: GROUND_Y,
         goal: 50, bladder: 270, wind: 0, beers: 3,
         obstacles: [{ x: 560, y: 520, w: 70, h: 120, kind: "crystal" }],
         terrain: [[0, 448], [540, 448], [780, GROUND_Y], [1500, GROUND_Y]],
     },
     {
-        id: 31, order: 7, planet: "gigante", name: "Vale roxo", hint: "Cristal no vale, entre os cristais!",
+        id: 31, order: 7, planet: "gigante", name: "Vale roxo", hint: "Tigela no vale, entre os cristais!",
         target: "cristal", cx: 990, openingY: 629, halfW: 27, baseY: 692,
         goal: 55, bladder: 300, wind: 0, beers: 3,
         obstacles: [{ x: 730, y: 470, w: 64, h: 200, kind: "crystal" }],
@@ -1617,43 +1617,106 @@ function bgSpeckles(g, color, count, seed) {
     g.restore();
 }
 function paintBgTerra(g, sunset) {
-    // montanhas distantes
-    g.fillStyle = sunset ? "rgba(90,60,130,0.55)" : "rgba(90,140,190,0.4)";
+    // nuvens estáticas em camadas (topo)
+    const cloud = (x, y, sc, col) => {
+        g.fillStyle = col;
+        ellipse(g, x, y, 62 * sc, 22 * sc); g.fill();
+        ellipse(g, x - 42 * sc, y + 6 * sc, 40 * sc, 16 * sc); g.fill();
+        ellipse(g, x + 44 * sc, y + 6 * sc, 44 * sc, 17 * sc); g.fill();
+        ellipse(g, x + 4 * sc, y - 13 * sc, 36 * sc, 17 * sc); g.fill();
+    };
+    cloud(240, 78, 1.15, sunset ? "rgba(255,160,170,0.75)" : "rgba(255,255,255,0.9)");
+    cloud(700, 52, 0.9, sunset ? "rgba(255,180,160,0.65)" : "rgba(255,255,255,0.8)");
+    cloud(1050, 96, 1.3, sunset ? "rgba(255,150,165,0.7)" : "rgba(255,255,255,0.85)");
+    cloud(470, 140, 0.7, sunset ? "rgba(255,190,150,0.5)" : "rgba(255,255,255,0.6)");
+    // montanhas em duas camadas
+    g.fillStyle = sunset ? "rgba(120,85,160,0.45)" : "rgba(120,170,215,0.4)";
     g.beginPath();
     g.moveTo(0, 500);
-    g.lineTo(180, 400); g.lineTo(360, 478); g.lineTo(560, 392); g.lineTo(760, 470);
-    g.lineTo(980, 404); g.lineTo(1180, 472); g.lineTo(1360, 412); g.lineTo(1500, 462);
+    g.lineTo(160, 412); g.lineTo(340, 472); g.lineTo(540, 402); g.lineTo(760, 466);
+    g.lineTo(980, 410); g.lineTo(1180, 470); g.lineTo(1360, 418); g.lineTo(1500, 460);
     g.lineTo(1500, 520); g.lineTo(0, 520);
+    g.closePath(); g.fill();
+    g.fillStyle = sunset ? "rgba(85,58,125,0.6)" : "rgba(80,130,180,0.45)";
+    g.beginPath();
+    g.moveTo(0, 520);
+    g.lineTo(220, 452); g.lineTo(430, 502); g.lineTo(660, 448); g.lineTo(900, 504);
+    g.lineTo(1130, 456); g.lineTo(1330, 500); g.lineTo(1500, 470);
+    g.lineTo(1500, 540); g.lineTo(0, 540);
     g.closePath(); g.fill();
     // canto do boteco (direita, atrás da cerca)
     g.save();
-    g.globalAlpha = 0.92;
+    g.globalAlpha = 0.95;
+    // postes e balcão
     g.fillStyle = "#8a5a33";
-    g.fillRect(1246, 330, 14, 200);
-    g.fillRect(1460, 330, 14, 200);
-    g.fillStyle = "#a33e2a";
+    g.fillRect(1240, 288, 16, 252);
+    g.fillRect(1456, 288, 16, 252);
+    g.fillStyle = "#6e4423";
+    g.fillRect(1246, 404, 222, 16);
+    g.fillStyle = "#7d5027";
+    g.fillRect(1246, 420, 222, 78);
+    g.strokeStyle = "rgba(40,22,6,0.5)"; g.lineWidth = 2.2;
+    for (let x = 1268; x < 1460; x += 26) { g.beginPath(); g.moveTo(x, 420); g.lineTo(x, 498); g.stroke(); }
+    outline(g, 3);
+    // telhado com telhas
+    g.fillStyle = "#b0452f";
     g.beginPath();
-    g.moveTo(1226, 336); g.lineTo(1360, 292); g.lineTo(1494, 336); g.lineTo(1480, 352); g.lineTo(1240, 352);
+    g.moveTo(1218, 298); g.lineTo(1356, 246); g.lineTo(1496, 298); g.lineTo(1480, 316); g.lineTo(1234, 316);
     g.closePath(); g.fill();
     outline(g, 3);
+    g.strokeStyle = "rgba(90,25,12,0.55)"; g.lineWidth = 2.2;
+    for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.moveTo(1244 + i * 8, 304 - i * 11);
+        g.lineTo(1472 - i * 8, 304 - i * 11);
+        g.stroke();
+    }
+    // cordão de luzinhas
+    g.strokeStyle = "rgba(30,42,58,0.7)"; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(1248, 318); g.quadraticCurveTo(1356, 350, 1464, 318); g.stroke();
+    for (let i = 0; i < 7; i++) {
+        const t = i / 6, bx = 1248 + t * 216, by = 318 + Math.sin(t * Math.PI) * 24;
+        const glow = g.createRadialGradient(bx, by + 7, 1, bx, by + 7, 15);
+        glow.addColorStop(0, "rgba(255,220,130,0.85)"); glow.addColorStop(1, "rgba(255,220,130,0)");
+        g.fillStyle = glow; ellipse(g, bx, by + 7, 15, 15); g.fill();
+        g.fillStyle = "#ffd93b"; ellipse(g, bx, by + 7, 4.4, 5.4); g.fill();
+        g.fillStyle = "#5a4326"; g.fillRect(bx - 2.4, by - 1, 4.8, 4);
+    }
+    // prateleira com garrafas rotuladas
     g.fillStyle = "#6e4423";
-    g.fillRect(1262, 420, 196, 12);
+    g.fillRect(1258, 380, 196, 11);
     const bottleCols = ["#3f9150", "#c94f30", "#e8b23a", "#2e9cca", "#7a55b8", "#3f9150", "#c94f30"];
     bottleCols.forEach((c, i) => {
+        const bx = 1268 + i * 27;
         g.fillStyle = c;
-        rr(g, 1272 + i * 27, 388, 15, 32, 4); g.fill();
-        g.fillRect(1277 + i * 27, 378, 6, 12);
+        rr(g, bx, 348, 16, 33, 4); g.fill();
+        g.fillRect(bx + 5, 337, 6, 12);
+        g.fillStyle = "#ffd93b"; g.fillRect(bx + 4.4, 333, 7.2, 5);
+        g.fillStyle = "rgba(255,250,235,0.92)"; rr(g, bx + 2.4, 359, 11, 13, 2); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.5)"; g.fillRect(bx + 2.6, 350, 3, 26);
     });
-    // varal com roupas
+    // banquinhos
+    for (const sx of [1292, 1396]) {
+        g.fillStyle = "#a33e2a"; ellipse(g, sx, 444, 21, 7); g.fill(); outline(g, 2.4);
+        g.strokeStyle = "#5a3a1c"; g.lineWidth = 4; g.lineCap = "round";
+        g.beginPath(); g.moveTo(sx - 12, 448); g.lineTo(sx - 16, 492); g.moveTo(sx + 12, 448); g.lineTo(sx + 16, 492); g.stroke();
+    }
+    // plantinha pendurada
+    g.strokeStyle = "rgba(30,42,58,0.6)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(1436, 318); g.lineTo(1436, 342); g.stroke();
+    g.fillStyle = "#c96a3a"; rr(g, 1424, 342, 25, 17, 4); g.fill(); outline(g, 2.2);
+    g.strokeStyle = "#3f9150"; g.lineWidth = 3;
+    for (const dx of [-8, 0, 8]) { g.beginPath(); g.moveTo(1436 + dx, 344); g.quadraticCurveTo(1436 + dx * 1.7, 332, 1436 + dx * 2, 322); g.stroke(); }
+    // varal com roupas (camisas, bermuda, toalha)
     g.strokeStyle = "rgba(30,42,58,0.65)";
     g.lineWidth = 2.6;
     g.beginPath();
-    g.moveTo(420, 300);
-    g.quadraticCurveTo(700, 338, 980, 302);
+    g.moveTo(380, 296);
+    g.quadraticCurveTo(680, 336, 980, 298);
     g.stroke();
-    const shirts = [["#ffffff", 500], ["#58b368", 610], ["#2e9cca", 720], ["#ff8fa3", 830]];
-    for (const [c, x] of shirts) {
-        const y = 300 + Math.sin((x - 420) / 560 * Math.PI) * 20;
+    const clothY = (x) => 296 + Math.sin((x - 380) / 600 * Math.PI) * 22;
+    const shirt = (x, c) => {
+        const y = clothY(x);
         g.fillStyle = c;
         g.beginPath();
         g.moveTo(x, y); g.lineTo(x + 44, y);
@@ -1662,99 +1725,280 @@ function paintBgTerra(g, sunset) {
         g.lineTo(x + 4, y + 28); g.lineTo(x - 10, y + 22);
         g.closePath(); g.fill();
         outline(g, 2.4);
+        g.fillStyle = "#e8b23a";
+        g.fillRect(x + 4, y - 4, 5, 8); g.fillRect(x + 34, y - 4, 5, 8);
+    };
+    shirt(452, "#ffffff"); shirt(566, "#58b368"); shirt(792, "#ff8fa3");
+    // bermuda azul
+    {
+        const x = 672, y = clothY(x);
+        g.fillStyle = "#2e9cca";
+        g.beginPath();
+        g.moveTo(x, y); g.lineTo(x + 46, y); g.lineTo(x + 48, y + 40); g.lineTo(x + 27, y + 40);
+        g.lineTo(x + 23, y + 22); g.lineTo(x + 19, y + 40); g.lineTo(x - 2, y + 40);
+        g.closePath(); g.fill();
+        outline(g, 2.4);
+        g.fillStyle = "#e8b23a"; g.fillRect(x + 4, y - 4, 5, 8); g.fillRect(x + 37, y - 4, 5, 8);
     }
+    // toalha listrada
+    {
+        const x = 892, y = clothY(x);
+        g.fillStyle = "#ffffff"; g.fillRect(x, y, 40, 52);
+        g.fillStyle = "#ff6b4a"; g.fillRect(x, y + 40, 40, 6);
+        outline(g, 2.4);
+        g.fillStyle = "#e8b23a"; g.fillRect(x + 4, y - 4, 5, 8); g.fillRect(x + 31, y - 4, 5, 8);
+    }
+    // arbustos com flores ao longo da cerca (bordas, fora da área de jogo)
+    const bush = (x, y, sc) => {
+        g.fillStyle = "#3f9150";
+        ellipse(g, x, y, 46 * sc, 22 * sc); g.fill();
+        ellipse(g, x - 30 * sc, y + 6 * sc, 30 * sc, 16 * sc); g.fill();
+        ellipse(g, x + 30 * sc, y + 6 * sc, 30 * sc, 16 * sc); g.fill();
+        g.fillStyle = "#58b368";
+        ellipse(g, x - 8 * sc, y - 10 * sc, 26 * sc, 13 * sc); g.fill();
+        for (const [fx, fy, fc] of [[-22, -4, "#ff8fa3"], [6, -12, "#ffd166"], [24, -2, "#ff8fa3"], [-2, 4, "#ffffff"]]) {
+            g.fillStyle = fc; ellipse(g, x + fx * sc, y + fy * sc, 4.6 * sc, 4.6 * sc); g.fill();
+        }
+    };
+    bush(150, 492, 1.15); bush(330, 500, 0.9); bush(1120, 498, 1.0);
+    // folhas de bananeira nos cantos superiores
+    const leaf = (x, y, a, sc) => {
+        g.save(); g.translate(x, y); g.rotate(a); g.scale(sc, sc);
+        g.fillStyle = "#3f9150";
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(60, -26, 120, -6); g.quadraticCurveTo(60, 12, 0, 10); g.closePath(); g.fill();
+        g.strokeStyle = "rgba(20,70,35,0.6)"; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(2, 2); g.quadraticCurveTo(60, -8, 116, -5); g.stroke();
+        g.restore();
+    };
+    leaf(-8, 46, 0.25, 1.15); leaf(-4, 96, 0.55, 0.95); leaf(1508, 40, 2.9, 1.1); leaf(1504, 92, 2.6, 0.9);
     g.restore();
     bgSpeckles(g, "#2f7a40", 90, 12345);
 }
 function paintBgLua(g) {
-    // cordilheira distante mais clara
-    g.fillStyle = "rgba(120,134,156,0.35)";
+    // nebulosas suaves
+    for (const [x, y, r, c] of [[300, 150, 190, "rgba(106,74,158,0.20)"], [760, 90, 150, "rgba(46,111,216,0.16)"], [1150, 230, 170, "rgba(255,143,163,0.10)"]]) {
+        const gr = g.createRadialGradient(x, y, 8, x, y, r);
+        gr.addColorStop(0, c); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // cordilheiras em duas camadas com luz de borda
+    g.fillStyle = "rgba(96,110,132,0.4)";
     g.beginPath();
     g.moveTo(0, 540); g.lineTo(120, 452); g.lineTo(300, 512); g.lineTo(520, 446);
     g.lineTo(760, 516); g.lineTo(1010, 458); g.lineTo(1260, 520); g.lineTo(1500, 472);
     g.lineTo(1500, 560); g.lineTo(0, 560);
     g.closePath(); g.fill();
-    // bandeirinha fincada
-    g.strokeStyle = "#c7d2dc"; g.lineWidth = 5; g.lineCap = "round";
-    g.beginPath(); g.moveTo(1180, 628); g.lineTo(1180, 520); g.stroke();
+    g.strokeStyle = "rgba(220,232,244,0.35)"; g.lineWidth = 2.4;
+    g.beginPath();
+    g.moveTo(120, 452); g.lineTo(300, 512); g.moveTo(520, 446); g.lineTo(760, 516); g.moveTo(1010, 458); g.lineTo(1260, 520);
+    g.stroke();
+    // campo de crateras no meio-fundo
+    const craterBg = (x, y, r) => {
+        g.fillStyle = "rgba(70,80,94,0.55)";
+        ellipse(g, x, y, r, r * 0.3); g.fill();
+        g.strokeStyle = "rgba(215,228,240,0.4)"; g.lineWidth = 2.2;
+        g.beginPath(); g.ellipse(x, y - 2, r, r * 0.3, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+        g.fillStyle = "rgba(30,38,50,0.4)";
+        ellipse(g, x, y + 2, r * 0.68, r * 0.19); g.fill();
+    };
+    craterBg(420, 556, 64); craterBg(700, 574, 44); craterBg(980, 552, 56); craterBg(240, 584, 38); craterBg(1340, 580, 48);
+    // pegadas na poeira
+    g.fillStyle = "rgba(60,70,84,0.5)";
+    for (let i = 0; i < 7; i++) {
+        ellipse(g, 520 + i * 34, 606 + (i % 2) * 9, 7, 3.6); g.fill();
+    }
+    // bandeira fincada (maior, com estrela)
+    g.strokeStyle = "#d7e2ec"; g.lineWidth = 6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(1176, 632); g.lineTo(1176, 508); g.stroke();
     g.fillStyle = "#2f9e44";
     g.beginPath();
-    g.moveTo(1180, 522); g.quadraticCurveTo(1216, 512, 1246, 524);
-    g.quadraticCurveTo(1216, 536, 1180, 546);
+    g.moveTo(1176, 510); g.quadraticCurveTo(1222, 498, 1264, 514);
+    g.quadraticCurveTo(1222, 528, 1176, 542);
     g.closePath(); g.fill();
-    outline(g, 2.4);
+    outline(g, 2.6);
     g.fillStyle = "#ffd93b";
-    ellipse(g, 1212, 529, 7, 7); g.fill();
+    g.save(); g.translate(1218, 520);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? 4.4 : 10;
+        const px2 = Math.cos(a) * rr2, py2 = Math.sin(a) * rr2;
+        if (i === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
+    }
+    g.closePath(); g.fill(); g.restore();
+    g.fillStyle = "#7d8791";
+    ellipse(g, 1176, 634, 20, 6); g.fill();
+    // pedrinhas espalhadas
+    g.fillStyle = "rgba(125,135,145,0.8)";
+    for (const [x, y, r] of [[140, 600, 8], [620, 618, 10], [860, 598, 7], [1420, 612, 9], [1040, 624, 6]]) {
+        ellipse(g, x, y, r, r * 0.66); g.fill();
+    }
     bgSpeckles(g, "#5d6773", 110, 777);
 }
 function paintBgMarte(g) {
-    // mesas distantes
-    g.fillStyle = "rgba(160,70,40,0.5)";
-    g.beginPath();
-    g.moveTo(0, 520); g.lineTo(90, 430); g.lineTo(300, 430); g.lineTo(370, 520);
-    g.closePath(); g.fill();
-    g.beginPath();
-    g.moveTo(560, 520); g.lineTo(650, 410); g.lineTo(900, 410); g.lineTo(980, 520);
-    g.closePath(); g.fill();
-    g.beginPath();
-    g.moveTo(1120, 520); g.lineTo(1200, 446); g.lineTo(1400, 446); g.lineTo(1470, 520);
-    g.closePath(); g.fill();
-    // cúpula da colônia + antena (direita)
+    // poeira em camadas no céu
+    for (const [y, a] of [[150, 0.10], [240, 0.13], [330, 0.09]]) {
+        g.fillStyle = `rgba(255,220,180,${a})`;
+        ellipse(g, 500, y, 560, 26); g.fill();
+        ellipse(g, 1150, y + 26, 480, 20); g.fill();
+    }
+    // mesas com estratos (3 camadas)
+    const mesa = (pts, base, band) => {
+        g.fillStyle = base;
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (const [x, y] of pts.slice(1)) g.lineTo(x, y);
+        g.closePath(); g.fill();
+        g.save(); g.clip();
+        g.fillStyle = band;
+        const top = Math.min(...pts.map((p) => p[1]));
+        for (let y = top + 16; y < 540; y += 22) g.fillRect(0, y, WORLD_W, 7);
+        g.restore();
+    };
+    mesa([[0, 520], [90, 430], [300, 430], [370, 520]], "rgba(170,80,48,0.5)", "rgba(120,50,28,0.35)");
+    mesa([[560, 520], [650, 410], [900, 410], [980, 520]], "rgba(175,82,48,0.55)", "rgba(125,52,30,0.38)");
+    mesa([[1120, 520], [1200, 446], [1400, 446], [1470, 520]], "rgba(170,80,48,0.5)", "rgba(120,50,28,0.35)");
+    // cúpula da colônia detalhada (direita)
     g.save();
-    g.globalAlpha = 0.95;
-    g.fillStyle = "#e8eef3";
+    g.globalAlpha = 0.97;
+    // tubo lateral
+    g.fillStyle = "#cfd8e0";
+    rr(g, 1396, 520, 74, 30, 13); g.fill(); outline(g, 2.8);
+    // cúpula principal
+    const domeG = g.createLinearGradient(1256, 486, 1256, 562);
+    domeG.addColorStop(0, "#f4f8fb"); domeG.addColorStop(1, "#c3ced8");
+    g.fillStyle = domeG;
     g.beginPath();
-    g.arc(1330, 560, 74, Math.PI, 0);
+    g.arc(1330, 562, 76, Math.PI, 0);
     g.closePath(); g.fill();
     outline(g, 3);
-    g.fillStyle = "#a8dcf2";
-    ellipse(g, 1304, 516, 17, 12); g.fill(); outline(g, 2.6);
-    ellipse(g, 1358, 516, 17, 12); g.fill(); outline(g, 2.6);
-    g.fillStyle = "#8a94a0";
-    g.fillRect(1322, 528, 18, 32);
-    g.strokeStyle = "#c7d2dc"; g.lineWidth = 5; g.lineCap = "round";
-    g.beginPath(); g.moveTo(1446, 560); g.lineTo(1446, 452); g.stroke();
-    g.beginPath(); g.moveTo(1426, 500); g.lineTo(1466, 500); g.stroke();
-    g.fillStyle = "#ff6b4a";
-    ellipse(g, 1446, 446, 6, 6); g.fill();
-    g.strokeStyle = "rgba(255,107,74,0.5)"; g.lineWidth = 2.4;
-    g.beginPath(); g.arc(1446, 446, 16, -0.7, 0.7); g.stroke();
-    g.beginPath(); g.arc(1446, 446, 26, -0.7, 0.7); g.stroke();
+    g.strokeStyle = "rgba(90,104,120,0.5)"; g.lineWidth = 2.2;
+    g.beginPath(); g.arc(1330, 562, 52, Math.PI, 0); g.stroke();
+    g.beginPath(); g.moveTo(1330, 486); g.lineTo(1330, 562); g.stroke();
+    // janelas acesas
+    for (const wx of [1296, 1330, 1362]) {
+        const wg = g.createRadialGradient(wx, 518, 1, wx, 518, 17);
+        wg.addColorStop(0, "rgba(255,214,120,0.75)"); wg.addColorStop(1, "rgba(255,214,120,0)");
+        g.fillStyle = wg; ellipse(g, wx, 518, 17, 17); g.fill();
+        g.fillStyle = "#ffd166"; ellipse(g, wx, 518, 8.6, 6.4); g.fill(); outline(g, 2.2);
+    }
+    // porta com degraus
+    g.fillStyle = "#8a94a0"; rr(g, 1318, 528, 24, 34, 5); g.fill(); outline(g, 2.6);
+    g.fillStyle = "#a8dcf2"; ellipse(g, 1330, 540, 5, 5); g.fill();
+    g.fillStyle = "#9aa6b2"; g.fillRect(1310, 562, 40, 6); g.fillRect(1304, 568, 52, 6);
+    // antena com prato
+    g.strokeStyle = "#d7e2ec"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(1446, 562); g.lineTo(1446, 450); g.stroke();
+    g.beginPath(); g.moveTo(1426, 502); g.lineTo(1466, 502); g.stroke();
+    g.beginPath(); g.moveTo(1432, 476); g.lineTo(1460, 476); g.stroke();
+    g.fillStyle = "#e8eef3";
+    g.beginPath(); g.ellipse(1424, 462, 17, 10, -0.6, 0, Math.PI * 2); g.fill(); outline(g, 2.4);
+    // caixas e barril perto da cúpula
+    g.fillStyle = "#a86a2c"; rr(g, 1246, 536, 26, 26, 3); g.fill(); outline(g, 2.4);
+    g.fillStyle = "#7a4a18"; rr(g, 1256, 514, 22, 22, 3); g.fill(); outline(g, 2.4);
+    g.fillStyle = "#2e6fd8"; rr(g, 1478, 528, 17, 34, 5); g.fill(); outline(g, 2.4);
+    g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(1481, 534, 4, 22);
     g.restore();
+    // rochas com facetas + arbustos secos
+    const rock = (x, y, r) => {
+        g.fillStyle = "#9a4526";
+        g.beginPath();
+        g.moveTo(x - r, y); g.lineTo(x - r * 0.5, y - r * 0.8); g.lineTo(x + r * 0.3, y - r); g.lineTo(x + r, y - r * 0.3); g.lineTo(x + r * 0.8, y);
+        g.closePath(); g.fill(); outline(g, 2.4);
+        g.fillStyle = "rgba(255,200,160,0.35)";
+        g.beginPath(); g.moveTo(x - r * 0.5, y - r * 0.8); g.lineTo(x + r * 0.3, y - r); g.lineTo(x + r * 0.2, y - r * 0.4); g.lineTo(x - r * 0.3, y - r * 0.35); g.closePath(); g.fill();
+    };
+    rock(180, 596, 26); rock(520, 610, 19); rock(1060, 600, 23); rock(820, 620, 15);
+    g.strokeStyle = "rgba(150,90,40,0.8)"; g.lineWidth = 2.4; g.lineCap = "round";
+    for (const bx of [330, 700, 1180]) {
+        for (const dx of [-9, -3, 4, 10]) {
+            g.beginPath(); g.moveTo(bx, 606); g.quadraticCurveTo(bx + dx, 592, bx + dx * 1.6, 582); g.stroke();
+        }
+    }
+    // trilhas de rover
+    g.strokeStyle = "rgba(120,55,30,0.45)"; g.lineWidth = 3; g.setLineDash([9, 8]);
+    g.beginPath(); g.moveTo(60, 634); g.quadraticCurveTo(420, 618, 760, 632); g.stroke();
+    g.beginPath(); g.moveTo(60, 644); g.quadraticCurveTo(420, 628, 760, 642); g.stroke();
+    g.setLineDash([]);
     bgSpeckles(g, "#8a3d20", 100, 4242);
 }
 function paintBgGigante(g) {
+    // nuvens em camadas (bancos roxos/rosas)
+    const bank = (x, y, sc, col) => {
+        g.fillStyle = col;
+        ellipse(g, x, y, 130 * sc, 30 * sc); g.fill();
+        ellipse(g, x - 80 * sc, y + 10 * sc, 80 * sc, 22 * sc); g.fill();
+        ellipse(g, x + 84 * sc, y + 10 * sc, 86 * sc, 23 * sc); g.fill();
+        ellipse(g, x + 6 * sc, y - 18 * sc, 74 * sc, 24 * sc); g.fill();
+    };
+    bank(300, 430, 1.15, "rgba(122,85,184,0.5)");
+    bank(900, 470, 1.3, "rgba(106,74,158,0.5)");
+    bank(1350, 420, 1.0, "rgba(155,109,214,0.45)");
+    bank(620, 170, 0.8, "rgba(201,166,242,0.35)");
+    // ilhas flutuantes distantes (silhuetas)
+    const farIsland = (x, y, w) => {
+        g.fillStyle = "rgba(59,42,99,0.55)";
+        g.beginPath();
+        g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y); g.lineTo(x, y + w * 0.34);
+        g.closePath(); g.fill();
+        ellipse(g, x, y, w / 2, 6); g.fill();
+    };
+    farIsland(180, 250, 90); farIsland(560, 200, 70); farIsland(1020, 240, 80);
     // ilhas flutuantes com cachoeiras
-    const island = (x, y, w, tree) => {
+    const island = (x, y, w, tree, arch) => {
+        // sombra da ilha nas nuvens abaixo
+        g.fillStyle = "rgba(30,18,60,0.25)";
+        ellipse(g, x, y + 150, w * 0.42, 10); g.fill();
+        // corpo rochoso com facetas
         g.fillStyle = "#4a3577";
         g.beginPath();
         g.moveTo(x - w / 2, y); g.lineTo(x + w / 2, y);
-        g.lineTo(x + w * 0.28, y + 44); g.lineTo(x, y + 62); g.lineTo(x - w * 0.3, y + 42);
+        g.lineTo(x + w * 0.28, y + 46); g.lineTo(x, y + 66); g.lineTo(x - w * 0.3, y + 44);
         g.closePath(); g.fill();
+        g.fillStyle = "rgba(155,109,214,0.4)";
+        g.beginPath();
+        g.moveTo(x - w / 2, y); g.lineTo(x - w * 0.1, y); g.lineTo(x - w * 0.22, y + 40); g.lineTo(x - w * 0.3, y + 44);
+        g.closePath(); g.fill();
+        // topo gramado com flores
         g.fillStyle = "#7a55b8";
-        ellipse(g, x, y, w / 2, 10); g.fill();
+        ellipse(g, x, y, w / 2, 11); g.fill();
+        g.fillStyle = "#9b6dd6";
+        ellipse(g, x, y - 3, w * 0.4, 7); g.fill();
+        for (const [fx, fc] of [[-0.3, "#ff8fa3"], [-0.05, "#ffd166"], [0.22, "#ff8fa3"], [0.36, "#ffffff"]]) {
+            g.fillStyle = fc; ellipse(g, x + fx * w, y - 4, 3.6, 3.6); g.fill();
+        }
         if (tree) {
             g.strokeStyle = "#3b2a63"; g.lineWidth = 6; g.lineCap = "round";
-            g.beginPath(); g.moveTo(x + 8, y - 4); g.lineTo(x + 10, y - 34); g.stroke();
+            g.beginPath(); g.moveTo(x + 8, y - 4); g.lineTo(x + 10, y - 36); g.stroke();
             g.fillStyle = "#ff8fa3";
-            ellipse(g, x + 10, y - 48, 24, 17); g.fill();
-            ellipse(g, x - 6, y - 38, 16, 12); g.fill();
-            ellipse(g, x + 26, y - 38, 16, 12); g.fill();
+            ellipse(g, x + 10, y - 50, 25, 18); g.fill();
+            ellipse(g, x - 7, y - 40, 17, 12); g.fill();
+            ellipse(g, x + 27, y - 40, 17, 12); g.fill();
+            g.fillStyle = "rgba(255,255,255,0.5)";
+            ellipse(g, x + 2, y - 56, 9, 5); g.fill();
         }
-        g.fillStyle = "rgba(168,220,242,0.55)";
-        g.fillRect(x - w * 0.32, y + 8, 9, 120);
-        g.fillStyle = "rgba(255,255,255,0.5)";
-        ellipse(g, x - w * 0.32 + 4, y + 132, 16, 5); g.fill();
+        if (arch) {
+            g.strokeStyle = "#5d4494"; g.lineWidth = 7;
+            g.beginPath(); g.arc(x - w * 0.18, y - 2, 17, Math.PI, 0); g.stroke();
+        }
+        // cachoeira com espuma e névoa
+        const wx = x - w * 0.32;
+        g.fillStyle = "rgba(168,220,242,0.6)";
+        g.fillRect(wx, y + 8, 10, 124);
+        g.fillStyle = "rgba(255,255,255,0.65)";
+        g.fillRect(wx + 3, y + 8, 3, 124);
+        ellipse(g, wx + 5, y + 136, 18, 6); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.35)";
+        ellipse(g, wx + 5, y + 146, 26, 7); g.fill();
     };
-    island(300, 330, 190, true);
-    island(760, 250, 140, false);
-    island(1140, 360, 170, true);
+    island(300, 330, 200, true, false);
+    island(760, 250, 150, false, true);
+    island(1140, 360, 180, true, false);
     // brilho do planeta gigante atrás
-    const glow = g.createRadialGradient(1310, 132, 40, 1310, 132, 260);
-    glow.addColorStop(0, "rgba(255,209,102,0.30)");
+    const glow = g.createRadialGradient(1310, 132, 40, 1310, 132, 300);
+    glow.addColorStop(0, "rgba(255,209,102,0.32)");
     glow.addColorStop(1, "rgba(255,209,102,0)");
     g.fillStyle = glow;
-    g.fillRect(1000, 0, 500, 420);
+    g.fillRect(980, 0, 520, 440);
     bgSpeckles(g, "#3b2a63", 90, 999);
 }
 function bgLayer(planet, sunset) {
@@ -1843,6 +2087,18 @@ function drawTerra(ctx, s) {
     ctx.fillStyle = "rgba(30,42,58,0.18)";
     ctx.fillRect(0, 522, WORLD_W, 13);
     ctx.fillRect(0, 584, WORLD_W, 13);
+    // veio da madeira + preguinhos na cerca
+    ctx.strokeStyle = "rgba(120,72,30,0.35)";
+    ctx.lineWidth = 1.8;
+    for (let x = 2; x < WORLD_W; x += 54) {
+        ctx.beginPath();
+        ctx.moveTo(x + 12, 492); ctx.lineTo(x + 11, GROUND_Y - 8);
+        ctx.moveTo(x + 30, 492); ctx.lineTo(x + 31, GROUND_Y - 8);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(60,40,18,0.55)";
+        ellipse(ctx, x + 21, 528, 2.2, 2.2); ctx.fill();
+        ellipse(ctx, x + 21, 590, 2.2, 2.2); ctx.fill();
+    }
     // caixa térmica do churrasco (de onde saem as latinhas), atrás do boneco
     const coolerY = terrainYAt(s.level, 160);
     ctx.fillStyle = "#2e9cca";
@@ -1944,6 +2200,15 @@ function drawLua(ctx, s) {
     ctx.fill();
     ellipse(ctx, 1268, 132, 22, 7);
     ctx.fill();
+    // calota polar + sombra do terminador
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ellipse(ctx, 1300, 62, 26, 8);
+    ctx.fill();
+    const term = ctx.createLinearGradient(1270, 0, 1364, 0);
+    term.addColorStop(0, "rgba(4,10,26,0)");
+    term.addColorStop(1, "rgba(4,10,26,0.55)");
+    ctx.fillStyle = term;
+    ctx.fillRect(1236, 58, 128, 128);
     ctx.restore();
     ctx.strokeStyle = "rgba(168,220,242,0.8)";
     ctx.lineWidth = 3.4;
@@ -2005,6 +2270,16 @@ function drawLua(ctx, s) {
     ctx.fillStyle = "#ff6b4a";
     ellipse(ctx, 47, -183, 6.5, 6.5);
     ctx.fill();
+    // farol piscando na antena do módulo
+    const blink = 0.5 + 0.5 * Math.sin(s.time * 4);
+    ctx.globalAlpha = blink;
+    ctx.fillStyle = "#ffd93b";
+    ellipse(ctx, 47, -183, 3.4, 3.4);
+    ctx.fill();
+    ctx.globalAlpha = blink * 0.35;
+    ellipse(ctx, 47, -183, 11, 11);
+    ctx.fill();
+    ctx.globalAlpha = 1;
     ctx.restore();
     // solo cinza com crateras
     ctx.fillStyle = "#9aa3ad";
@@ -2098,6 +2373,22 @@ function drawMarte(ctx, s) {
         ctx.fill();
     }
     ctx.restore();
+    // luz da antena da colônia piscando
+    {
+        const blink = 0.5 + 0.5 * Math.sin(s.time * 3.2);
+        ctx.save();
+        ctx.globalAlpha = 0.25 + blink * 0.75;
+        ctx.fillStyle = "#ff6b4a";
+        ellipse(ctx, 1446, 446, 6, 6);
+        ctx.fill();
+        ctx.globalAlpha = blink * 0.3;
+        ellipse(ctx, 1446, 446, 15, 15);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,107,74,0.55)";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(1446, 446, 20 + blink * 7, -0.7, 0.7); ctx.stroke();
+        ctx.restore();
+    }
     // solo vermelho
     ctx.fillStyle = "#d96f42";
     ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
@@ -2147,38 +2438,69 @@ function drawGigante(ctx, s) {
         ctx.fill();
     }
     ctx.restore();
-    // planeta com anéis
+    // planeta gigante com anéis (anel de trás, disco com faixas, anel da frente)
     ctx.save();
-    ctx.translate(1310, 132);
-    ctx.rotate(-0.32);
-    ctx.strokeStyle = "rgba(255,209,102,0.85)";
-    ctx.lineWidth = 13;
+    ctx.translate(1300, 140);
+    ctx.rotate(-0.3);
+    ctx.strokeStyle = "rgba(255,209,102,0.8)";
+    ctx.lineWidth = 15;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 108, 29, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 150, 40, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,143,163,0.65)";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 172, 46, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ellipse(ctx, 1300, 140, 88, 88);
+    ctx.clip();
+    const pg = ctx.createLinearGradient(0, 52, 0, 228);
+    pg.addColorStop(0, "#d9b8ff");
+    pg.addColorStop(0.35, "#b388e8");
+    pg.addColorStop(0.62, "#9b6dd6");
+    pg.addColorStop(1, "#7a55b8");
+    ctx.fillStyle = pg;
+    ctx.fillRect(1212, 52, 176, 176);
+    ctx.fillStyle = "rgba(255,214,165,0.55)";
+    ctx.fillRect(1212, 96, 176, 13);
+    ctx.fillStyle = "rgba(122,85,184,0.65)";
+    ctx.fillRect(1212, 122, 176, 17);
+    ctx.fillStyle = "rgba(255,143,163,0.5)";
+    ctx.fillRect(1212, 152, 176, 11);
+    ctx.fillStyle = "rgba(90,58,150,0.6)";
+    ctx.fillRect(1212, 178, 176, 15);
+    ctx.fillStyle = "#ff8fa3";
+    ellipse(ctx, 1338, 166, 26, 14);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ellipse(ctx, 1338, 162, 15, 6);
+    ctx.fill();
+    const pshade = ctx.createLinearGradient(1252, 0, 1388, 0);
+    pshade.addColorStop(0, "rgba(30,18,60,0)");
+    pshade.addColorStop(1, "rgba(30,18,60,0.4)");
+    ctx.fillStyle = pshade;
+    ctx.fillRect(1212, 52, 176, 176);
+    ctx.restore();
+    ctx.strokeStyle = "rgba(30,42,58,0.55)";
+    ctx.lineWidth = 3.4;
+    ellipse(ctx, 1300, 140, 88, 88);
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(1300, 140);
+    ctx.rotate(-0.3);
+    ctx.strokeStyle = "rgba(255,209,102,0.9)";
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 150, 40, 0, 0, Math.PI);
     ctx.stroke();
     ctx.strokeStyle = "rgba(255,143,163,0.7)";
-    ctx.lineWidth = 7;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 128, 35, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 172, 46, 0, 0, Math.PI);
     ctx.stroke();
     ctx.restore();
-    ctx.save();
-    ellipse(ctx, 1310, 132, 64, 64);
-    ctx.clip();
-    ctx.fillStyle = "#b388e8";
-    ctx.fillRect(1246, 68, 128, 128);
-    ctx.fillStyle = "#9b6dd6";
-    ctx.fillRect(1246, 104, 128, 19);
-    ctx.fillStyle = "#c9a6f2";
-    ctx.fillRect(1246, 142, 128, 16);
-    ctx.fillStyle = "#8a5cc4";
-    ellipse(ctx, 1336, 162, 22, 12);
-    ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = "rgba(30,42,58,0.6)";
-    ctx.lineWidth = 3.4;
-    ellipse(ctx, 1310, 132, 64, 64);
-    ctx.stroke();
     // lua pequena
     ctx.fillStyle = "#e8dff7";
     ellipse(ctx, 110, 96, 25, 25);
