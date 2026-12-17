@@ -148,6 +148,18 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #btnPass{background:linear-gradient(#8a4b1d,#5e2f0e);color:#ffe9c4;border-bottom-color:#331a05}
 #btnDraw:active,#btnPass:active{transform:translateY(2px);border-bottom-width:3px}
 #btnDraw[hidden],#btnPass[hidden]{display:none}
+#turnTimer{flex:none;display:flex;align-items:center;gap:7px;background:rgba(20,10,2,.72);
+  border:1.5px solid rgba(255,179,64,.6);border-radius:999px;padding:4px 10px 4px 8px;min-width:148px}
+#turnTimer[hidden]{display:none}
+#turnTimerTxt{font-weight:800;color:#ffe9c4;font-size:13px;white-space:nowrap;min-width:38px;text-align:right}
+#turnTimerTrack{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#turnTimerBar{height:100%;width:100%;border-radius:99px;background:#69db7c}
+#turnTimer.warn #turnTimerBar{background:#ffd43b}
+#turnTimer.danger #turnTimerBar{background:#ff5252}
+#turnTimer.danger{animation:ttPulse .45s infinite alternate}
+@keyframes ttPulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+#btnWo.pulse{animation:woPulse .55s infinite alternate}
+@keyframes woPulse{from{transform:scale(1)}to{transform:scale(1.09)}}
 #handWrap{grid-area:hand;padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),0px));
   background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.72))}
 #hand{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -385,6 +397,13 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
       <button class="modePickBtn" data-roommode="duplas" type="button">👥 Duplas 2×2<span>4 pessoas</span></button>
       <button class="modePickBtn" data-roommode="individual" type="button">🎯 Individual<span>4, cada um por si</span></button>
     </div>
+    <p>⏱️ Tempo por jogada:</p>
+    <div class="modePick" id="turnTimePick">
+      <button class="modePickBtn" data-turnsec="10" type="button">10s</button>
+      <button class="modePickBtn on" data-turnsec="20" type="button">20s<span>padrão</span></button>
+      <button class="modePickBtn" data-turnsec="30" type="button">30s</button>
+      <button class="modePickBtn" data-turnsec="0" type="button">∞<span>sem limite</span></button>
+    </div>
     <p></p>
     <div class="choiceBtns" style="width:100%">
       <button id="btnCreateRoom" class="bigbtn" type="button">🏠 CRIAR SALA<span class="sub2">gera um código pra mandar pro amigo</span></button>
@@ -411,6 +430,14 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
       <button class="modePickBtn on" data-botdiff="sobrio" type="button">😐 Sóbrio</button>
       <button class="modePickBtn" data-botdiff="mestre" type="button">🎩 Mestre</button>
     </div></div>
+    <div id="turnTimeRow" hidden><p>⏱️ Tempo por jogada:</p>
+    <div class="modePick" id="turnTimePickLobby">
+      <button class="modePickBtn" data-turnsec="10" type="button">10s</button>
+      <button class="modePickBtn on" data-turnsec="20" type="button">20s</button>
+      <button class="modePickBtn" data-turnsec="30" type="button">30s</button>
+      <button class="modePickBtn" data-turnsec="0" type="button">∞</button>
+    </div></div>
+    <p id="lobbyTurnTime"></p>
     <p id="lobbyStatus">Aguardando o amigo entrar…</p>
     <p id="lobbyVoice">🎙️ Voz: aguardando o amigo pra conectar</p>
     <p id="lobbyVoices"></p>
@@ -442,6 +469,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   </div>
   <div id="actionBar">
     <div id="turnTxt">Sua vez!</div>
+    <div id="turnTimer" hidden><span id="turnTimerTxt">⏱ 20</span><div id="turnTimerTrack"><div id="turnTimerBar"></div></div></div>
     <button id="btnDraw" type="button" hidden>🀄 Comprar pedra</button>
     <button id="btnPass" type="button" hidden>Passar</button>
   </div>
@@ -999,12 +1027,35 @@ const EMOTES=[
   {kind:'phrase',value:'Bateu! 🀄'},{kind:'phrase',value:'Passou, é? 😏'},
   {kind:'phrase',value:'Fecha esse jogo! 🔒'},{kind:'phrase',value:'Compra pedra! 🀄'}];
 function illegal(msg){ const e=new Error(msg||'jogada ilegal'); e.code='illegal'; return e; }
+/* ---------- cronômetro por jogada (online) ----------
+   Cada turno tem um prazo (turnDeadline, em ms do relógio do SERVIDOR).
+   Quem escreve a transição carimba o prazo do próximo jogador; o cliente
+   do jogador da vez executa a jogada automática ao expirar. */
+const TURN_SECONDS_OPTIONS=[10,20,30,0];
+const TURN_SECONDS_DEFAULT=20;
+const TURN_ANIM_PAD_MS=500; /* folga pra animação da jogada anterior resolver */
+function normTurnSeconds(v){ v=Number(v); if(v===0) return 0; if(v===10||v===20||v===30) return v; return TURN_SECONDS_DEFAULT; }
+/* turnSeconds do estado público: ausente (sala antiga) = cronômetro desligado */
+function pubTurnSeconds(pub){ if(!pub||pub.turnSeconds===undefined||pub.turnSeconds===null) return 0; return normTurnSeconds(pub.turnSeconds); }
+function turnDeadlineFor(nowServer,turnSeconds){ const ts=normTurnSeconds(turnSeconds); return ts>0?(nowServer||0)+ts*1000+TURN_ANIM_PAD_MS:0; }
+function stampTurnDeadline(np,nowServer){
+  if(np.status==='playing') np.turnDeadline=turnDeadlineFor(nowServer,pubTurnSeconds(np));
+  else np.turnDeadline=0;
+  return np;
+}
+/* jogada automática do timeout: uniforme entre as jogadas legais
+   (a abertura forçada com a maior carroça já vem filtrada do legalMoves) */
+function randomLegalMove(C,view,rng){
+  const ms=C.legalMoves(view,0); if(!ms.length) return null;
+  return ms[Math.floor((rng||Math.random)()*ms.length)];
+}
 /* ---------- estado público (rooms/{code}/state) e transições puras ---------- */
 function lobbyPub(now){
   return { seq:0, status:'lobby', round:0, scores:[0,0], turn:0, starter:0, forcedTileId:-1,
     train:[], handCounts:[0,0], boneyardCount:0, passesInRow:0,
-    lastAction:{seq:0,seat:-1,type:'lobby',tileId:-1,end:'',ts:now||0},
-    roundEnd:null, matchWinner:-1, ready:{'0':false,'1':false}, dealNonce:0 };
+    lastAction:{seq:0,seat:-1,type:'lobby',tileId:-1,end:'',ts:now||0,auto:0},
+    roundEnd:null, matchWinner:-1, ready:{'0':false,'1':false}, dealNonce:0,
+    turnSeconds:0, turnDeadline:0 };
 }
 function dealPub(C,prev,opts){
   const tmp=C.createMatch({mode:'1v1',difficulty:'sobrio',rng:opts.rng});
@@ -1015,11 +1066,13 @@ function dealPub(C,prev,opts){
   const pub={ seq:seq, status:'playing', round:opts.round, scores:opts.scores.slice(),
     turn:tmp.turn, starter:tmp.turn, forcedTileId:tmp.forcedTileId==null?-1:tmp.forcedTileId,
     train:[], handCounts:[handsIds[0].length,handsIds[1].length], boneyardCount:boneyardIds.length,
-    passesInRow:0, lastAction:{seq:seq,seat:-1,type:'deal',tileId:-1,end:'',ts:opts.now||0},
-    roundEnd:null, matchWinner:-1, ready:{'0':false,'1':false}, dealNonce:(prev?prev.dealNonce:0)+1 };
+    passesInRow:0, lastAction:{seq:seq,seat:-1,type:'deal',tileId:-1,end:'',ts:opts.now||0,auto:0},
+    roundEnd:null, matchWinner:-1, ready:{'0':false,'1':false}, dealNonce:(prev?prev.dealNonce:0)+1,
+    turnSeconds:normTurnSeconds(opts.turnSeconds), turnDeadline:0 };
+  stampTurnDeadline(pub,opts.now||0);
   return { pub:pub, handsIds:handsIds, boneyardIds:boneyardIds };
 }
-function applyMovePub(pub,seat,tileId,end,now){
+function applyMovePub(pub,seat,tileId,end,now,auto){
   if(!pub||pub.status!=='playing') throw illegal('a rodada não está ativa');
   if(pub.turn!==seat) throw illegal('não é a sua vez');
   const t=tileOf(tileId); const train=normArr(pub.train).map(x=>Object.assign({},x));
@@ -1044,33 +1097,33 @@ function applyMovePub(pub,seat,tileId,end,now){
   }else throw illegal('ponta inválida');
   const np=clone(pub); np.train=train; np.handCounts=pub.handCounts.slice(); np.handCounts[seat]--;
   np.passesInRow=0; np.seq=pub.seq+1;
-  np.lastAction={seq:np.seq,seat:seat,type:'move',tileId:tileId,end:train.length===1?'start':end,ts:now||0};
+  np.lastAction={seq:np.seq,seat:seat,type:'move',tileId:tileId,end:train.length===1?'start':end,ts:now||0,auto:auto?1:0};
   if(np.handCounts[seat]===0){ np.status='roundEnd'; np.roundEnd={reason:'bateu',bySeat:seat,reveals:{},result:null}; np.roundEnd.reveals[String(seat)]=revealObj([]); }
   else np.turn=1-seat;
-  return np;
+  return stampTurnDeadline(np,now||0);
 }
-function applyDrawPub(pub,seat,now){
+function applyDrawPub(pub,seat,now,auto){
   if(!pub||pub.status!=='playing') throw illegal('a rodada não está ativa');
   if(pub.turn!==seat) throw illegal('não é a sua vez');
   if(!(pub.boneyardCount>0)) throw illegal('monte vazio');
   const np=clone(pub); np.handCounts=pub.handCounts.slice(); np.handCounts[seat]++; np.boneyardCount--;
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'draw',tileId:-1,end:'',ts:now||0};
-  return np;
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'draw',tileId:-1,end:'',ts:now||0,auto:auto?1:0};
+  return np; /* comprar NÃO reseta o cronômetro: o prazo é do turno inteiro */
 }
-function applyPassPub(pub,seat,myHandIds,now){
+function applyPassPub(pub,seat,myHandIds,now,auto){
   if(!pub||pub.status!=='playing') throw illegal('a rodada não está ativa');
   if(pub.turn!==seat) throw illegal('não é a sua vez');
   const np=clone(pub); np.passesInRow=(pub.passesInRow||0)+1; np.seq=pub.seq+1;
-  np.lastAction={seq:np.seq,seat:seat,type:'pass',tileId:-1,end:'',ts:now||0};
+  np.lastAction={seq:np.seq,seat:seat,type:'pass',tileId:-1,end:'',ts:now||0,auto:auto?1:0};
   if(np.passesInRow>=2){ np.status='roundEnd'; np.roundEnd={reason:'blocked',bySeat:seat,reveals:{},result:null}; np.roundEnd.reveals[String(seat)]=revealObj(myHandIds||[]); }
   else np.turn=1-seat;
-  return np;
+  return stampTurnDeadline(np,now||0);
 }
 function applyRevealPub(pub,seat,ids,now){
   if(!pub||pub.status!=='roundEnd'||!pub.roundEnd||pub.roundEnd.result) return null;
   if(pub.roundEnd.reveals&&pub.roundEnd.reveals[String(seat)]!==undefined) return null;
   const np=clone(pub); np.roundEnd.reveals=np.roundEnd.reveals||{}; np.roundEnd.reveals[String(seat)]=revealObj(ids||[]);
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'reveal',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'reveal',tileId:-1,end:'',ts:now||0,auto:0};
   return np;
 }
 function computeResult(C,pub){
@@ -1089,14 +1142,15 @@ function applyResultPub(pub,result,now){
   const np=clone(pub); np.roundEnd.result=result; np.scores=result.scores.slice();
   np.status=result.matchOver?'matchEnd':'roundEnd';
   np.matchWinner=result.matchOver?result.winnerSeat:-1;
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:-1,type:'result',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:-1,type:'result',tileId:-1,end:'',ts:now||0,auto:0};
+  np.turnDeadline=0;
   return np;
 }
 function applyReadyPub(pub,seat,now){
   if(!pub||(pub.status!=='roundEnd'&&pub.status!=='matchEnd')) return null;
   if(pub.ready&&pub.ready[String(seat)]) return null;
   const np=clone(pub); np.ready=np.ready||{'0':false,'1':false}; np.ready[String(seat)]=true;
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'ready',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'ready',tileId:-1,end:'',ts:now||0,auto:0};
   return np;
 }
 function applyWoPub(pub,winnerSeat,now){
@@ -1105,7 +1159,8 @@ function applyWoPub(pub,winnerSeat,now){
   np.roundEnd=np.roundEnd||{reason:'wo',bySeat:winnerSeat,reveals:{},result:null};
   np.roundEnd.result={reason:'wo',winnerSeat:winnerSeat,winnerPlayer:winnerSeat,points:0,
     pips:[0,0],tie:false,matchOver:true,nextStarter:winnerSeat,scores:np.scores.slice()};
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:winnerSeat,type:'wo',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:winnerSeat,type:'wo',tileId:-1,end:'',ts:now||0,auto:0};
+  np.turnDeadline=0;
   return np;
 }
 /* validação da transição recebida (o outro cliente revalida tudo) */
@@ -1158,6 +1213,15 @@ function validateTransition(prev,next,meta){
     }
   }
   if(next.scores&&(next.scores[0]<0||next.scores[1]<0)) v.push('placar negativo');
+  if(next.status==='playing'&&pubTurnSeconds(next)>0&&(la.type==='move'||la.type==='pass'||la.type==='deal')&&la.auto!==undefined){
+    if(!(next.turnDeadline>0)) v.push('turnDeadline ausente com cronometro ligado');
+    else{
+      const expect=pubTurnSeconds(next)*1000+TURN_ANIM_PAD_MS;
+      const got=next.turnDeadline-(la.ts||0);
+      if(Math.abs(got-expect)>4000) v.push('turnDeadline fora do esperado ('+got+' vs '+expect+')');
+    }
+  }
+  if(la.type==='draw'&&prev.turnDeadline>0&&next.turnDeadline!==prev.turnDeadline) v.push('compra resetou o cronometro');
   return v;
 }
 /* vista local compatível com o DOMCore (jogador 0 = eu) */
@@ -1588,6 +1652,7 @@ function OnlineSession(transport,C,opts){
   this.onEvent=opts.onEvent||function(){};
   this.code=null; this.mySeat=-1; this.myUid=null; this.myName=''; this.oppUid=null; this.oppName='';
   this.voiceShare=true; /* vozes do anfitrião pra sala toda (meta.voiceShare) */
+  this.turnSeconds=TURN_SECONDS_DEFAULT; /* tempo por jogada (meta.turnSeconds) */
   this.meta=null; this.pub=null; this.myHandIds=[]; this.oppOnline=false; this.oppLeft=false;
   this.oppPresenceState='unknown'; /* 'unknown' (conectando) | 'online' | 'offline' */
   /* 1×1: anfitrião é sempre o assento 0, mas a autoridade é o UID (meta.hostUid) */
@@ -1605,6 +1670,102 @@ function OnlineSession(transport,C,opts){
   this.violations=[]; this.closed=false;
   let unsubs=[], hbTimer=null, resultTimer=null, dealing=false, emoteN=0, lastOppEmoteN=0;
   let prevPub=null, busy=false;
+  /* cronômetro por jogada: prazo vem do estado (turnDeadline, relógio do servidor);
+     o cliente do jogador da vez joga automático ao expirar */
+  let turnTimer=null, armedSeq=-1, armedTurn=-1, armedDeadline=0, autoBusy=false, autoRetries=0, woGraceNotified=false;
+  /* cliente antigo (sem cronômetro) não carimba o prazo: o dele vem velho.
+     Nesse caso o prazo efetivo é local (agora + tempo), pra ninguém perder a vez */
+  function effectiveDeadline(pub){
+    const la=pub.lastAction||{};
+    if(la.auto===undefined) return turnDeadlineFor(serverNow(),pubTurnSeconds(pub));
+    return pub.turnDeadline;
+  }
+  function clockReady(){
+    if(opts.serverNow) return true;
+    if(transport&&transport.offsetKnown!==undefined) return !!transport.offsetKnown;
+    return true;
+  }
+  function clearTurnTimer(){ if(turnTimer){ clearTo(turnTimer); turnTimer=null; } }
+  function scheduleTimerRecheck(ms){
+    clearTurnTimer();
+    turnTimer=setTo(function(){
+      turnTimer=null;
+      const p=self.pub;
+      if(self.closed||!p||p.status!=='playing'||p.seq!==armedSeq||p.turn!==armedTurn) return;
+      timerTick();
+    },Math.max(30,ms));
+  }
+  function armTurnTimer(){
+    clearTurnTimer();
+    const pub=self.pub;
+    if(!pub||pub.status!=='playing'||self.closed) return;
+    if(pubTurnSeconds(pub)<=0||!(pub.turnDeadline>0)) return;
+    armedSeq=pub.seq; armedTurn=pub.turn; armedDeadline=effectiveDeadline(pub); woGraceNotified=false; autoRetries=0;
+    scheduleTimerRecheck(40);
+  }
+  function timerTick(){
+    const pub=self.pub; if(!pub||pub.status!=='playing') return;
+    if(!clockReady()){ scheduleTimerRecheck(250); return; } /* sem offset calibrado, nunca dispara torto */
+    const remain=armedDeadline-serverNow();
+    if(remain>0){ scheduleTimerRecheck(Math.min(remain,500)); return; }
+    onTurnTimeout();
+  }
+  function onTurnTimeout(){
+    const pub=self.pub; if(!pub||pub.status!=='playing') return;
+    if(pub.turn===self.mySeat){ autoAct(); return; }
+    /* vez do oponente: graça de 10s; se ele voltar, o cliente dele joga automático;
+       passado isso + ausência, o W.O. fica elegível (regras existentes aceleradas) */
+    const graceEnd=armedDeadline+10000;
+    if(serverNow()<graceEnd){ scheduleTimerRecheck(Math.min(graceEnd-serverNow(),500)); return; }
+    if(!woGraceNotified){ woGraceNotified=true; emit('woEligible',{seat:pub.turn}); }
+    scheduleTimerRecheck(1000);
+  }
+  function autoAct(){
+    if(autoBusy) return;
+    if(busy){ scheduleTimerRecheck(300); return; } /* jogada manual em voo resolve primeiro */
+    autoBusy=true;
+    const fail=function(){
+      autoBusy=false; autoRetries++;
+      if(autoRetries<=3) scheduleTimerRecheck(400);
+      else emit('error',{message:'A jogada automática falhou 😕 Joga uma pedra!'});
+    };
+    const step=function(){
+      const pub=self.pub;
+      if(self.closed||!pub||pub.status!=='playing'||pub.turn!==self.mySeat){ autoBusy=false; return; }
+      const view=self.viewState();
+      const mv=view?randomLegalMove(C,view,rng):null;
+      if(mv){
+        emit('timeoutAuto',{seat:self.mySeat,action:'move',tileId:mv.tile.id});
+        self.playMove(mv.tile.id,mv.end,{auto:true}).then(function(){ autoBusy=false; },fail);
+        return;
+      }
+      if(pub.boneyardCount>0){
+        emit('timeoutAuto',{seat:self.mySeat,action:'draw'});
+        self.draw({auto:true}).then(function(tileId){
+          const waitHand=function(tries){
+            if(self.closed){ autoBusy=false; return; }
+            if(self.effectiveHandIds().indexOf(tileId)>=0||tries>=25){ step(); return; }
+            setTo(function(){ waitHand(tries+1); },80);
+          };
+          waitHand(0);
+        },fail);
+        return;
+      }
+      emit('timeoutAuto',{seat:self.mySeat,action:'pass'});
+      self.pass({auto:true}).then(function(){ autoBusy=false; },fail);
+    };
+    step();
+  }
+  this.turnTimerInfo=function(){
+    const pub=self.pub;
+    if(!pub||pub.status!=='playing') return {active:false};
+    const ts=pubTurnSeconds(pub);
+    if(ts<=0||!(pub.turnDeadline>0)) return {active:false};
+    const total=ts*1000+TURN_ANIM_PAD_MS;
+    const remain=(armedSeq===pub.seq?armedDeadline:pub.turnDeadline)-serverNow();
+    return {active:true,seat:pub.turn,myTurn:pub.turn===self.mySeat,remainingMs:remain,totalMs:total,
+      seconds:Math.max(0,Math.ceil(remain/1000)),expired:remain<=0,turnSeconds:ts};
+  };
   function emit(type,data){ try{ self.onEvent(type,data||{}); }catch(e){} }
   function roomPath(sub){ return 'rooms/'+self.code+(sub?'/'+sub:''); }
   function oppSeat(){ return 1-self.mySeat; }
@@ -1676,7 +1837,7 @@ function OnlineSession(transport,C,opts){
   }
   function onMeta(v){
     if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
-    self.meta=v; self.voiceShare=v.voiceShare!==false;
+    self.meta=v; self.voiceShare=v.voiceShare!==false; self.turnSeconds=normTurnSeconds(v.turnSeconds);
     if(self.mySeat===0){ self.oppUid=v.guestUid||null; self.oppName=v.guestName||''; }
     else if(self.mySeat===1){ self.oppUid=v.hostUid||null; self.oppName=v.hostName||''; }
     subscribeOpp();
@@ -1697,6 +1858,7 @@ function OnlineSession(transport,C,opts){
     if(next.status==='playing'&&!playingSince) playingSince=now();
     emitState();
     afterStateAdopted();
+    armTurnTimer();
   }
   function emitState(){
     if(!self.pub) return;
@@ -1714,7 +1876,7 @@ function OnlineSession(transport,C,opts){
     if(pub.status==='roundEnd'&&pub.roundEnd&&!pub.roundEnd.result){
       const reveals=pub.roundEnd.reveals||{};
       if(reveals[String(self.mySeat)]===undefined){
-        self._mutate(function(cur){ return applyRevealPub(cur,self.mySeat,self.effectiveHandIds(),now()); }).catch(function(){});
+        self._mutate(function(cur){ return applyRevealPub(cur,self.mySeat,self.effectiveHandIds(),serverNow()); }).catch(function(){});
       }else if(reveals[String(oppSeat())]!==undefined){
         scheduleResult();
       }
@@ -1738,7 +1900,7 @@ function OnlineSession(transport,C,opts){
         if(!cur||cur.status!=='roundEnd'||!cur.roundEnd||cur.roundEnd.result) return null;
         const rv=cur.roundEnd.reveals||{};
         if(rv['0']===undefined||rv['1']===undefined) return null;
-        return applyResultPub(cur,computeResult(C,cur),now());
+        return applyResultPub(cur,computeResult(C,cur),serverNow());
       }).catch(function(){});
     },delay);
   }
@@ -1764,7 +1926,7 @@ function OnlineSession(transport,C,opts){
     return attempt(0);
   };
   this._deal=function(starter,scores,round){
-    const d=dealPub(C,self.pub,{starter:starter,scores:scores,round:round,rng:rng,now:now()});
+    const d=dealPub(C,self.pub,{starter:starter,scores:scores,round:round,rng:rng,now:serverNow(),turnSeconds:self.turnSeconds});
     const hostUid=self.meta.hostUid, guestUid=self.meta.guestUid;
     return transport.put(roomPath('hands/'+hostUid),d.handsIds[0])
       .then(function(){ return transport.put(roomPath('hands/'+guestUid),d.handsIds[1]); })
@@ -1782,16 +1944,17 @@ function OnlineSession(transport,C,opts){
   this.signIn=function(){ return transport.signIn().then(function(uid){ self.myUid=uid; return uid; }); };
   this.createRoom=function(name,opts){
     self.myName=name||'Jogador'; self.voiceShare=!opts||opts.voiceShare!==false;
+    self.turnSeconds=normTurnSeconds(opts&&opts.turnSeconds);
     return self.signIn().then(function(){
       const tryCode=function(tries){
         const code=genCode(rng);
         return transport.get('rooms/'+code+'/meta').then(function(r){
           if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
           self.code=code; self.mySeat=0;
-          const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',voiceShare:self.voiceShare,createdAt:now()};
+          const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',voiceShare:self.voiceShare,turnSeconds:self.turnSeconds,createdAt:now()};
           self.meta=meta; /* isHost() vale já na criação, sem esperar a assinatura */
           return transport.put('rooms/'+code+'/meta',meta,r.etag)
-            .then(function(){ return transport.put(roomPath('state'),lobbyPub(now())); })
+            .then(function(){ return transport.put(roomPath('state'),lobbyPub(serverNow())); })
             .then(function(){ subscribeAll(); presenceTick(); hbTimer=setInt(presenceTick,heartbeatMs); return code; });
         });
       };
@@ -1804,7 +1967,7 @@ function OnlineSession(transport,C,opts){
       return transport.get('rooms/'+code+'/meta').then(function(r){
         const meta=r.value;
         if(!meta) throw new Error('Sala não encontrada 😕 Confere o código!');
-        self.code=code; self.voiceShare=meta.voiceShare!==false;
+        self.code=code; self.voiceShare=meta.voiceShare!==false; self.turnSeconds=normTurnSeconds(meta.turnSeconds);
         if(meta.hostUid===self.myUid){ self.mySeat=0; }
         else if(meta.guestUid===self.myUid){ self.mySeat=1; }
         else if(!meta.guestUid){
@@ -1823,6 +1986,11 @@ function OnlineSession(transport,C,opts){
     self.voiceShare=!!on;
     return transport.patch(roomPath('meta'),{voiceShare:self.voiceShare}).then(function(){ return true; });
   };
+  this.setTurnSeconds=function(sec){
+    if(!self.isHost()||!self.code) return Promise.resolve(false);
+    self.turnSeconds=normTurnSeconds(sec);
+    return transport.patch(roomPath('meta'),{turnSeconds:self.turnSeconds}).then(function(){ return true; });
+  };
   this.startMatch=function(){
     if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
     if(!self.meta||!self.meta.guestUid) return Promise.reject(new Error('aguardando o amigo entrar'));
@@ -1832,7 +2000,8 @@ function OnlineSession(transport,C,opts){
     if(busy) throw illegal('aguardando a jogada anterior…');
     if(!self.pub||self.pub.status!=='playing'||self.pub.turn!==self.mySeat) throw illegal('não é a sua vez');
   }
-  this.playMove=function(tileId,end){
+  this.playMove=function(tileId,end,opts){
+    const auto=!!(opts&&opts.auto);
     guardTurn();
     const view=self.viewState();
     const mv=C.legalMoves(view,0).find(function(m){return m.tile.id===tileId&&(m.end===end||(m.end==='start'&&!view.train.length));});
@@ -1841,10 +2010,10 @@ function OnlineSession(transport,C,opts){
     busy=true;
     /* otimista: aplica local e já mostra */
     let optimistic=null;
-    try{ optimistic=applyMovePub(self.pub,self.mySeat,tileId,mv.end,now()); adoptPub(optimistic,true); }catch(e){ busy=false; throw e; }
+    try{ optimistic=applyMovePub(self.pub,self.mySeat,tileId,mv.end,serverNow(),auto); adoptPub(optimistic,true); }catch(e){ busy=false; throw e; }
     return self._mutate(function(cur){
       if(cur.seq>=optimistic.seq) return null;
-      return applyMovePub(cur,self.mySeat,tileId,mv.end,now());
+      return applyMovePub(cur,self.mySeat,tileId,mv.end,serverNow(),auto);
     }).then(function(){
       return transport.put(myHandPath(),self.myHandIds.filter(function(id){return id!==tileId;}));
     }).then(function(){ busy=false; },function(e){
@@ -1852,7 +2021,8 @@ function OnlineSession(transport,C,opts){
       return transport.get(roomPath('state')).then(function(r){ if(r.value) adoptPub(r.value,false); emit('error',{message:'A jogada não foi confirmada 😕 Tenta de novo'}); throw e; });
     });
   };
-  this.draw=function(){
+  this.draw=function(opts){
+    const auto=!!(opts&&opts.auto);
     guardTurn();
     const view=self.viewState();
     if(C.legalMoves(view,0).length) throw illegal('você tem jogada — não precisa comprar');
@@ -1870,40 +2040,51 @@ function OnlineSession(transport,C,opts){
     return claim(0).then(function(tileId){
       return transport.put(myHandPath(),self.myHandIds.concat([tileId])).then(function(){ return tileId; });
     }).then(function(tileId){
-      return self._mutate(function(cur){ return applyDrawPub(cur,self.mySeat,now()); }).then(function(){ return tileId; });
+      return self._mutate(function(cur){ return applyDrawPub(cur,self.mySeat,serverNow(),auto); }).then(function(){ return tileId; });
     }).then(function(tileId){ busy=false; return tileId; },function(e){ busy=false; throw e; });
   };
-  this.pass=function(){
+  this.pass=function(opts){
+    const auto=!!(opts&&opts.auto);
     guardTurn();
     const view=self.viewState();
     if(C.legalMoves(view,0).length) throw illegal('você tem jogada — não pode passar');
     if(self.pub.boneyardCount>0) throw illegal('compra pedra do monte primeiro');
     busy=true;
     let optimistic=null;
-    try{ optimistic=applyPassPub(self.pub,self.mySeat,self.effectiveHandIds(),now()); adoptPub(optimistic,true); }catch(e){ busy=false; throw e; }
+    try{ optimistic=applyPassPub(self.pub,self.mySeat,self.effectiveHandIds(),serverNow(),auto); adoptPub(optimistic,true); }catch(e){ busy=false; throw e; }
     return self._mutate(function(cur){
       if(cur.seq>=optimistic.seq) return null;
-      return applyPassPub(cur,self.mySeat,self.effectiveHandIds(),now());
+      return applyPassPub(cur,self.mySeat,self.effectiveHandIds(),serverNow(),auto);
     }).then(function(){ busy=false; },function(e){ busy=false; throw e; });
   };
   this.readyNext=function(){
-    return self._mutate(function(cur){ return applyReadyPub(cur,self.mySeat,now()); });
+    return self._mutate(function(cur){ return applyReadyPub(cur,self.mySeat,serverNow()); });
   };
-  this.claimWO=function(){
+  this.woEligible=function(){
+    const pub=self.pub;
+    if(!pub||pub.status==='matchEnd'||pub.status==='lobby') return false;
     const p=self._presence&&self.oppUid?self._presence[self.oppUid]:null;
-    let gone;
+    let gone30=false, absent=false;
     if(p){
-      /* some só se AMBAS as medidas (servidor e mudança observada) passarem de 30s:
+      /* some só se AMBAS as medidas (servidor e mudança observada) passarem do limite:
          skew de relógio nunca finge ausência */
       const ageServer=serverNow()-(p.ts||0);
       const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
-      gone=!!p.left||Math.min(ageServer,ageChange)>30000;
+      const minAge=Math.min(ageServer,ageChange);
+      gone30=!!p.left||minAge>30000;
+      absent=!!p.left||self.oppPresenceState==='offline'||minAge>10000;
     }else{
       /* presença nunca lida: só considera sumido se a partida já roda há 30s+ */
-      gone=!presenceSeen&&playingSince>0&&(now()-playingSince>30000);
+      gone30=!presenceSeen&&playingSince>0&&(now()-playingSince>30000);
+      absent=gone30;
     }
-    if(!gone) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
-    return self._mutate(function(cur){ return applyWoPub(cur,self.mySeat,now()); });
+    if(gone30) return true; /* caminho clássico: sumiu de vez, em qualquer vez */
+    /* cronômetro acelera: estourou o prazo + 10s de graça + ausente = W.O. elegível */
+    return pub.status==='playing'&&pub.turn!==self.mySeat&&pubTurnSeconds(pub)>0&&pub.turnDeadline>0&&absent&&serverNow()>=pub.turnDeadline+10000;
+  };
+  this.claimWO=function(){
+    if(!self.woEligible()) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
+    return self._mutate(function(cur){ return applyWoPub(cur,self.mySeat,serverNow()); });
   };
   this.sendEmote=function(kind,value){
     emoteN++;
@@ -1911,6 +2092,7 @@ function OnlineSession(transport,C,opts){
   };
   this.leave=function(){
     self.closed=true;
+    clearTurnTimer();
     if(hbTimer){ clearInt(hbTimer); hbTimer=null; }
     if(resultTimer){ clearTo(resultTimer); resultTimer=null; }
     const code=self.code;
@@ -2140,9 +2322,10 @@ function lobbyPub4(mode,now){
   return { seq:0, status:'lobby', mode:mode, round:0,
     scores:mode==='duplas'?[0,0]:[0,0,0,0], turn:0, starter:0, forcedTileId:-1,
     train:[], handCounts:[0,0,0,0], boneyardCount:0, passesInRow:0,
-    lastAction:{seq:0,seat:-1,type:'lobby',tileId:-1,end:'',ts:now||0},
+    lastAction:{seq:0,seat:-1,type:'lobby',tileId:-1,end:'',ts:now||0,auto:0},
     roundEnd:null, matchWinner:-1, matchWinnerSeat:-1,
-    ready:{'0':false,'1':false,'2':false,'3':false}, dealNonce:0 };
+    ready:{'0':false,'1':false,'2':false,'3':false}, dealNonce:0,
+    turnSeconds:0, turnDeadline:0 };
 }
 function dealPub4(C,prev,opts){
   const tmp=C.createMatch({mode:'duplas',difficulty:'sobrio',rng:opts.rng});
@@ -2152,12 +2335,14 @@ function dealPub4(C,prev,opts){
   const pub={ seq:seq, status:'playing', mode:opts.mode, round:opts.round, scores:opts.scores.slice(),
     turn:tmp.turn, starter:tmp.turn, forcedTileId:tmp.forcedTileId==null?-1:tmp.forcedTileId,
     train:[], handCounts:handsIds.map(function(h){return h.length;}), boneyardCount:0,
-    passesInRow:0, lastAction:{seq:seq,seat:-1,type:'deal',tileId:-1,end:'',ts:opts.now||0},
+    passesInRow:0, lastAction:{seq:seq,seat:-1,type:'deal',tileId:-1,end:'',ts:opts.now||0,auto:0},
     roundEnd:null, matchWinner:-1, matchWinnerSeat:-1,
-    ready:{'0':false,'1':false,'2':false,'3':false}, dealNonce:(prev?prev.dealNonce:0)+1 };
+    ready:{'0':false,'1':false,'2':false,'3':false}, dealNonce:(prev?prev.dealNonce:0)+1,
+    turnSeconds:normTurnSeconds(opts.turnSeconds), turnDeadline:0 };
+  stampTurnDeadline(pub,opts.now||0);
   return { pub:pub, handsIds:handsIds };
 }
-function applyMovePub4(pub,seat,tileId,end,now){
+function applyMovePub4(pub,seat,tileId,end,now,auto){
   if(!pub||pub.status!=='playing') throw illegal('a rodada não está ativa');
   if(pub.turn!==seat) throw illegal('não é a sua vez');
   const t=tileOf(tileId); const train=normArr(pub.train).map(function(x){return Object.assign({},x);});
@@ -2182,25 +2367,25 @@ function applyMovePub4(pub,seat,tileId,end,now){
   }else throw illegal('ponta inválida');
   const np=clone(pub); np.train=train; np.handCounts=pub.handCounts.slice(); np.handCounts[seat]--;
   np.passesInRow=0; np.seq=pub.seq+1;
-  np.lastAction={seq:np.seq,seat:seat,type:'move',tileId:tileId,end:train.length===1?'start':end,ts:now||0};
+  np.lastAction={seq:np.seq,seat:seat,type:'move',tileId:tileId,end:train.length===1?'start':end,ts:now||0,auto:auto?1:0};
   if(np.handCounts[seat]===0){ np.status='roundEnd'; np.roundEnd={reason:'bateu',bySeat:seat,reveals:{},result:null}; np.roundEnd.reveals[String(seat)]=revealObj([]); }
   else np.turn=(seat+1)%4;
-  return np;
+  return stampTurnDeadline(np,now||0);
 }
-function applyPassPub4(pub,seat,myHandIds,now){
+function applyPassPub4(pub,seat,myHandIds,now,auto){
   if(!pub||pub.status!=='playing') throw illegal('a rodada não está ativa');
   if(pub.turn!==seat) throw illegal('não é a sua vez');
   const np=clone(pub); np.passesInRow=(pub.passesInRow||0)+1; np.seq=pub.seq+1;
-  np.lastAction={seq:np.seq,seat:seat,type:'pass',tileId:-1,end:'',ts:now||0};
+  np.lastAction={seq:np.seq,seat:seat,type:'pass',tileId:-1,end:'',ts:now||0,auto:auto?1:0};
   if(np.passesInRow>=4){ np.status='roundEnd'; np.roundEnd={reason:'blocked',bySeat:seat,reveals:{},result:null}; np.roundEnd.reveals[String(seat)]=revealObj(myHandIds||[]); }
   else np.turn=(seat+1)%4;
-  return np;
+  return stampTurnDeadline(np,now||0);
 }
 function applyRevealPub4(pub,seat,ids,now){
   if(!pub||pub.status!=='roundEnd'||!pub.roundEnd||pub.roundEnd.result) return null;
   if(pub.roundEnd.reveals&&pub.roundEnd.reveals[String(seat)]!==undefined) return null;
   const np=clone(pub); np.roundEnd.reveals=np.roundEnd.reveals||{}; np.roundEnd.reveals[String(seat)]=revealObj(ids||[]);
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'reveal',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'reveal',tileId:-1,end:'',ts:now||0,auto:0};
   return np;
 }
 function computeResult4(C,pub){
@@ -2244,14 +2429,15 @@ function applyResultPub4(pub,result,now){
   np.status=result.matchOver?'matchEnd':'roundEnd';
   np.matchWinner=result.matchOver?(result.mode==='duplas'?result.winnerTeam:result.winnerSeat):-1;
   np.matchWinnerSeat=result.matchOver?result.winnerSeat:-1;
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:-1,type:'result',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:-1,type:'result',tileId:-1,end:'',ts:now||0,auto:0};
+  np.turnDeadline=0;
   return np;
 }
 function applyReadyPub4(pub,seat,now){
   if(!pub||(pub.status!=='roundEnd'&&pub.status!=='matchEnd')) return null;
   if(pub.ready&&pub.ready[String(seat)]) return null;
   const np=clone(pub); np.ready=np.ready||{'0':false,'1':false,'2':false,'3':false}; np.ready[String(seat)]=true;
-  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'ready',tileId:-1,end:'',ts:now||0};
+  np.seq=pub.seq+1; np.lastAction={seq:np.seq,seat:seat,type:'ready',tileId:-1,end:'',ts:now||0,auto:0};
   return np;
 }
 function validateTransition4(prev,next){
@@ -2299,6 +2485,14 @@ function validateTransition4(prev,next){
     }
   }
   if(next.scores&&next.scores.some(function(s){return s<0;})) v.push('placar negativo');
+  if(next.status==='playing'&&pubTurnSeconds(next)>0&&(la.type==='move'||la.type==='pass'||la.type==='deal')&&la.auto!==undefined){
+    if(!(next.turnDeadline>0)) v.push('turnDeadline ausente com cronometro ligado');
+    else{
+      const expect=pubTurnSeconds(next)*1000+TURN_ANIM_PAD_MS;
+      const got=next.turnDeadline-(la.ts||0);
+      if(Math.abs(got-expect)>4000) v.push('turnDeadline fora do esperado ('+got+' vs '+expect+')');
+    }
+  }
   return v;
 }
 /* vista local 4P: jogador 0 = eu; 1 = próximo assento; 2 = frente (parceiro); 3 = anterior */
@@ -2342,6 +2536,7 @@ function OnlineSession4(transport,C,opts){
   this.code=null; this.mySeat=-1; this.myUid=null; this.myName=''; this.spectator=false;
   this.meta=null; this.seatsData={}; this.pub=null; this.myHandIds=[]; this.mode='duplas';
   this.voiceShare=true; /* vozes do anfitrião pra sala toda (meta.voiceShare) */
+  this.turnSeconds=TURN_SECONDS_DEFAULT; /* tempo por jogada (meta.turnSeconds) */
   this.presenceStates={}; /* uid -> 'unknown'|'online'|'offline' */
   this.botHands={}; /* anfitrião: mãos dos bots por assento */
   this.absent4=[{},{},{},{}];
@@ -2350,6 +2545,95 @@ function OnlineSession4(transport,C,opts){
   let unsubs=[], seatSubs={}, hbTimer=null, resultTimer=null, dealing=false, emoteN=0;
   let prevPub=null, busy=false, botBusy=false, botTimer=null, playingSince=0;
   let tsTrack={}; /* uid -> {lastTs,lastChangeAt,seen,staleStreak} */
+  /* cronômetro por jogada: prazo no estado (turnDeadline, relógio do servidor);
+     jogador presente parado joga aleatório; ausente vira bot pelo anfitrião */
+  let turnTimer=null, armedSeq=-1, armedTurn=-1, armedDeadline=0, autoBusy=false, autoRetries=0, timeoutNotified=false;
+  function effectiveDeadline(pub){
+    const la=pub.lastAction||{};
+    if(la.auto===undefined) return turnDeadlineFor(serverNow(),pubTurnSeconds(pub));
+    return pub.turnDeadline;
+  }
+  function clockReady(){
+    if(opts.serverNow) return true;
+    if(transport&&transport.offsetKnown!==undefined) return !!transport.offsetKnown;
+    return true;
+  }
+  function clearTurnTimer(){ if(turnTimer){ clearTo(turnTimer); turnTimer=null; } }
+  function scheduleTimerRecheck(ms){
+    clearTurnTimer();
+    turnTimer=setTo(function(){
+      turnTimer=null;
+      const p=self.pub;
+      if(self.closed||!p||p.status!=='playing'||p.seq!==armedSeq||p.turn!==armedTurn) return;
+      timerTick();
+    },Math.max(30,ms));
+  }
+  function armTurnTimer(){
+    clearTurnTimer();
+    const pub=self.pub;
+    if(!pub||pub.status!=='playing'||self.closed) return;
+    if(pubTurnSeconds(pub)<=0||!(pub.turnDeadline>0)) return;
+    armedSeq=pub.seq; armedTurn=pub.turn; armedDeadline=effectiveDeadline(pub); timeoutNotified=false; autoRetries=0;
+    scheduleTimerRecheck(40);
+  }
+  function timerTick(){
+    const pub=self.pub; if(!pub||pub.status!=='playing') return;
+    if(!clockReady()){ scheduleTimerRecheck(250); return; }
+    const remain=armedDeadline-serverNow();
+    if(remain>0){ scheduleTimerRecheck(Math.min(remain,500)); return; }
+    onTurnTimeout();
+  }
+  function onTurnTimeout(){
+    const pub=self.pub; if(!pub||pub.status!=='playing') return;
+    const seat=pub.turn;
+    if(seat===self.mySeat&&!self.spectator){ autoAct4(); return; }
+    if(self.isBotSeat(seat)){
+      /* bot já joga em ~1s; se algo travou, re-dispara */
+      if(!botBusy&&!botTimer) maybeBotAct();
+      scheduleTimerRecheck(1000);
+      return;
+    }
+    if(!timeoutNotified){ timeoutNotified=true; emit('turnTimeout',{seat:seat}); }
+    if(self.isHost()&&self.presenceOf(seat)==='offline'){
+      /* ausente no prazo: anfitrião converte o assento pra bot (caminho existente,
+         libera a mão) e o bot joga com o nível da sala */
+      self.convertSeat(seat).then(function(){},function(){ scheduleTimerRecheck(1000); });
+      return;
+    }
+    /* presente mas parado: o cliente dele joga automático; re-checa presença */
+    scheduleTimerRecheck(1000);
+  }
+  function autoAct4(){
+    if(autoBusy) return;
+    if(busy){ scheduleTimerRecheck(300); return; }
+    autoBusy=true;
+    const fail=function(){
+      autoBusy=false; autoRetries++;
+      if(autoRetries<=3) scheduleTimerRecheck(400);
+      else emit('error',{message:'A jogada automática falhou 😕 Joga uma pedra!'});
+    };
+    const pub=self.pub;
+    if(self.closed||!pub||pub.status!=='playing'||pub.turn!==self.mySeat){ autoBusy=false; return; }
+    const view=self.viewState();
+    const mv=view?randomLegalMove(C,view,rng):null;
+    if(mv){
+      emit('timeoutAuto',{seat:self.mySeat,action:'move',tileId:mv.tile.id});
+      self.playMove(mv.tile.id,mv.end,{auto:true}).then(function(){ autoBusy=false; },fail);
+    }else{
+      emit('timeoutAuto',{seat:self.mySeat,action:'pass'});
+      self.pass({auto:true}).then(function(){ autoBusy=false; },fail);
+    }
+  }
+  this.turnTimerInfo=function(){
+    const pub=self.pub;
+    if(!pub||pub.status!=='playing') return {active:false};
+    const ts=pubTurnSeconds(pub);
+    if(ts<=0||!(pub.turnDeadline>0)) return {active:false};
+    const total=ts*1000+TURN_ANIM_PAD_MS;
+    const remain=(armedSeq===pub.seq?armedDeadline:pub.turnDeadline)-serverNow();
+    return {active:true,seat:pub.turn,myTurn:pub.turn===self.mySeat&&!self.spectator,remainingMs:remain,totalMs:total,
+      seconds:Math.max(0,Math.ceil(remain/1000)),expired:remain<=0,turnSeconds:ts};
+  };
   function emit(type,data){ try{ self.onEvent(type,data||{}); }catch(e){} }
   function roomPath(sub){ return 'rooms/'+self.code+(sub?'/'+sub:''); }
   function myHandPath(){ return roomPath('hands/'+self.myUid); }
@@ -2439,7 +2723,7 @@ function OnlineSession4(transport,C,opts){
   }
   function onMeta(v){
     if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
-    self.meta=v; self.mode=v.mode||'duplas'; self.voiceShare=v.voiceShare!==false;
+    self.meta=v; self.mode=v.mode||'duplas'; self.voiceShare=v.voiceShare!==false; self.turnSeconds=normTurnSeconds(v.turnSeconds);
     refreshSeatIdentity();
     emit('meta',{meta:v});
     checkPresences(); processEmotes();
@@ -2473,6 +2757,7 @@ function OnlineSession4(transport,C,opts){
     if(next.status==='playing'&&!playingSince) playingSince=now();
     emitState();
     afterStateAdopted();
+    armTurnTimer();
   }
   function emitState(){ if(self.pub) emit('state',{pub:self.pub,view:self.viewState(),lastAction:self.pub.lastAction}); }
   function onState(v){
@@ -2486,11 +2771,11 @@ function OnlineSession4(transport,C,opts){
     if(pub.status==='roundEnd'&&pub.roundEnd&&!pub.roundEnd.result){
       const reveals=pub.roundEnd.reveals||{};
       if(!self.spectator&&reveals[String(self.mySeat)]===undefined){
-        self._mutate(function(cur){ return applyRevealPub4(cur,self.mySeat,self.effectiveHandIds(),now()); }).catch(function(){});
+        self._mutate(function(cur){ return applyRevealPub4(cur,self.mySeat,self.effectiveHandIds(),serverNow()); }).catch(function(){});
       }
       if(self.isHost()){
         for(let s=0;s<4;s++) if(self.isBotSeat(s)&&reveals[String(s)]===undefined){
-          (function(seat){ self._mutate(function(cur){ return applyRevealPub4(cur,seat,(self.botHands[seat]||[]).slice(),now()); }).catch(function(){}); })(s);
+          (function(seat){ self._mutate(function(cur){ return applyRevealPub4(cur,seat,(self.botHands[seat]||[]).slice(),serverNow()); }).catch(function(){}); })(s);
         }
       }
       if([0,1,2,3].every(function(s){ return reveals[String(s)]!==undefined; })) scheduleResult();
@@ -2517,7 +2802,7 @@ function OnlineSession4(transport,C,opts){
         if(!cur||cur.status!=='roundEnd'||!cur.roundEnd||cur.roundEnd.result) return null;
         const rv=cur.roundEnd.reveals||{};
         if([0,1,2,3].some(function(s){ return rv[String(s)]===undefined; })) return null;
-        return applyResultPub4(cur,computeResult4(C,cur),now());
+        return applyResultPub4(cur,computeResult4(C,cur),serverNow());
       }).catch(function(){});
     },delay);
   }
@@ -2541,7 +2826,7 @@ function OnlineSession4(transport,C,opts){
     return attempt(0);
   };
   this._deal=function(starter,scores,round){
-    const d=dealPub4(C,self.pub,{mode:self.mode,starter:starter,scores:scores,round:round,rng:rng,now:now()});
+    const d=dealPub4(C,self.pub,{mode:self.mode,starter:starter,scores:scores,round:round,rng:rng,now:serverNow(),turnSeconds:self.turnSeconds});
     let chain=Promise.resolve();
     for(let s=0;s<4;s++){
       (function(seat){
@@ -2590,11 +2875,11 @@ function OnlineSession4(transport,C,opts){
         const act=C.botChoose(st,seat,rng);
         if(act.type==='move'){
           const tileId=act.move.tile.id, end=act.move.end;
-          return self._mutate(function(c){ return applyMovePub4(c,seat,tileId,end,now()); })
+          return self._mutate(function(c){ return applyMovePub4(c,seat,tileId,end,serverNow()); })
             .then(function(){ self.botHands[seat]=(self.botHands[seat]||[]).filter(function(id){return id!==tileId;});
               return transport.put(roomPath('hands/bot'+seat),self.botHands[seat]); });
         }
-        return self._mutate(function(c){ return applyPassPub4(c,seat,(self.botHands[seat]||[]).slice(),now()); });
+        return self._mutate(function(c){ return applyPassPub4(c,seat,(self.botHands[seat]||[]).slice(),serverNow()); });
       }).then(done,function(){ done(); });
     },delay);
   }
@@ -2610,6 +2895,7 @@ function OnlineSession4(transport,C,opts){
   this.signIn=function(){ return transport.signIn().then(function(uid){ self.myUid=uid; return uid; }); };
   this.createRoom=function(name,mode,botDiff,opts){
     self.myName=name||'Jogador'; self.mode=mode||'duplas'; self.voiceShare=!opts||opts.voiceShare!==false;
+    self.turnSeconds=normTurnSeconds(opts&&opts.turnSeconds);
     return self.signIn().then(function(){
       const tryCode=function(tries){
         const code=genCode(rng);
@@ -2617,7 +2903,7 @@ function OnlineSession4(transport,C,opts){
           if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
           self.code=code; self.mySeat=0; self.spectator=false;
           const meta={code:code,mode:self.mode,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
-            botDiff:botDiff||'sobrio',voiceShare:self.voiceShare,createdAt:now()};
+            botDiff:botDiff||'sobrio',voiceShare:self.voiceShare,turnSeconds:self.turnSeconds,createdAt:now()};
           self.meta=meta; /* isHost() vale já na criação, sem esperar a assinatura */
           /* assentos em nó próprio (rooms/{code}/seats/{0..3}): regras simples,
              sem a permutação gigante que o meta exigia na v4 */
@@ -2874,6 +3160,11 @@ function OnlineSession4(transport,C,opts){
     if(!self.isHost()) return Promise.reject(new Error('só o anfitrião escolhe'));
     return transport.patch(roomPath('meta'),{botDiff:diff});
   };
+  this.setTurnSeconds=function(sec){
+    if(!self.isHost()||!self.code) return Promise.resolve(false);
+    self.turnSeconds=normTurnSeconds(sec);
+    return transport.patch(roomPath('meta'),{turnSeconds:self.turnSeconds}).then(function(){ return true; });
+  };
   this.startMatch=function(){
     if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
     const humans=self.humanSeats();
@@ -2893,7 +3184,8 @@ function OnlineSession4(transport,C,opts){
     if(busy) throw illegal('aguardando a jogada anterior…');
     if(!self.pub||self.pub.status!=='playing'||self.pub.turn!==self.mySeat) throw illegal('não é a sua vez');
   }
-  this.playMove=function(tileId,end){
+  this.playMove=function(tileId,end,opts){
+    const auto=!!(opts&&opts.auto);
     guardTurn();
     const view=self.viewState();
     const mv=C.legalMoves(view,0).find(function(m){return m.tile.id===tileId&&(m.end===end||(m.end==='start'&&!view.train.length));});
@@ -2901,10 +3193,10 @@ function OnlineSession4(transport,C,opts){
     if(self.effectiveHandIds().indexOf(tileId)<0) throw illegal('pedra não está na sua mão');
     busy=true;
     let optimistic=null;
-    try{ optimistic=applyMovePub4(self.pub,self.mySeat,tileId,mv.end,now()); adoptPub(optimistic); }catch(e){ busy=false; throw e; }
+    try{ optimistic=applyMovePub4(self.pub,self.mySeat,tileId,mv.end,serverNow(),auto); adoptPub(optimistic); }catch(e){ busy=false; throw e; }
     return self._mutate(function(cur){
       if(cur.seq>=optimistic.seq) return null;
-      return applyMovePub4(cur,self.mySeat,tileId,mv.end,now());
+      return applyMovePub4(cur,self.mySeat,tileId,mv.end,serverNow(),auto);
     }).then(function(){
       return transport.put(myHandPath(),self.myHandIds.filter(function(id){return id!==tileId;}));
     }).then(function(){ busy=false; },function(e){
@@ -2912,21 +3204,22 @@ function OnlineSession4(transport,C,opts){
       return transport.get(roomPath('state')).then(function(r){ if(r.value) adoptPub(r.value); emit('error',{message:'A jogada não foi confirmada 😕 Tenta de novo'}); throw e; });
     });
   };
-  this.pass=function(){
+  this.pass=function(opts){
+    const auto=!!(opts&&opts.auto);
     guardTurn();
     const view=self.viewState();
     if(C.legalMoves(view,0).length) throw illegal('você tem jogada — não pode passar');
     busy=true;
     let optimistic=null;
-    try{ optimistic=applyPassPub4(self.pub,self.mySeat,self.effectiveHandIds(),now()); adoptPub(optimistic); }catch(e){ busy=false; throw e; }
+    try{ optimistic=applyPassPub4(self.pub,self.mySeat,self.effectiveHandIds(),serverNow(),auto); adoptPub(optimistic); }catch(e){ busy=false; throw e; }
     return self._mutate(function(cur){
       if(cur.seq>=optimistic.seq) return null;
-      return applyPassPub4(cur,self.mySeat,self.effectiveHandIds(),now());
+      return applyPassPub4(cur,self.mySeat,self.effectiveHandIds(),serverNow(),auto);
     }).then(function(){ busy=false; },function(e){ busy=false; throw e; });
   };
   this.readyNext=function(){
     if(self.spectator) return Promise.resolve();
-    return self._mutate(function(cur){ return applyReadyPub4(cur,self.mySeat,now()); });
+    return self._mutate(function(cur){ return applyReadyPub4(cur,self.mySeat,serverNow()); });
   };
   this.canConvert=function(seat){
     if(!self.isHost()) return false;
@@ -2949,6 +3242,7 @@ function OnlineSession4(transport,C,opts){
   };
   this.leave=function(){
     self.closed=true;
+    clearTurnTimer();
     if(hbTimer){ clearInt(hbTimer); hbTimer=null; }
     if(resultTimer){ clearTo(resultTimer); resultTimer=null; }
     if(botTimer){ clearTo(botTimer); botTimer=null; }
@@ -3239,6 +3533,9 @@ return {
   applyRevealPub4:applyRevealPub4, computeResult4:computeResult4, applyResultPub4:applyResultPub4,
   applyReadyPub4:applyReadyPub4, validateTransition4:validateTransition4, buildView4:buildView4,
   OnlineSession4:OnlineSession4, VoiceMesh:VoiceMesh, viewIdx4:viewIdx4,
+  TURN_SECONDS_OPTIONS:TURN_SECONDS_OPTIONS, TURN_SECONDS_DEFAULT:TURN_SECONDS_DEFAULT, TURN_ANIM_PAD_MS:TURN_ANIM_PAD_MS,
+  normTurnSeconds:normTurnSeconds, pubTurnSeconds:pubTurnSeconds, turnDeadlineFor:turnDeadlineFor,
+  stampTurnDeadline:stampTurnDeadline, randomLegalMove:randomLegalMove,
   VP_ACTIONS:VP_ACTIONS, VP_MAX_CLIP_BYTES:VP_MAX_CLIP_BYTES, VP_RTDB_MAX_BYTES:VP_RTDB_MAX_BYTES,
   vpHash:vpHash, vpB64Encode:vpB64Encode, vpB64Decode:vpB64Decode, vpManifest:vpManifest,
   vpSendPack:vpSendPack, vpSendClear:vpSendClear, vpSendRequest:vpSendRequest,
@@ -3284,6 +3581,7 @@ function audio(){
   return AC;
 }
 function sfxOK(){return S.settings.sound&&AC&&AC.state==='running';}
+function sfxTick(){ if(sfxOK()) tone(880,660,0.07,0.1,'square'); }
 function noiseBurst(dur,freq,gain,type){
   if(!sfxOK())return;
   try{const t=AC.currentTime,len=Math.max(1,(dur*AC.sampleRate)|0);
@@ -4244,6 +4542,23 @@ function drawChip(p){
   ctx.textBaseline='middle';
   ctx.fillStyle='#ffe9c4';ctx.textAlign='left';
   ctx.fillText(nameTxt,x+11,y+h/2+1,Math.max(30,w-58));
+  /* cronômetro no chip do jogador da vez: barra + segundos (verde→amarelo→vermelho) */
+  if(active&&G.online&&G.online.session.turnTimerInfo){
+    const ti=G.online.session.turnTimerInfo();
+    if(ti.active&&onlineViewIdx(ti.seat)===p){
+      const frac=Math.max(0,Math.min(1,ti.remainingMs/ti.totalMs));
+      const col=frac>0.5?'#69db7c':(frac>0.25?'#ffd43b':'#ff5252');
+      const pulse=ti.seconds<=5?(0.55+0.45*Math.sin(performance.now()/120)):1;
+      ctx.save();ctx.globalAlpha=pulse;
+      ctx.fillStyle='rgba(255,255,255,0.18)';rr(ctx,x+8,y+h-7,w-16,4,2);ctx.fill();
+      ctx.fillStyle=col;rr(ctx,x+8,y+h-7,Math.max(3,(w-16)*frac),4,2);ctx.fill();
+      ctx.beginPath();ctx.arc(x+w-1,y+1,10,0,7);ctx.fillStyle=col;ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#241203';ctx.font='800 11px "Baloo 2",sans-serif';ctx.textAlign='center';
+      ctx.fillText(String(ti.seconds),x+w-1,y+2);
+      ctx.restore();
+    }
+  }
   ctx.textAlign='right';ctx.fillStyle='#ffd94d';
   ctx.fillText(countTxt,x+w-11,y+h/2+1);
   ctx.restore();
@@ -4274,7 +4589,25 @@ function drawChip(p){
     ctx.restore();
   }
 }
+function updateTurnTimerUI(){
+  const el=$('turnTimer'); if(!el)return;
+  const o=G.online;
+  if(!o||!o.session.turnTimerInfo){ el.hidden=true; return; }
+  const ti=o.session.turnTimerInfo();
+  if(!ti.active){ el.hidden=true; OU.lastTickSec=-1; return; }
+  el.hidden=false;
+  const frac=Math.max(0,Math.min(1,ti.remainingMs/ti.totalMs));
+  $('turnTimerBar').style.width=(frac*100).toFixed(1)+'%';
+  el.classList.toggle('warn',frac<=0.5&&frac>0.25);
+  el.classList.toggle('danger',frac<=0.25||ti.seconds<=5);
+  const who=ti.myTurn?'Sua vez':(o.is4?o.session.seatName(ti.seat):o.oppName);
+  $('turnTimerTxt').textContent='⏱ '+ti.seconds+'s';
+  el.title=who;
+  if(ti.myTurn&&ti.seconds<=5&&ti.seconds>=1&&OU.lastTickSec!==ti.seconds){ OU.lastTickSec=ti.seconds; sfxTick(); }
+  if(!ti.myTurn||ti.seconds>5) OU.lastTickSec=-1;
+}
 function draw(){
+  updateTurnTimerUI();
   if(!G.st||!view.w)return;
   ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
   stepViewLerp();
@@ -4867,11 +5200,20 @@ function loadOnlineSession(){ try{ return JSON.parse(sessionStorage.getItem('dom
 function clearOnlineSession(){ try{ sessionStorage.removeItem('domino_online_session'); localStorage.removeItem('domino_online_session'); }catch(e){} }
 function selectedRoomMode(){ const b=document.querySelector('#roomModePick .modePickBtn.on'); return b?b.dataset.roommode:'1v1'; }
 function selectedBotDiff(){ const b=document.querySelector('#botDiffPick .modePickBtn.on'); return b?b.dataset.botdiff:'sobrio'; }
+function selectedTurnSeconds(){ const b=document.querySelector('#turnTimePick .modePickBtn.on'); return b?DOMOnline.normTurnSeconds(+b.dataset.turnsec):20; }
+function turnTimeLabel(sec){ return sec>0?('⏱️ '+sec+'s por jogada — estourou, joga automático!'):'⏱️ Sem limite de tempo por jogada'; }
+function syncTurnTimeUI(){
+  const o=G.online; if(!o)return; const s=o.session;
+  const sec=DOMOnline.normTurnSeconds(s.meta?s.meta.turnSeconds:s.turnSeconds);
+  $('lobbyTurnTime').textContent=turnTimeLabel(sec);
+  $('turnTimeRow').hidden=!s.isHost();
+  document.querySelectorAll('#turnTimePickLobby .modePickBtn').forEach(function(b){ b.classList.toggle('on',+b.dataset.turnsec===sec); });
+}
 function newOnlineSession(transport,mode4){
   const session=mode4?new DOMOnline.OnlineSession4(transport,C,{onEvent:onSessionEvent}):new DOMOnline.OnlineSession(transport,C,{onEvent:onSessionEvent});
   G.online={transport:transport,session:session,voice:null,oppName:'',micAsked:false,is4:!!mode4};
   G.talkingViewIdx=new Set(); G.offlineViewIdx=new Set();
-  OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1,dealing:false};
+  OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1,dealing:false,lastTickSec:-1,lastTimerSeat:-1};
   return session;
 }
 function onSessionEvent(type,data){
@@ -4880,6 +5222,13 @@ function onSessionEvent(type,data){
   else if(type==='state'){ syncOnlineGame(); }
   else if(type==='presence'){ renderLobby(); renderOnlineOverlays(); }
   else if(type==='converted'){ toast('🤖 '+s.seatName(data.seat)+' assumiu o assento'); }
+  else if(type==='timeoutAuto'){
+    if(data.action==='move') toast('⏰ Tempo esgotado! Jogada automática');
+    else if(data.action==='draw') toast('⏰ Tempo esgotado! Comprando pedra…');
+    else toast('⏰ Tempo esgotado! Passou automático');
+  }
+  else if(type==='turnTimeout'){ toast('⏰ '+s.seatName(data.seat)+' estourou o tempo!'); }
+  else if(type==='woEligible'){ toast('⏰ '+o.oppName+' estourou o tempo e sumiu — pode encerrar por W.O.'); renderOnlineOverlays(); }
   else if(type==='swapRequest'){ renderLobby(); toast('🔄 '+data.fromName+' quer trocar de lugar contigo'); }
   else if(type==='swapSent'||type==='swapAccepted'){ renderLobby(); }
   else if(type==='swapDone'){ renderLobby(); toast('🔄 Troca feita! Novo assento: '+(data.mySeat+1)); }
@@ -4914,8 +5263,8 @@ async function createRoomFlow(){
   try{
     const mode=selectedRoomMode();
     const session=newOnlineSession(makeOnlineTransport(),mode!=='1v1');
-    if(mode==='1v1') await session.createRoom(nick,{voiceShare:shareVoicesOn()});
-    else await session.createRoom(nick,mode,selectedBotDiff(),{voiceShare:shareVoicesOn()});
+    if(mode==='1v1') await session.createRoom(nick,{voiceShare:shareVoicesOn(),turnSeconds:selectedTurnSeconds()});
+    else await session.createRoom(nick,mode,selectedBotDiff(),{voiceShare:shareVoicesOn(),turnSeconds:selectedTurnSeconds()});
     saveOnlineSession(); enterLobby();
   }catch(e){ toast('⚠️ '+(e.message||'Não consegui criar a sala')); G.online=null; }
   setOnlineBusy(false);
@@ -4965,7 +5314,7 @@ function renderLobby(){
     startBtn.disabled=true; startBtn.textContent='⏳ AGUARDANDO O ANFITRIÃO…';
     $('lobbyStatus').textContent='Você entrou! O anfitrião começa a partida.';
   }
-  renderVoiceState(); vpRenderLobbyNote();
+  renderVoiceState(); vpRenderLobbyNote(); syncTurnTimeUI();
 }
 function renderLobby4(){
   const o=G.online, s=o.session, meta=s.meta;
@@ -5010,6 +5359,12 @@ function renderLobby4(){
     }else{ swapBox.hidden=true; swapBox.innerHTML=''; }
   }
   $('botDiffRow').hidden=!s.isHost();
+  document.querySelectorAll('#turnTimePick .modePickBtn').forEach(function(b){
+    b.addEventListener('click',function(){ audio(); document.querySelectorAll('#turnTimePick .modePickBtn').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); });
+  });
+  document.querySelectorAll('#turnTimePickLobby .modePickBtn').forEach(function(b){
+    b.addEventListener('click',function(){ audio(); if(G.online) G.online.session.setTurnSeconds(+b.dataset.turnsec).then(function(){ syncTurnTimeUI(); },function(e){ toast('⚠️ '+e.message); }); });
+  });
   document.querySelectorAll('#botDiffPick .modePickBtn').forEach(function(b){ b.classList.toggle('on',meta&&meta.botDiff===b.dataset.botdiff); });
   const humans=s.humanSeats().length;
   const startBtn=$('btnStartOnline');
@@ -5023,7 +5378,7 @@ function renderLobby4(){
     startBtn.disabled=true; startBtn.textContent='⏳ AGUARDANDO O ANFITRIÃO…';
     $('lobbyStatus').textContent='Você entrou! O anfitrião começa a partida. ('+humans+'/4)';
   }
-  renderVoiceState(); vpRenderLobbyNote();
+  renderVoiceState(); vpRenderLobbyNote(); syncTurnTimeUI();
 }
 /* ---------- sincronização com a tela do jogo ---------- */
 function syncOnlineGame(){
@@ -5078,10 +5433,11 @@ function onlineActionFx(la,isDeal){
     else from=(view.chipCenters&&view.chipCenters[onlineViewIdx(la.seat)])||{x:view.w/2,y:20};
     G.anim={tileId:la.tileId,t0:performance.now(),fx:from.x,fy:from.y};
     OU.animFrom=null;
+    if(la.auto&&!mine){ bubble(onlineViewIdx(la.seat),'⏰ Demorei!'); toast('⏰ '+(o.is4?s.seatName(la.seat):o.oppName)+' estourou o tempo — jogada automática'); }
     return;
   }
-  if(la.type==='draw'){ sfxDraw(); if(mine)seqComprou(); else bubble(onlineViewIdx(la.seat),'Comprei pedra 🀄'); return; }
-  if(la.type==='pass'){ if(mine){seqPassouZe();phrase('PASSEI... 😅',1200);} else {seqPassouOpp();bubble(onlineViewIdx(la.seat),'Passei... 😅');} return; }
+  if(la.type==='draw'){ sfxDraw(); if(mine)seqComprou(); else bubble(onlineViewIdx(la.seat),'Comprei pedra 🀄'); if(la.auto&&!mine)toast('⏰ '+(o.is4?s.seatName(la.seat):o.oppName)+' estourou o tempo!'); return; }
+  if(la.type==='pass'){ if(mine){seqPassouZe();phrase('PASSEI... 😅',1200);} else {seqPassouOpp();bubble(onlineViewIdx(la.seat),'Passei... 😅');} if(la.auto&&!mine)toast('⏰ '+(o.is4?s.seatName(la.seat):o.oppName)+' estourou o tempo — passou automático'); return; }
 }
 function onlineRoundEndFx(result){
   const o=G.online, s=o.session, mine=onlineWonRound(result);
@@ -5293,6 +5649,7 @@ function showExitConfirm(){
 function hideOnlineOverlays(){
   $('dcBanner').hidden=true; $('msgBtn').hidden=true; $('emotePanel').hidden=true; $('msgBtn').classList.remove('open');
   $('pttBtn').hidden=true; $('muteBtn').hidden=true; $('voiceState').hidden=true;
+  $('turnTimer').hidden=true; $('btnWo').classList.remove('pulse');
 }
 function renderOnlineOverlays(){
   const o=G.online; const inGame=$('game').classList.contains('on');
@@ -5324,7 +5681,14 @@ function renderOnlineOverlays(){
   }
   G.offlineViewIdx=s.oppPresenceState==='offline'?new Set([1]):new Set();
   $('btnBotSub').hidden=true; $('btnWo').hidden=false;
-  if(playing&&s.oppPresenceState==='offline'){
+  const woOk=!!(s.woEligible&&s.woEligible());
+  $('btnWo').classList.toggle('pulse',woOk);
+  $('btnWo').textContent=woOk?'🏆 Encerrar por W.O.':'Encerrar partida';
+  if(playing&&woOk&&s.oppPresenceState!=='offline'){
+    $('dcBanner').hidden=false;
+    $('dcText').textContent='⏰ '+o.oppName+' estourou o tempo e sumiu';
+    OU.dcShown=true;
+  }else if(playing&&s.oppPresenceState==='offline'){
     $('dcBanner').hidden=false;
     $('dcText').textContent=s.oppLeft?('🚪 '+o.oppName+' saiu da partida'):('📴 '+o.oppName+' desconectou, aguardando…');
     OU.dcShown=true;

@@ -263,6 +263,9 @@
         object-fit: cover;
         display: block;
         transition: transform .25s ease;
+        /* Enquanto a capa deferida nao chega, a caixa fica limpa (sem o
+           texto alt vazando); o alt continua valendo pra leitor de tela. */
+        color: transparent;
       }
       .card.em-breve .capa img { filter: saturate(.92); }
 
@@ -555,27 +558,7 @@
         .card, .capa img, .play, .install-button, .progress-fill { transition: none; }
       }
     </style>
-    <script src="assets/boliche-boteco-0.js"></script>
-<script src="assets/boliche-boteco-1.js"></script>
-<script src="assets/boliche-boteco-2.js"></script>
-<script src="assets/boliche-boteco-3.js"></script>
-<script src="assets/corre-pro-bar-0.js"></script>
-<script src="assets/corre-pro-bar-1.js"></script>
-<script src="assets/corre-pro-bar-2.js"></script>
-<script src="assets/corre-pro-bar-3.js"></script>
-<script src="assets/domino-boteco-0.js"></script>
-<script src="assets/domino-boteco-1.js"></script>
-<script src="assets/domino-boteco-2.js"></script>
-<script src="assets/domino-boteco-3.js"></script>
-<script src="assets/sinuca-boteco-0.js"></script>
-<script src="assets/sinuca-boteco-1.js"></script>
-<script src="assets/sinuca-boteco-2.js"></script>
-<script src="assets/sinuca-boteco-3.js"></script>
-<script src="assets/xixi-certeiro-0.js"></script>
-<script src="assets/xixi-certeiro-1.js"></script>
-<script src="assets/xixi-certeiro-2.js"></script>
-<script>document.querySelectorAll("img[data-img]").forEach(function(im){im.src=__IMG[im.getAttribute("data-img")];});</script>
-<script>
+    <script>
       // Leitura SINCRONA das estatisticas antes da primeira pintura:
       // o hub nasce escondido (rg-loading) e so aparece ja montado com os
       // valores reais, numa unica passada de renderizacao.
@@ -655,7 +638,27 @@
       </div>
     </div>
 
-    <script>
+    <script>window.__IMG=window.__IMG||{};window.__RG_DEFER_IMGS__=true;</script>
+<script defer src="assets/boliche-boteco-0.js"></script>
+<script defer src="assets/boliche-boteco-1.js"></script>
+<script defer src="assets/boliche-boteco-2.js"></script>
+<script defer src="assets/boliche-boteco-3.js"></script>
+<script defer src="assets/corre-pro-bar-0.js"></script>
+<script defer src="assets/corre-pro-bar-1.js"></script>
+<script defer src="assets/corre-pro-bar-2.js"></script>
+<script defer src="assets/corre-pro-bar-3.js"></script>
+<script defer src="assets/domino-boteco-0.js"></script>
+<script defer src="assets/domino-boteco-1.js"></script>
+<script defer src="assets/domino-boteco-2.js"></script>
+<script defer src="assets/domino-boteco-3.js"></script>
+<script defer src="assets/sinuca-boteco-0.js"></script>
+<script defer src="assets/sinuca-boteco-1.js"></script>
+<script defer src="assets/sinuca-boteco-2.js"></script>
+<script defer src="assets/sinuca-boteco-3.js"></script>
+<script defer src="assets/xixi-certeiro-0.js"></script>
+<script defer src="assets/xixi-certeiro-1.js"></script>
+<script defer src="assets/xixi-certeiro-2.js"></script>
+<script>
       // ── Estatísticas compartilhadas pelos jogos ───────────────────────────
       // Os jogos atualizam esta chave ao vencer fases. O hub só lê: se ela
       // ainda não existir (ou estiver ilegível), tudo começa do zero.
@@ -790,7 +793,7 @@
       var JOGOS = [
         {
           nome: "Xixi Certeiro",
-          capa: __IMG["assets/xixi-certeiro.webp"],
+          capa: "assets/xixi-certeiro.webp",
           capaAlt: "Capa do Xixi Certeiro: boneco mirando o jato no vaso sanitário",
           descricao: "Mira, calcula e acerta cada gotinha!",
           fases: 32,
@@ -803,7 +806,7 @@
         },
         {
           nome: "Boliche do Boteco",
-          capa: __IMG["assets/boliche-boteco.webp"],
+          capa: "assets/boliche-boteco.webp",
           capaAlt: "Capa do Boliche do Boteco: garrafas de cerveja como pinos de boliche",
           descricao: "Derruba as garrafas com a bola!",
           fases: 24,
@@ -816,7 +819,7 @@
         },
         {
           nome: "Corre pro Bar",
-          capa: __IMG["assets/corre-pro-bar.webp"],
+          capa: "assets/corre-pro-bar.webp",
           capaAlt: "Capa do Corre pro Bar: Zé pulando pelos telhados atrás das latinhas, rumo ao bar",
           capaPos: "50% 30%",
           descricao: "Corre e pula pro bar antes do happy hour acabar!",
@@ -830,7 +833,7 @@
         },
         {
           nome: "Sinuca do Boteco",
-          capa: __IMG["assets/sinuca-boteco.webp"],
+          capa: "assets/sinuca-boteco.webp",
           capaAlt: "Capa da Sinuca do Boteco: Zé com o taco na mesa de sinuca do bar",
           descricao: "Encaçapa pela tabela e vence o Tião!",
           fases: 24,
@@ -843,7 +846,7 @@
         },
         {
           nome: "Dominó do Boteco",
-          capa: __IMG["assets/domino-boteco.webp"],
+          capa: "assets/domino-boteco.webp",
           capaAlt: "Capa do Dominó do Boteco: amigos jogando dominó numa mesa de bar",
           descricao: "Bate a pedra, fecha o jogo e vence o Tião!",
           metaTexto: "2 modos · 12 objetivos",
@@ -872,7 +875,12 @@
         var capa = document.createElement("div");
         capa.className = "capa";
         var img = document.createElement("img");
-        img.src = jogo.capa;
+        img.setAttribute("data-img", jogo.capa);
+        // No export, as capas chegam em chunks deferidos (__RG_DEFER_IMGS__):
+        // o card nasce clicavel com o fundo da .capa e o loader preenche o
+        // src quando os chunks terminam. Sem chunks, usa o arquivo direto.
+        if (window.__IMG && window.__IMG[jogo.capa]) img.src = window.__IMG[jogo.capa];
+        else if (!window.__RG_DEFER_IMGS__) img.src = jogo.capa;
         img.alt = jogo.capaAlt;
         if (jogo.capaPos) img.style.objectPosition = jogo.capaPos;
         capa.appendChild(img);
@@ -1046,5 +1054,10 @@
         if (event.key === "Escape") fecharModal();
       });
     </script>
-  </body>
+  <script>
+(function(){function aplicar(){document.querySelectorAll("img[data-img]").forEach(function(im){var u=window.__IMG&&window.__IMG[im.getAttribute("data-img")];if(u&&im.src!==u)im.src=u;});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",aplicar);else aplicar();
+window.addEventListener("load",aplicar);})();
+</script>
+</body>
 </html>
