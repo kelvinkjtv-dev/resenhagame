@@ -210,6 +210,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .seatRow{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:12px;background:rgba(255,220,150,.07);margin:5px 0;font-weight:700}
 .seatRow .teamTag{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,179,64,.2);border:1px solid rgba(255,179,64,.5)}
 .seatRow button{margin-left:auto;padding:6px 10px;border-radius:10px;background:linear-gradient(#ffd94d,#ff9d1c);border:2px solid #b85e00;color:#4a1e00;font-family:inherit;font-weight:800;font-size:12px}
+.seatRow .teamTag+button{margin-left:6px}
+.swapBox{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:12px;background:rgba(255,179,64,.16);border:1px solid rgba(255,179,64,.55);margin:5px 0;font-weight:700;font-size:13px}
+.swapBox button{padding:6px 10px;border-radius:10px;background:linear-gradient(#ffd94d,#ff9d1c);border:2px solid #b85e00;color:#4a1e00;font-family:inherit;font-weight:800;font-size:12px}
+.swapBox button.alt{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:inherit}
 /* botão único de mensagens: abre o painel de emotes sobre a área da mão,
    nunca sobre o trem nem as pontas (pedido do Kelvin) */
 #msgBtn{position:absolute;left:8px;bottom:8px;z-index:8;width:48px;height:48px;border-radius:50%;
@@ -285,8 +289,26 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button id="btnHow" class="bigbtn alt" type="button">COMO JOGAR</button>
     <button id="btnSettings" class="bigbtn alt" type="button">SOM / AJUSTES</button>
   </div>
-  <div id="menuStars">⭐ 0 / 36 estrelas</div>
-  <div id="menuRecord">🏆 Partidas: 0V – 0D</div>
+  <div id="menuStars">⭐ … / 36 estrelas</div>
+  <div id="menuRecord">🏆 Partidas: …</div>
+  <script data-early-stats>
+  /* estatísticas do menu ANTES da primeira pintura (sem piscar 0/36):
+     lê o save e preenche na hora, durante o parse. As tiers espelham
+     DOMCore.OBJECTIVES — manter em sincronia. O refreshMenu() do jogo
+     recalcula depois com o mesmo resultado. */
+  (function(){try{
+    var raw=JSON.parse(localStorage.getItem('domino_boteco_save'));
+    var c=(raw&&raw.counters)||{},r=(raw&&raw.records)||{};
+    var T=[['win1v1Bebado',[1,3,5]],['win1v1Sobrio',[1,3,5]],['win1v1Mestre',[1,3,5]],
+      ['winDupBebado',[1,3,5]],['winDupSobrio',[1,3,5]],['winDupMestre',[1,3,5]],
+      ['blockedWin',[1,3,5]],['carrocaBateu',[1,2,3]],['shutout',[1,2,3]],
+      ['totalWins',[5,10,20]],['bigRound',[1,3,5]],['partnerBateuWin',[1,2,3]]];
+    var total=0;
+    T.forEach(function(o){var v=c[o[0]]||0;o[1].forEach(function(th){if(v>=th)total++;});});
+    var ms=document.getElementById('menuStars');if(ms)ms.textContent='⭐ '+total+' / 36 estrelas';
+    var mr=document.getElementById('menuRecord');if(mr)mr.textContent='🏆 Partidas: '+(r.wins||0)+'V – '+(r.losses||0)+'D';
+  }catch(e){}})();
+  </script>
   <div class="tagline">Fecha o jogo, Zé! 🀄🍺</div>
 </div>
 
@@ -329,8 +351,8 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="setRow"><span>📣 Minhas vozes na sala online</span><button id="tglShareVoices" class="tgl on" type="button" aria-label="Compartilhar minhas vozes na sala"></button></div>
   <div class="setRow"><span>🎙️ Mic aberto no online</span><button id="tglOpenMic" class="tgl" type="button" aria-label="Microfone aberto"></button></div>
   <div class="setRow"><span>⛶ Tela cheia</span><button id="btnFullSet" class="setBtn" type="button">Ativar</button></div>
-  <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">0 / 36</span></div>
-  <div class="setRow"><span>🏆 Partidas</span><span id="setRecord">0V – 0D</span></div>
+  <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">… / 36</span></div>
+  <div class="setRow"><span>🏆 Partidas</span><span id="setRecord">…</span></div>
   <div class="setRow"><span>Apagar progresso</span><button id="btnReset" class="setBtn danger" type="button">Apagar</button></div>
 </div>
 
@@ -382,6 +404,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div id="lobbyLocalBadge" class="localBadge" hidden>🧪 MODO TESTE LOCAL — na outra aba, entra com esse código</div>
   <div class="howCard">
     <div id="lobbyPlayers"></div>
+    <div id="swapBox" hidden></div>
     <div id="botDiffRow" hidden><p>🤖 Nível dos bots que completam a mesa:</p>
     <div class="modePick" id="botDiffPick">
       <button class="modePickBtn" data-botdiff="bebado" type="button">🍺 Bêbado</button>
@@ -1567,6 +1590,9 @@ function OnlineSession(transport,C,opts){
   this.voiceShare=true; /* vozes do anfitrião pra sala toda (meta.voiceShare) */
   this.meta=null; this.pub=null; this.myHandIds=[]; this.oppOnline=false; this.oppLeft=false;
   this.oppPresenceState='unknown'; /* 'unknown' (conectando) | 'online' | 'offline' */
+  /* 1×1: anfitrião é sempre o assento 0, mas a autoridade é o UID (meta.hostUid) */
+  this.hostUid=function(){ return self.meta&&self.meta.hostUid?self.meta.hostUid:null; };
+  this.isHost=function(){ const h=self.hostUid(); return !!(h&&self.myUid&&h===self.myUid); };
   /* relógio corrigido pelo servidor (heartbeat devolve o ts resolvido);
      sem transporte com serverNow, usa o relógio local injetado */
   function serverNow(){
@@ -1694,7 +1720,7 @@ function OnlineSession(transport,C,opts){
       }
     }
     /* ambos prontos: anfitrião distribui a próxima */
-    if((pub.status==='roundEnd'||pub.status==='matchEnd')&&pub.ready&&pub.ready['0']&&pub.ready['1']&&self.mySeat===0&&!dealing){
+    if((pub.status==='roundEnd'||pub.status==='matchEnd')&&pub.ready&&pub.ready['0']&&pub.ready['1']&&self.isHost()&&!dealing){
       dealing=true;
       const isRematch=pub.status==='matchEnd';
       const starter=isRematch?null:(pub.roundEnd&&pub.roundEnd.result?pub.roundEnd.result.nextStarter:0);
@@ -1705,7 +1731,7 @@ function OnlineSession(transport,C,opts){
   }
   function scheduleResult(){
     if(resultTimer) return;
-    const delay=self.mySeat===0?150:6000; /* anfitrião grava; convidado só se ele sumir */
+    const delay=self.isHost()?150:6000; /* anfitrião grava; convidado só se ele sumir */
     resultTimer=setTo(function(){
       resultTimer=null;
       self._mutate(function(cur){
@@ -1763,6 +1789,7 @@ function OnlineSession(transport,C,opts){
           if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
           self.code=code; self.mySeat=0;
           const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',voiceShare:self.voiceShare,createdAt:now()};
+          self.meta=meta; /* isHost() vale já na criação, sem esperar a assinatura */
           return transport.put('rooms/'+code+'/meta',meta,r.etag)
             .then(function(){ return transport.put(roomPath('state'),lobbyPub(now())); })
             .then(function(){ subscribeAll(); presenceTick(); hbTimer=setInt(presenceTick,heartbeatMs); return code; });
@@ -1792,12 +1819,12 @@ function OnlineSession(transport,C,opts){
     });
   };
   this.setVoiceShare=function(on){
-    if(self.mySeat!==0||!self.code) return Promise.resolve(false);
+    if(!self.isHost()||!self.code) return Promise.resolve(false);
     self.voiceShare=!!on;
     return transport.patch(roomPath('meta'),{voiceShare:self.voiceShare}).then(function(){ return true; });
   };
   this.startMatch=function(){
-    if(self.mySeat!==0) return Promise.reject(new Error('só o anfitrião começa'));
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
     if(!self.meta||!self.meta.guestUid) return Promise.reject(new Error('aguardando o amigo entrar'));
     return self._deal(null,[0,0],1);
   };
@@ -1892,7 +1919,7 @@ function OnlineSession(transport,C,opts){
     return transport.patch(roomPath('presence/'+self.myUid),{ts:0,left:true,seat:self.mySeat,name:self.myName})
       .catch(function(){})
       .then(function(){
-        if(self.mySeat===0&&self.pub&&self.pub.status==='lobby') return transport.remove('rooms/'+code).catch(function(){});
+        if(self.isHost()&&self.pub&&self.pub.status==='lobby') return transport.remove('rooms/'+code).catch(function(){});
         if(self.mySeat===1&&self.pub&&self.pub.status==='lobby') return transport.patch(roomPath('meta'),{guestUid:'',guestName:''}).catch(function(){});
       }).then(done,done);
   };
@@ -2338,6 +2365,10 @@ function OnlineSession4(transport,C,opts){
   this.seatName=function(seat){ const i=self.seatInfo(seat); return i.name||('Jogador '+(seat+1)); };
   this.humanSeats=function(){ const out=[]; for(let s=0;s<4;s++){ const i=self.seatInfo(s); if(i.uid&&!i.bot) out.push(s); } return out; };
   this.isBotSeat=function(seat){ return self.seatInfo(seat).bot; };
+  /* autoridade do anfitrião = UID estável (meta.hostUid), NÃO o assento 0:
+     o anfitrião pode sentar em qualquer assento e continua mandando */
+  this.hostUid=function(){ return self.meta&&self.meta.hostUid?self.meta.hostUid:null; };
+  this.isHost=function(){ const h=self.hostUid(); return !!(h&&self.myUid&&h===self.myUid&&!self.spectator); };
   this.presenceOf=function(seat){ const i=self.seatInfo(seat); if(i.bot) return 'online'; if(seat===self.mySeat) return 'online'; return self.presenceStates[i.uid]||'unknown'; };
   function presenceTick(){
     if(self.closed||!self.code||self.spectator) return;
@@ -2353,6 +2384,8 @@ function OnlineSession4(transport,C,opts){
     if(v&&typeof v.ts==='number'&&v.ts!==tr.lastTs){ tr.lastTs=v.ts; tr.lastChangeAt=now(); tr.staleStreak=0; }
     if(v) tr.seen=true;
     self._presence[uid]=v||null;
+    if(v&&v.swapReq) onSwapRequest(uid,v.swapReq);
+    if(v&&v.swapAck) onSwapAck(uid,v.swapAck);
     checkPresences();
   }
   function checkPresences(){
@@ -2416,6 +2449,7 @@ function OnlineSession4(transport,C,opts){
     refreshSeatIdentity();
     emit('meta',{meta:self.meta,seats:self.seatsData});
     checkPresences(); processEmotes();
+    swapStep();
   }
   function processEmotes(){
     for(let seat=0;seat<4;seat++){
@@ -2454,14 +2488,14 @@ function OnlineSession4(transport,C,opts){
       if(!self.spectator&&reveals[String(self.mySeat)]===undefined){
         self._mutate(function(cur){ return applyRevealPub4(cur,self.mySeat,self.effectiveHandIds(),now()); }).catch(function(){});
       }
-      if(self.mySeat===0&&!self.spectator){
+      if(self.isHost()){
         for(let s=0;s<4;s++) if(self.isBotSeat(s)&&reveals[String(s)]===undefined){
           (function(seat){ self._mutate(function(cur){ return applyRevealPub4(cur,seat,(self.botHands[seat]||[]).slice(),now()); }).catch(function(){}); })(s);
         }
       }
       if([0,1,2,3].every(function(s){ return reveals[String(s)]!==undefined; })) scheduleResult();
     }
-    if((pub.status==='roundEnd'||pub.status==='matchEnd')&&self.mySeat===0&&!self.spectator&&!dealing){
+    if((pub.status==='roundEnd'||pub.status==='matchEnd')&&self.isHost()&&!dealing){
       const humans=self.humanSeats();
       if(humans.length&&humans.every(function(s){ return pub.ready&&pub.ready[String(s)]; })){
         dealing=true;
@@ -2476,7 +2510,7 @@ function OnlineSession4(transport,C,opts){
   }
   function scheduleResult(){
     if(resultTimer) return;
-    const delay=self.mySeat===0?150:6000;
+    const delay=self.isHost()?150:6000;
     resultTimer=setTo(function(){
       resultTimer=null;
       self._mutate(function(cur){
@@ -2538,7 +2572,7 @@ function OnlineSession4(transport,C,opts){
     return st;
   }
   function maybeBotAct(){
-    if(self.closed||self.mySeat!==0||self.spectator||botBusy) return;
+    if(self.closed||!self.isHost()||botBusy) return;
     const pub=self.pub;
     if(!pub||pub.status!=='playing') return;
     const seat=pub.turn;
@@ -2584,6 +2618,7 @@ function OnlineSession4(transport,C,opts){
           self.code=code; self.mySeat=0; self.spectator=false;
           const meta={code:code,mode:self.mode,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
             botDiff:botDiff||'sobrio',voiceShare:self.voiceShare,createdAt:now()};
+          self.meta=meta; /* isHost() vale já na criação, sem esperar a assinatura */
           /* assentos em nó próprio (rooms/{code}/seats/{0..3}): regras simples,
              sem a permutação gigante que o meta exigia na v4 */
           let seatChain=Promise.resolve();
@@ -2646,6 +2681,7 @@ function OnlineSession4(transport,C,opts){
   };
   this.moveSeat=function(target){
     if(self.spectator||target===self.mySeat) return Promise.reject(new Error('assento inválido'));
+    if(!swapLobbyOk()) return Promise.reject(new Error('troca de lugar só no lobby'));
     const ti=self.seatInfo(target);
     if(ti.uid) return Promise.reject(new Error('esse assento tá ocupado'));
     const from=self.mySeat;
@@ -2657,17 +2693,189 @@ function OnlineSession4(transport,C,opts){
           .catch(function(){}).then(function(){ throw e; });
       });
   };
+  /* ----- troca de assentos (lobby cheio): pedido/aceite via presence -----
+     Sinais no nó presence/{uid} (cada um só escreve o próprio):
+       swapReq {to,fromSeat,toSeat,n,ts}  ·  swapAck {to,n,ok,ts}
+     Anfitrião envolvido → ele grava os dois assentos de uma vez.
+     Dois convidados → sequência cooperativa (levantar/sentar), cada passo
+     conferido com leitura fresca; falha → volta pro assento original. */
+  let swapN=0, swapBusy=false, swapDirty=false;
+  const swapReqSeen={};
+  this._swap=null; this._pendingSwapReq=null;
+  function swapLobbyOk(){ return !self.pub||self.pub.status==='lobby'; }
+  function seatOfUid(uid){ for(let s=0;s<4;s++) if(self.seatInfo(s).uid===uid) return s; return -1; }
+  function swapClearSignals(){
+    if(!self.code||!self.myUid) return;
+    transport.patch(roomPath('presence/'+self.myUid),{swapReq:null,swapAck:null}).catch(function(){});
+  }
+  function swapFinish(){
+    const sw=self._swap; if(!sw) return;
+    self._swap=null; swapDirty=false; if(sw.timer){ clearTo(sw.timer); sw.timer=null; }
+    swapClearSignals(); presenceTick();
+    emit('swapDone',{mySeat:self.mySeat});
+    if(sw.resolve) sw.resolve(true);
+  }
+  function swapFail(err){
+    const sw=self._swap; if(!sw) return;
+    /* a troca pode ter concluído apesar do erro (corrida): confere antes de desfazer */
+    if(seatOfUid(self.myUid)===sw.peerSeat0&&seatOfUid(sw.peerUid)===sw.mySeat0){ swapFinish(); return; }
+    self._swap=null; swapDirty=false; if(sw.timer){ clearTo(sw.timer); sw.timer=null; }
+    swapClearSignals();
+    const fail=function(){
+      emit('swapFailed',{message:err&&err.message||'a troca não rolou'});
+      if(sw.reject) sw.reject(err instanceof Error?err:new Error(String(err||'a troca não rolou')));
+    };
+    /* volta pro assento original (sentando antes de levantar do lugar do outro) */
+    transport.get(roomPath('seats')).then(function(r){
+      const sd=r.value||{};
+      const uidAt=function(s){ return sd[String(s)]&&sd[String(s)].uid||''; };
+      if(uidAt(sw.mySeat0)===self.myUid) return;
+      let target=-1;
+      if(!uidAt(sw.mySeat0)) target=sw.mySeat0;
+      else for(let s=0;s<4;s++) if(!uidAt(s)){ target=s; break; }
+      if(target<0) return;
+      return transport.put(roomPath('seats/'+target),{uid:self.myUid,name:self.myName,bot:0})
+        .then(function(){
+          if(uidAt(sw.peerSeat0)===self.myUid&&sw.peerSeat0!==target)
+            return transport.put(roomPath('seats/'+sw.peerSeat0),{uid:'',name:'',bot:0});
+        }).then(function(){ presenceTick(); });
+    }).then(fail,fail);
+  }
+  function swapAtomic(){
+    const sw=self._swap;
+    if(!sw||swapBusy||self.closed) return;
+    swapBusy=true;
+    const peerName=self.seatInfo(sw.peerSeat0).name||'Jogador';
+    transport.get(roomPath('seats')).then(function(r){
+      const sd=r.value||{};
+      const uidAt=function(s){ return sd[String(s)]&&sd[String(s)].uid||''; };
+      if(uidAt(sw.mySeat0)!==self.myUid||uidAt(sw.peerSeat0)!==sw.peerUid) throw new Error('os assentos mudaram no meio da troca 😕');
+      return transport.put(roomPath('seats/'+sw.mySeat0),{uid:sw.peerUid,name:peerName,bot:0})
+        .then(function(){ return transport.put(roomPath('seats/'+sw.peerSeat0),{uid:self.myUid,name:self.myName,bot:0}); });
+    }).then(function(){
+      return transport.get(roomPath('seats')).then(function(r){
+        const sd=r.value||{};
+        const uidAt=function(s){ return sd[String(s)]&&sd[String(s)].uid||''; };
+        if(uidAt(sw.peerSeat0)!==self.myUid||uidAt(sw.mySeat0)!==sw.peerUid) throw new Error('a troca não confirmou 😕');
+      });
+    }).then(function(){ swapBusy=false; swapFinish(); },function(e){
+      swapBusy=false;
+      transport.put(roomPath('seats/'+sw.mySeat0),{uid:self.myUid,name:self.myName,bot:0}).catch(function(){})
+        .then(function(){ return transport.put(roomPath('seats/'+sw.peerSeat0),{uid:sw.peerUid,name:peerName,bot:0}).catch(function(){}); })
+        .then(function(){ swapFail(e); });
+    });
+  }
+  function swapStep(){
+    const sw=self._swap;
+    if(!sw||self.closed||sw.phase==='waitingAck') return;
+    /* assentos mudaram durante um passo: marca pra rodar de novo ao terminar
+       (sem isso o passo seguinte se perde e a troca trava) */
+    if(swapBusy){ swapDirty=true; return; }
+    if(self.isHost()){ swapAtomic(); return; }
+    swapBusy=true;
+    transport.get(roomPath('seats')).then(function(r){
+      const sd=r.value||{};
+      const uidAt=function(s){ return sd[String(s)]&&sd[String(s)].uid||''; };
+      const mine=uidAt(sw.mySeat0), peers=uidAt(sw.peerSeat0);
+      if(peers===self.myUid&&mine===sw.peerUid){ swapBusy=false; swapFinish(); return; }
+      if(sw.role==='acceptor'){
+        if(mine===self.myUid&&!sw.vacated){
+          sw.vacated=true;
+          return transport.put(roomPath('seats/'+sw.mySeat0),{uid:'',name:'',bot:0});
+        }
+        if(mine===sw.peerUid&&peers===''){
+          return transport.put(roomPath('seats/'+sw.peerSeat0),{uid:self.myUid,name:self.myName,bot:0});
+        }
+        if(mine!==''&&mine!==self.myUid&&mine!==sw.peerUid) throw new Error('outra pessoa sentou no meio da troca 😕');
+        return;
+      }
+      /* initiator: parceiro levantou → sento no lugar dele e libero o meu */
+      if(peers===''&&mine===self.myUid){
+        return transport.put(roomPath('seats/'+sw.peerSeat0),{uid:self.myUid,name:self.myName,bot:0})
+          .then(function(){ return transport.put(roomPath('seats/'+sw.mySeat0),{uid:'',name:'',bot:0}); });
+      }
+      if(peers!==''&&peers!==sw.peerUid&&peers!==self.myUid) throw new Error('outra pessoa sentou no meio da troca 😕');
+      return;
+    }).then(function(){ swapBusy=false; if(swapDirty){ swapDirty=false; swapStep(); } },
+      function(e){ swapBusy=false; swapDirty=false; swapFail(e); });
+  }
+  function onSwapRequest(fromUid,req){
+    if(!req||req.to!==self.myUid) return;
+    if((swapReqSeen[fromUid]||0)>=req.n) return;
+    swapReqSeen[fromUid]=req.n;
+    if(self.spectator||!swapLobbyOk()) return;
+    if(self.seatInfo(req.fromSeat).uid!==fromUid||req.toSeat!==self.mySeat) return;
+    if(now()-(req.ts||0)>30000) return;
+    if(self._swap||self._pendingSwapReq){
+      transport.patch(roomPath('presence/'+self.myUid),{swapAck:{to:fromUid,n:req.n,ok:0,ts:now()}}).catch(function(){});
+      return;
+    }
+    self._pendingSwapReq={fromUid:fromUid,fromSeat:req.fromSeat,toSeat:req.toSeat,n:req.n,
+      fromName:self.seatInfo(req.fromSeat).name||'Amigo',ts:req.ts||now()};
+    emit('swapRequest',self._pendingSwapReq);
+  }
+  function onSwapAck(fromUid,ack){
+    const sw=self._swap;
+    if(!ack||ack.to!==self.myUid||!sw||sw.role!=='initiator'||ack.n!==sw.n||fromUid!==sw.peerUid) return;
+    if(!ack.ok){ swapFail(new Error((self.seatInfo(sw.peerSeat0).name||'O amigo')+' não quis trocar 😅')); return; }
+    sw.phase='accepted';
+    emit('swapAccepted',{});
+    swapStep();
+  }
+  this.swapSeat=function(target){
+    if(self.spectator) return Promise.reject(new Error('você está assistindo 👀'));
+    if(target===self.mySeat) return Promise.reject(new Error('você já está nesse assento'));
+    if(!swapLobbyOk()) return Promise.reject(new Error('troca de lugar só no lobby'));
+    if(self._swap) return Promise.reject(new Error('já tem uma troca em andamento…'));
+    const ti=self.seatInfo(target);
+    if(!ti.uid) return Promise.reject(new Error('esse assento tá livre — usa Sentar aqui'));
+    if(ti.bot) return Promise.reject(new Error('esse assento é de um bot 🤖'));
+    if(self.presenceOf(target)==='offline') return Promise.reject(new Error((ti.name||'O amigo')+' tá offline 😕'));
+    const n=++swapN;
+    return new Promise(function(resolve,reject){
+      self._swap={role:'initiator',peerUid:ti.uid,mySeat0:self.mySeat,peerSeat0:target,n:n,
+        phase:'waitingAck',resolve:resolve,reject:reject,
+        timer:setTo(function(){ swapFail(new Error('sem resposta da troca 😕')); },30000)};
+      transport.patch(roomPath('presence/'+self.myUid),
+        {swapReq:{to:ti.uid,fromSeat:self.mySeat,toSeat:target,n:n,ts:now()}})
+        .catch(function(e){ swapFail(e); });
+      emit('swapSent',{toSeat:target});
+    });
+  };
+  this.acceptSwap=function(){
+    const req=self._pendingSwapReq;
+    if(!req) return Promise.reject(new Error('nenhum pedido de troca'));
+    if(!swapLobbyOk()) return Promise.reject(new Error('troca de lugar só no lobby'));
+    if(self.seatInfo(req.fromSeat).uid!==req.fromUid||self.mySeat!==req.toSeat){
+      self._pendingSwapReq=null;
+      return Promise.reject(new Error('o pedido expirou 😕'));
+    }
+    self._pendingSwapReq=null;
+    self._swap={role:'acceptor',peerUid:req.fromUid,mySeat0:self.mySeat,peerSeat0:req.fromSeat,n:req.n,
+      phase:'accepted',timer:setTo(function(){ swapFail(new Error('a troca demorou demais 😕')); },30000)};
+    return transport.patch(roomPath('presence/'+self.myUid),
+      {swapAck:{to:req.fromUid,n:req.n,ok:1,ts:now()}})
+      .then(function(){ swapStep(); return true; });
+  };
+  this.declineSwap=function(){
+    const req=self._pendingSwapReq;
+    if(!req) return Promise.resolve(false);
+    self._pendingSwapReq=null;
+    emit('swapDeclined',{});
+    return transport.patch(roomPath('presence/'+self.myUid),
+      {swapAck:{to:req.fromUid,n:req.n,ok:0,ts:now()}}).then(function(){ return true; });
+  };
   this.setVoiceShare=function(on){
-    if(self.mySeat!==0||self.spectator||!self.code) return Promise.resolve(false);
+    if(!self.isHost()||!self.code) return Promise.resolve(false);
     self.voiceShare=!!on;
     return transport.patch(roomPath('meta'),{voiceShare:self.voiceShare}).then(function(){ return true; });
   };
   this.setBotDiff=function(diff){
-    if(self.mySeat!==0) return Promise.reject(new Error('só o anfitrião escolhe'));
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião escolhe'));
     return transport.patch(roomPath('meta'),{botDiff:diff});
   };
   this.startMatch=function(){
-    if(self.mySeat!==0||self.spectator) return Promise.reject(new Error('só o anfitrião começa'));
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
     const humans=self.humanSeats();
     if(humans.length<2) return Promise.reject(new Error('precisa de pelo menos 2 pessoas na sala'));
     let chain=Promise.resolve();
@@ -2721,7 +2929,7 @@ function OnlineSession4(transport,C,opts){
     return self._mutate(function(cur){ return applyReadyPub4(cur,self.mySeat,now()); });
   };
   this.canConvert=function(seat){
-    if(self.mySeat!==0||self.spectator) return false;
+    if(!self.isHost()) return false;
     const i=self.seatInfo(seat);
     if(!i.uid||i.bot||seat===self.mySeat) return false;
     return self.presenceOf(seat)==='offline';
@@ -2744,6 +2952,8 @@ function OnlineSession4(transport,C,opts){
     if(hbTimer){ clearInt(hbTimer); hbTimer=null; }
     if(resultTimer){ clearTo(resultTimer); resultTimer=null; }
     if(botTimer){ clearTo(botTimer); botTimer=null; }
+    if(self._swap&&self._swap.timer){ clearTo(self._swap.timer); self._swap.timer=null; }
+    self._swap=null; self._pendingSwapReq=null;
     const code=self.code;
     const done=function(){ unsubs.forEach(function(u){ try{u();}catch(e){} }); unsubs=[];
       Object.keys(seatSubs).forEach(function(uid){ seatSubs[uid].forEach(function(u){ try{u();}catch(e){} }); }); seatSubs={}; };
@@ -2752,8 +2962,14 @@ function OnlineSession4(transport,C,opts){
       .catch(function(){})
       .then(function(){
         if(self.spectator) return;
-        if(self.mySeat===0&&self.pub&&self.pub.status==='lobby') return transport.remove('rooms/'+code).catch(function(){});
-        if(self.pub&&self.pub.status==='lobby') return transport.put(roomPath('seats/'+self.mySeat),{uid:'',name:'',bot:0}).catch(function(){});
+        const act=function(status){
+          if(self.isHost()&&status==='lobby') return transport.remove('rooms/'+code).catch(function(){});
+          if(status==='lobby') return transport.put(roomPath('seats/'+self.mySeat),{uid:'',name:'',bot:0}).catch(function(){});
+        };
+        if(self.pub) return act(self.pub.status);
+        /* saiu antes do estado chegar: confere o status direto no servidor */
+        return transport.get(roomPath('state')).then(function(r){ return act(r.value?r.value.status:'lobby'); },
+          function(){ return act('lobby'); });
       }).then(done,done);
   };
 }
@@ -2894,17 +3110,20 @@ function VoicePackReceiver(opts){
   opts=opts||{};
   const onClip=opts.onClip||function(){}, onProgress=opts.onProgress||function(){},
         onComplete=opts.onComplete||function(){}, onClear=opts.onClear||function(){},
-        onReject=opts.onReject||function(){};
-  let manifest=null, pending={}, receivedBytes=0, totalBytes=0, done=false;
+        onReject=opts.onReject||function(){}, onManifest=opts.onManifest||function(){};
+  let manifest=null, pending={}, receivedBytes=0, totalBytes=0, done=false, acceptedIds=[];
   this.rejected=0; this.accepted=0;
   this.feed=function(msg){
     let m=msg;
     if(typeof msg==='string'){ try{ m=JSON.parse(msg); }catch(e){ return; } }
     if(!m||!m.t) return;
     if(m.t==='vp-manifest'){
-      manifest=m.manifest||{clips:[]}; pending={}; receivedBytes=0; done=false;
+      manifest=m.manifest||{clips:[]}; pending={}; receivedBytes=0; done=false; acceptedIds=[];
       totalBytes=(manifest.clips||[]).reduce(function(a,c){ return a+(c.size||0); },0)||1;
       (manifest.clips||[]).forEach(function(c){ pending[vpClipKey(c.action,c.slot)]={meta:c,parts:{},got:0}; });
+      /* a UI reconcilia o cache com o manifesto: clip que sumiu daqui foi
+         apagado pelo anfitrião e não pode continuar tocando */
+      try{ onManifest(manifest); }catch(e){}
       try{ onProgress(0); }catch(e){}
       return;
     }
@@ -2923,7 +3142,7 @@ function VoicePackReceiver(opts){
         if(!bytes||bytes.length>VP_MAX_CLIP_BYTES||bytes.length!==meta.size||vpHash(bytes)!==meta.hash){
           this.rejected++; try{ onReject(meta,'integridade/tamanho'); }catch(e){}
         }else{
-          this.accepted++; receivedBytes+=bytes.length;
+          this.accepted++; receivedBytes+=bytes.length; acceptedIds.push(key);
           try{ onClip({action:meta.action,slot:meta.slot,type:meta.type,bytes:bytes}); }catch(e){}
         }
         try{ onProgress(Math.min(1,receivedBytes/totalBytes)); }catch(e){}
@@ -2933,7 +3152,9 @@ function VoicePackReceiver(opts){
     if(m.t==='vp-done'){
       done=true;
       try{ onProgress(1); }catch(e){}
-      try{ onComplete(manifest); }catch(e){}
+      /* acceptedIds: clips que chegaram íntegros NESTE pacote — a UI descarta
+         do cache os do manifesto que falharam (não toca versão velha) */
+      try{ onComplete(manifest,acceptedIds.slice()); }catch(e){}
     }
   };
   this.isDone=function(){ return done; };
@@ -2967,14 +3188,27 @@ function vpRtdbPublish(transport,code,clips,compressFn){
   });
   return Promise.all(jobs).then(function(results){
     const published=results.filter(function(r){ return !r.skipped; });
-    return transport.put(base+'/meta',{v:1,ts:Date.now(),clips:published.length})
-      .then(function(){ return {published:published,skipped:results.filter(function(r){ return r.skipped; })}; });
+    /* apaga nós de clips que saíram do pacote (anfitrião deletou a voz):
+       sem isso o convidado baixava o clip velho de volta pelo fallback */
+    const keep={};
+    published.forEach(function(r){ keep[vpClipKey(r.action,r.slot)]=1; });
+    const removals=[];
+    VP_ACTIONS.forEach(function(action){
+      for(let slot=0;slot<3;slot++){
+        if(!keep[vpClipKey(action,slot)]) removals.push(transport.remove(base+'/'+action+'/'+slot).catch(function(){}));
+      }
+    });
+    return Promise.all(removals).then(function(){
+      return transport.put(base+'/meta',{v:1,ts:Date.now(),clips:published.length});
+    }).then(function(){ return {published:published,skipped:results.filter(function(r){ return r.skipped; })}; });
   });
 }
 function vpRtdbFetch(transport,code){
   return transport.get('rooms/'+code+'/voicepack').then(function(r){
     const tree=r&&r.value;
-    if(!tree||typeof tree!=='object') return {clips:[],denied:false};
+    /* found: existe pacote publicado (mesmo vazio) — só então a UI reconcilia
+       o cache; sem pacote/sem permissão, não mexe nos clips do canal de dados */
+    if(!tree||typeof tree!=='object') return {clips:[],denied:false,found:false};
     const clips=[], rejected=[];
     VP_ACTIONS.forEach(function(action){
       const bySlot=tree[action]; if(!bySlot||typeof bySlot!=='object') return;
@@ -2985,10 +3219,10 @@ function vpRtdbFetch(transport,code){
         clips.push({action:action,slot:+sk,type:n.type||'audio/webm',bytes:bytes});
       });
     });
-    return {clips:clips,rejected:rejected,denied:false};
+    return {clips:clips,rejected:rejected,denied:false,found:true};
   }).catch(function(e){
-    if(e&&(e.status===401||e.status===403)) return {clips:[],denied:true}; /* regras v5: sem nó voicepack */
-    return {clips:[],denied:false,error:String(e&&e.message||e)};
+    if(e&&(e.status===401||e.status===403)) return {clips:[],denied:true,found:false}; /* regras v5: sem nó voicepack */
+    return {clips:[],denied:false,found:false,error:String(e&&e.message||e)};
   });
 }
 
@@ -3260,7 +3494,7 @@ function onCustomElDone(cid,isErr){const el=customEls[cid];if(!el||!el._vTok)ret
   if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);}
 /* ---------- pacote de vozes do anfitrião (online) ---------- */
 function shareVoicesOn(){return !S.settings||S.settings.shareVoices!==false;}
-function onlineIsHost(){const o=G.online;return !!(o&&o.session&&o.session.mySeat===0&&!o.session.spectator);}
+function onlineIsHost(){const o=G.online;return !!(o&&o.session&&(o.session.isHost?o.session.isHost():(o.session.mySeat===0&&!o.session.spectator)));}
 function onlineShareActive(){const o=G.online;return !!(o&&o.session&&o.session.voiceShare===true);}
 const hostClips={},hostBuffers={},hostEls={},hostPickState={};
 ACTION_VOICES.forEach(a=>{hostPickState[a.id]={last:null};});
@@ -3275,6 +3509,32 @@ function hostEl(cid){if(!hostEls[cid]){const c=hostClips[cid];if(!c||!c.url)retu
   a.addEventListener('ended',()=>onHostElDone(cid,false));a.addEventListener('error',()=>onHostElDone(cid,true));hostEls[cid]=a;}return hostEls[cid];}
 function onHostElDone(cid,isErr){const el=hostEls[cid];if(!el||!el._vTok)return;const tok=el._vTok;el._vTok=null;
   if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);}
+function hostPackRemoveClip(id){
+  const c=hostClips[id]; if(!c)return;
+  customURLRevoke(c.url);
+  const el=hostEls[id]; if(el){try{el._vTok=null;el.pause();}catch(e){} delete hostEls[id];}
+  delete hostClips[id]; delete hostBuffers[id];
+  const st=hostPickState[c.action]; if(st&&st.last===id)st.last=null;
+}
+function hostPackReconcile(manifestClips,acceptedIds){
+  /* o manifesto é a verdade: clip fora dele foi apagado pelo anfitrião.
+     Com acceptedIds, clip do manifesto que não chegou íntegro também sai
+     (não toca a versão velha em cache). */
+  const keep={};
+  (manifestClips||[]).forEach(c=>{keep[c.action+':'+c.slot]=1;});
+  if(acceptedIds){const acc={};acceptedIds.forEach(id=>{acc[id]=1;});Object.keys(keep).forEach(id=>{if(!acc[id])delete keep[id];});}
+  Object.keys(hostClips).forEach(id=>{if(!keep[id])hostPackRemoveClip(id);});
+  vpRenderLobbyNote();
+}
+function hostPackReconcileRtdb(fetchedClips){
+  /* fallback RTDB: só mexe nos clips que vieram dele (os do canal de dados
+     são reconciliados pelo manifesto) e não sobrescreve clip do canal */
+  const keep={};
+  (fetchedClips||[]).forEach(c=>{keep[c.action+':'+c.slot]=1;});
+  Object.keys(hostClips).forEach(id=>{if(hostClips[id].source==='rtdb'&&!keep[id])hostPackRemoveClip(id);});
+  (fetchedClips||[]).forEach(c=>{const id=c.action+':'+c.slot;if(!(hostClips[id]&&hostClips[id].source==='dc'))hostPackAddClip(c,'rtdb');});
+  vpRenderLobbyNote();
+}
 function hostPackReset(){
   Object.keys(hostClips).forEach(id=>{customURLRevoke(hostClips[id].url);const el=hostEls[id];if(el){try{el._vTok=null;el.pause();}catch(e){}}});
   Object.keys(hostClips).forEach(k=>delete hostClips[k]);
@@ -3287,7 +3547,7 @@ function hostPackAddClip(clip,source){
   const blob=new Blob([clip.bytes],{type:clip.type||'audio/webm'});
   const id=clip.action+':'+clip.slot;
   const apply=buf=>{
-    if(hostClips[id])customURLRevoke(hostClips[id].url);
+    hostPackRemoveClip(id); /* troca limpa: URL/buffer/el velhos fora */
     hostClips[id]={id:id,action:clip.action,slot:clip.slot,blob:blob,type:clip.type||'audio/webm',
       dur:buf?buf.duration:0,url:customURLMake(blob),source:source||'dc'};
     if(buf)hostBuffers[id]=buf;
@@ -3315,7 +3575,7 @@ function vpWireDataChannel(dc,peerUid){
   if(!dc||VP.dcs.has(dc))return;
   VP.dcs.set(dc,peerUid||'');
   const o=G.online; if(!o)return;
-  const hostUid=o.is4?o.session.seatInfo(0).uid:o.session.meta&&o.session.meta.hostUid;
+  const hostUid=o.session.meta&&o.session.meta.hostUid;
   const peerIsHost=peerUid?peerUid===hostUid:!onlineIsHost();
   dc.onmessage=ev=>{
     let m=ev.data;
@@ -3331,8 +3591,9 @@ function vpWireDataChannel(dc,peerUid){
       if(!VP.receiver){
         VP.receiver=new DOMOnline.VoicePackReceiver({
           onClip:c=>hostPackAddClip(c,'dc'),
+          onManifest:m=>hostPackReconcile(m&&m.clips),
           onProgress:f=>{VP.progress=f;VP.receiving=f<1;vpRenderLobbyNote();},
-          onComplete:()=>{VP.receiving=false;VP.source='dc';vpRenderLobbyNote();},
+          onComplete:(m,accepted)=>{hostPackReconcile(m&&m.clips,accepted);VP.receiving=false;VP.source='dc';vpRenderLobbyNote();},
           onClear:()=>{hostPackReset();vpRenderLobbyNote();}
         });
       }
@@ -3406,7 +3667,7 @@ function vpFetchRtdb(){
   const o=G.online; if(!o||onlineIsHost()||VP.rtdbTried)return Promise.resolve(null);
   VP.rtdbTried=true;
   return DOMOnline.vpRtdbFetch(o.transport,o.session.code).then(r=>{
-    if(r&&r.clips&&r.clips.length){VP.source='rtdb';r.clips.forEach(c=>hostPackAddClip(c,'rtdb'));}
+    if(r&&r.found){if(VP.source!=='dc')VP.source='rtdb';hostPackReconcileRtdb(r.clips||[]);}
     vpRenderLobbyNote();return r;
   }).catch(()=>null);
 }
@@ -3421,7 +3682,7 @@ function vpResync(){
     }
   }else if(onlineShareActive()){
     VP.dcs.forEach((uid,dc)=>{
-      const hostUid=o.is4?o.session.seatInfo(0).uid:(o.session.meta&&o.session.meta.hostUid);
+      const hostUid=o.session.meta&&o.session.meta.hostUid;
       if(uid===hostUid&&dc.readyState==='open'){VP.receiving=true;try{DOMOnline.vpSendRequest(x=>dc.send(x));}catch(e){}}
     });
     VP.rtdbTried=false; vpFetchRtdb();
@@ -3623,13 +3884,132 @@ function toast(msg,ms){const t=$('toast');t.textContent=msg;t.classList.add('sho
   clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms||2200);}
 function phrase(txt,ms){const p=$('phrase');p.textContent=txt;p.classList.add('show');
   clearTimeout(p._h);p._h=setTimeout(()=>p.classList.remove('show'),ms||1600);}
-function showScreen(id){
-  ['menu','modeSel','diffSel','how','settings','voices','online','lobby','game'].forEach(s=>{const el=$(s);if(el)el.classList.toggle('on',s===id);});
-  if(id==='game'){scheduleResize();startLoop();}else{stopLoop();}
+/* ---------- navegação por histórico ----------
+   O menu do jogo é a base (depth 0) e a ÚNICA tela com o botão
+   "← Resenha Games". Toda tela nova entra com pushState; o voltar do
+   celular (popstate) anda UMA tela por vez. Botões "← Voltar" chamam
+   history.back(). Sair de partida/sala desenrola a pilha até a base
+   (navExitTo), então o voltar nunca ressuscita uma partida encerrada.
+   Popup aberto consome o voltar (fecha/confirma antes de trocar de
+   tela); voltar na partida pede confirmação; voltar no lobby sai da
+   sala limpo. */
+const NAV={cur:'menu',depth:0,pendingExit:null,gameActive:false,exitConfirmOpen:false,pendingOnlinePop:null};
+function navState(id,depth){return{dominoNav:1,screen:id,depth:depth};}
+function pushNav(id){NAV.depth++;NAV.cur=id;try{history.pushState(navState(id,NAV.depth),'');}catch(e){}}
+function replaceNav(id,depth){NAV.cur=id;NAV.depth=depth;try{history.replaceState(navState(id,depth),'');}catch(e){}}
+try{history.replaceState(navState('menu',0),'');}catch(e){}
+function showScreenRaw(id){
+  /* estatísticas ANTES de mostrar a tela: o primeiro frame já vem certo */
   if(id==='menu')refreshMenu();
   if(id==='settings')refreshSettings();
   if(id==='voices')refreshVoices();
+  ['menu','modeSel','diffSel','how','settings','voices','online','lobby','game'].forEach(s=>{const el=$(s);if(el)el.classList.toggle('on',s===id);});
+  if(id==='game'){scheduleResize();startLoop();}else{stopLoop();}
 }
+function showScreen(id){
+  if(id===NAV.cur){showScreenRaw(id);return;}
+  pushNav(id);showScreenRaw(id);
+}
+function navBack(fallback){
+  if(NAV.depth>0){try{history.back();return;}catch(e){}}
+  const t=fallback||'menu';replaceNav(t,0);showScreenRaw(t);
+}
+function navExitTo(target){
+  target=target||'menu';
+  if(NAV.depth<=0&&NAV.pendingExit==null){
+    if(target==='menu'){NAV.cur='menu';showScreenRaw('menu');}
+    else{if(typeof setupOnlineScreen==='function')setupOnlineScreen();pushNav(target);showScreenRaw(target);}
+    return;
+  }
+  /* desenrola até a base; o popstate mostra o destino. Mostrar antes
+     abriria uma janela em que um voltar rápido cairia no vazio. */
+  if(NAV.pendingExit!=null){NAV.pendingExit=target;return;}
+  NAV.pendingExit=target;
+  try{history.go(-NAV.depth);}catch(e){}
+  setTimeout(function(){
+    if(NAV.pendingExit!==target)return;
+    NAV.pendingExit=null;replaceNav(target,target==='menu'?0:1);
+    if(target==='online'&&typeof setupOnlineScreen==='function')setupOnlineScreen();
+    showScreenRaw(target);
+  },400);
+}
+function popKind(){
+  if(!$('pop').classList.contains('on'))return null;
+  if($('popExitYes'))return 'exitConfirm';
+  if($('popResume'))return 'pauseOffline';
+  if($('popResumeOnline'))return 'pauseOnline';
+  if($('popResetYes'))return 'reset';
+  if($('popMicYes'))return 'mic';
+  if($('popNextOnline'))return 'roundOnline';
+  if($('popRematchOnline'))return 'matchOnline';
+  if($('popNext'))return 'roundOffline';
+  if($('popRematch'))return 'matchOffline';
+  return 'generic';
+}
+function handleModalBack(){
+  const k=popKind();
+  if(k==='pauseOffline'){$('popResume').click();return;}
+  if(k==='pauseOnline'){$('popResumeOnline').click();return;}
+  if(k==='reset'){$('popResetNo').click();return;}
+  if(k==='mic'){$('popMicNo').click();return;}
+  if(k==='exitConfirm'){$('popExitNo').click();return;}
+  if(k==='roundOffline'||k==='matchOffline'){$('pop').classList.remove('on');G.roundPopShown=false;return;}
+  /* no online, fechar o pop de rodada/partida prenderia o jogador sem o
+     botão de pronto: o voltar vira a confirmação de saída (cancelar
+     mostra o pop de novo) */
+  if(k==='roundOnline'){NAV.pendingOnlinePop=function(){showOnlineRoundPop(OU.lastRoundResult);};showExitConfirm();return;}
+  if(k==='matchOnline'){NAV.pendingOnlinePop=function(){showOnlineMatchPop(G.online.session.pub);};showExitConfirm();return;}
+  $('pop').classList.remove('on');
+}
+window.addEventListener('popstate',function(e){
+  const st=e.state;
+  const target=(st&&st.dominoNav)?st.screen:null;
+  const targetDepth=(st&&st.dominoNav)?(st.depth||0):0;
+  /* saída programada (quit/leave): desenrola até a base e completa o destino */
+  if(NAV.pendingExit!=null){
+    if(targetDepth>0){NAV.depth=targetDepth;try{history.go(-targetDepth);}catch(err){}return;}
+    const t=NAV.pendingExit;NAV.pendingExit=null;
+    NAV.depth=targetDepth;
+    if(t==='menu'){NAV.cur='menu';showScreenRaw('menu');}
+    else{if(typeof setupOnlineScreen==='function')setupOnlineScreen();pushNav(t);showScreenRaw(t);}
+    return;
+  }
+  /* painel de emotes aberto: o voltar fecha o painel */
+  if(typeof emotePanelOpen==='function'&&emotePanelOpen()){
+    setEmotePanel(false);
+    try{history.pushState(navState(NAV.cur,NAV.depth),'');}catch(err){}
+    return;
+  }
+  /* popup aberto: o voltar é do popup, a tela fica */
+  if($('pop').classList.contains('on')){
+    handleModalBack();
+    try{history.pushState(navState(NAV.cur,NAV.depth),'');}catch(err){}
+    return;
+  }
+  if(!target){replaceNav('menu',0);showScreenRaw('menu');return;}
+  /* voltar na partida: confirma antes de sair (consome este voltar) */
+  if(NAV.cur==='game'&&target!=='game'){
+    try{history.pushState(navState('game',NAV.depth),'');}catch(err){}
+    showExitConfirm();
+    return;
+  }
+  /* voltar no lobby: sai da sala limpo e cai na tela anterior */
+  if(NAV.cur==='lobby'&&target!=='lobby'){
+    if(typeof onlineCleanupLeave==='function')onlineCleanupLeave(false);
+    NAV.cur=target;NAV.depth=targetDepth;
+    if(target==='online'&&typeof setupOnlineScreen==='function')setupOnlineScreen();
+    showScreenRaw(target);
+    return;
+  }
+  /* entradas velhas (forward pra partida/sala já encerrada): desenrola pra base */
+  if(target==='game'&&!NAV.gameActive){NAV.depth=targetDepth;navExitTo('menu');return;}
+  if(target==='lobby'&&!G.online){NAV.depth=targetDepth;navExitTo('online');return;}
+  /* sair das vozes gravando: cancela igual ao botão Voltar */
+  if(NAV.cur==='voices'&&target!=='voices'){try{recCancel(false);previewStop();}catch(err){}}
+  NAV.cur=target;NAV.depth=targetDepth;
+  if(target==='online'&&typeof setupOnlineScreen==='function')setupOnlineScreen();
+  showScreenRaw(target);
+});
 function refreshMenu(){
   $('menuStars').textContent='⭐ '+totalStars()+' / 36 estrelas';
   $('menuRecord').textContent='🏆 Partidas: '+S.records.wins+'V – '+S.records.losses+'D';
@@ -4193,6 +4573,7 @@ function showActionBtns(draw,pass){$('btnDraw').hidden=!draw;$('btnPass').hidden
 function bubble(player,text,ms){G.bubble={player,text,until:performance.now()+(ms||2200)};}
 function startMatch(mode,diff){
   clearTimers();stopVoice();
+  NAV.gameActive=true;
   G.mode=mode;G.diff=diff;G.paused=false;G.busy=false;G.selected=null;G.finalRoundInfo=null;
   G.starsBefore=totalStars();
   G.st=C.createMatch({mode,difficulty:diff});
@@ -4383,9 +4764,23 @@ function showMatchPop(info){
 }
 function quitToMenu(){
   if(G.online){onlineLeaveToMenu();return;}
-  clearTimers();stopVoice();G.paused=false;G.busy=false;
+  clearTimers();stopVoice();G.paused=false;G.busy=false;NAV.gameActive=false;
   $('pop').classList.remove('on');
-  showScreen('menu');
+  navExitTo('menu');
+}
+/* voltar do celular na partida offline: confirma antes de sair
+   (mesma semântica da pausa: congela timers; cancelar retoma) */
+function showExitConfirmOffline(){
+  G.paused=true;clearTimers();
+  const card=$('popCard');
+  card.innerHTML='<h2>🚪 Sair da partida?</h2><p>A partida atual será encerrada.</p>'+
+    '<div class="popBtns"><button class="bigbtn" id="popExitNo" type="button">▶ CONTINUAR JOGANDO</button>'+
+    '<button class="bigbtn alt" id="popExitYes" type="button">SAIR</button></div>';
+  $('pop').classList.add('on');
+  $('popExitNo').addEventListener('click',()=>{$('pop').classList.remove('on');G.paused=false;
+    if(G.st&&!G.st.roundActive&&G.finalRoundInfo&&!G.roundPopShown){G.busy=true;showRoundPop(G.finalRoundInfo,G.finalReason,G.finalBateu);}
+    else{G.busy=false;proceedTurn();}});
+  $('popExitYes').addEventListener('click',()=>{quitToMenu();});
 }
 /* ---------- pausa / fullscreen ---------- */
 $('btnPause').addEventListener('click',()=>{
@@ -4425,9 +4820,9 @@ $('btnSettings').addEventListener('click',()=>showScreen('settings'));
 $('btnMode1v1').addEventListener('click',()=>{G.mode='1v1';$('diffTitle').textContent='🍺 Contra o Tião — dificuldade';showScreen('diffSel');});
 $('btnModeDuplas').addEventListener('click',()=>{G.mode='duplas';$('diffTitle').textContent='👵 Mesa de 4 — dificuldade deles';showScreen('diffSel');});
 document.querySelectorAll('.diffBtn').forEach(b=>b.addEventListener('click',()=>{audio();startMatch(G.mode,b.dataset.diff);}));
-document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.back||'menu')));
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>navBack(b.dataset.back||'menu')));
 $('btnVoices').addEventListener('click',()=>showScreen('voices'));
-$('btnVoicesBack').addEventListener('click',()=>{recCancel(false);previewStop();showScreen('settings');});
+$('btnVoicesBack').addEventListener('click',()=>{recCancel(false);previewStop();navBack('settings');});
 $('btnVoicesResetAll').addEventListener('click',()=>{resetAllVoices().then(()=>{toast('↩ Todas as vozes restauradas');refreshVoices();});});
 $('tglSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();refreshSettings();if(!S.settings.sound)stopVoice();});
 $('tglShareVoices').addEventListener('click',()=>{S.settings.shareVoices=!shareVoicesOn();store.save();refreshSettings();
@@ -4485,23 +4880,31 @@ function onSessionEvent(type,data){
   else if(type==='state'){ syncOnlineGame(); }
   else if(type==='presence'){ renderLobby(); renderOnlineOverlays(); }
   else if(type==='converted'){ toast('🤖 '+s.seatName(data.seat)+' assumiu o assento'); }
+  else if(type==='swapRequest'){ renderLobby(); toast('🔄 '+data.fromName+' quer trocar de lugar contigo'); }
+  else if(type==='swapSent'||type==='swapAccepted'){ renderLobby(); }
+  else if(type==='swapDone'){ renderLobby(); toast('🔄 Troca feita! Novo assento: '+(data.mySeat+1)); }
+  else if(type==='swapFailed'){ renderLobby(); toast('⚠️ '+data.message); }
+  else if(type==='swapDeclined'){ renderLobby(); }
   else if(type==='emote'){ bubble(onlineViewIdx(data.fromSeat==null?1:data.fromSeat),data.value,2600);
     const mb=$('msgBtn'); if(mb){ mb.classList.remove('ping'); void mb.offsetWidth; mb.classList.add('ping'); } }
   else if(type==='desync'){ toast('⚠️ Jogada estranha detectada — estado conferido'); }
   else if(type==='error'){ toast('⚠️ '+data.message); }
-  else if(type==='roomGone'){ toast('A sala foi encerrada 😕'); onlineLeaveToMenu('online'); }
+  else if(type==='roomGone'){ toast('A sala foi encerrada 😕'); onlineLeaveToMenu('online',{clearSession:true}); }
 }
 function onlineViewIdx(seat){
   const o=G.online; if(!o)return seat;
   if(o.is4) return DOMOnline.viewIdx4(o.session.mySeat<0?0:o.session.mySeat,seat);
   return seat===o.session.mySeat?0:1;
 }
-function enterOnline(){
-  showScreen('online');
+function setupOnlineScreen(){
   $('localBadge').hidden=onlineKind()!=='local';
   try{ const n=localStorage.getItem('domino_nick'); if(n&&!$('nickInput').value)$('nickInput').value=n; }catch(e){}
   const saved=loadOnlineSession();
   $('btnRejoin').hidden=!saved; if(saved)$('rejoinCode').textContent=saved.code;
+}
+function enterOnline(){
+  setupOnlineScreen();
+  showScreen('online');
 }
 function readNick(){ const n=$('nickInput').value.trim().slice(0,14); if(n){ try{localStorage.setItem('domino_nick',n);}catch(e){} } return n; }
 function setOnlineBusy(b){ $('btnCreateRoom').disabled=b; $('btnJoinRoom').disabled=b; $('btnRejoin').disabled=b; }
@@ -4551,7 +4954,7 @@ function renderLobby(){
     '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.mySeat===0,!!hostName&&hostName!=='…')+'"></span>😎 '+escHtml(hostName)+(s.mySeat===0?' (você)':'')+' · anfitrião</div>'+
     '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.mySeat===1,!!guestName)+'"></span>🙂 '+(guestName?escHtml(guestName)+(s.mySeat===1?' (você)':''):'Aguardando amigo…')+'</div>';
   const startBtn=$('btnStartOnline');
-  if(s.mySeat===0){
+  if(s.isHost()){
     startBtn.disabled=!(meta&&meta.guestUid)||!!OU.dealing;
     startBtn.textContent=OU.dealing?'⏳ DISTRIBUINDO AS PEDRAS…':'▶ COMEÇAR PARTIDA';
     $('lobbyStatus').textContent=!(meta&&meta.guestUid)?'Aguardando o amigo entrar… manda o código pra ele!':
@@ -4574,12 +4977,14 @@ function renderLobby4(){
     const pr=s.presenceOf(seat);
     return pr==='online'?' on':(pr==='offline'?'':' wait');
   };
+  const hostUid=meta&&meta.hostUid;
   let html='';
   for(let seat=0;seat<4;seat++){
     const i=s.seatInfo(seat);
     const teamTag=mode==='duplas'?('<span class="teamTag">Dupla '+(seat%2===0?'A':'B')+'</span>'):'';
     if(i.uid){
-      html+='<div class="seatRow"><span class="pDot'+dotCls(seat)+'"></span>'+i.emoji+' '+escHtml(i.name)+(seat===s.mySeat&&!s.spectator?' (você)':'')+(seat===0?' · anfitrião':'')+teamTag+'</div>';
+      const canSwap=!s.spectator&&seat!==s.mySeat&&!i.bot;
+      html+='<div class="seatRow"><span class="pDot'+dotCls(seat)+'"></span>'+i.emoji+' '+escHtml(i.name)+(seat===s.mySeat&&!s.spectator?' (você)':'')+(i.uid===hostUid?' · anfitrião':'')+teamTag+(canSwap?'<button type="button" data-swap="'+seat+'">🔄 Trocar</button>':'')+'</div>';
     }else{
       html+='<div class="seatRow"><span class="pDot"></span>🪑 Assento livre'+teamTag+(!s.spectator?'<button type="button" data-seat="'+seat+'">Sentar aqui</button>':'')+'</div>';
     }
@@ -4588,12 +4993,28 @@ function renderLobby4(){
   document.querySelectorAll('#lobbyPlayers [data-seat]').forEach(function(b){
     b.addEventListener('click',function(){ audio(); s.moveSeat(+b.dataset.seat).then(function(){ renderLobby4(); },function(e){ toast('⚠️ '+e.message); }); });
   });
-  $('botDiffRow').hidden=s.mySeat!==0||s.spectator;
+  document.querySelectorAll('#lobbyPlayers [data-swap]').forEach(function(b){
+    b.addEventListener('click',function(){ audio(); b.disabled=true; s.swapSeat(+b.dataset.swap).then(function(){ renderLobby4(); },function(e){ renderLobby4(); toast('⚠️ '+e.message); }); });
+  });
+  const swapBox=$('swapBox');
+  if(swapBox){
+    const req=s._pendingSwapReq;
+    if(req&&Date.now()-(req.ts||0)<=30000){
+      swapBox.hidden=false; swapBox.className='swapBox';
+      swapBox.innerHTML='🔄 '+escHtml(req.fromName)+' quer trocar de lugar contigo <button type="button" data-swap-accept="1">Aceitar</button><button type="button" class="alt" data-swap-decline="1">Recusar</button>';
+      swapBox.querySelector('[data-swap-accept]').addEventListener('click',function(){ audio(); s.acceptSwap().then(function(){ renderLobby4(); },function(e){ renderLobby4(); toast('⚠️ '+e.message); }); });
+      swapBox.querySelector('[data-swap-decline]').addEventListener('click',function(){ audio(); s.declineSwap().then(function(){ renderLobby4(); }); });
+    }else if(s._swap){
+      swapBox.hidden=false; swapBox.className='swapBox';
+      swapBox.textContent=s._swap.phase==='waitingAck'?'⏳ Pedido de troca enviado…':'🔄 Trocando de lugar…';
+    }else{ swapBox.hidden=true; swapBox.innerHTML=''; }
+  }
+  $('botDiffRow').hidden=!s.isHost();
   document.querySelectorAll('#botDiffPick .modePickBtn').forEach(function(b){ b.classList.toggle('on',meta&&meta.botDiff===b.dataset.botdiff); });
   const humans=s.humanSeats().length;
   const startBtn=$('btnStartOnline');
   if(s.spectator){ startBtn.disabled=true; startBtn.textContent='👀 ASSISTINDO'; $('lobbyStatus').textContent='Teu assento virou bot 🤖 — tu estás assistindo a partida.'; }
-  else if(s.mySeat===0){
+  else if(s.isHost()){
     startBtn.disabled=humans<2||!!OU.dealing;
     startBtn.textContent=OU.dealing?'⏳ DISTRIBUINDO AS PEDRAS…':'▶ COMEÇAR PARTIDA';
     $('lobbyStatus').textContent=humans<2?'Aguardando amigos entrarem… manda o código! ('+humans+'/4)':
@@ -4610,7 +5031,7 @@ function syncOnlineGame(){
   if(pub.status==='lobby'){ renderLobby(); return; }
   const inGame=$('game').classList.contains('on');
   G.st=s.viewState();
-  if(!inGame){ showScreen('game'); resize(); }
+  if(!inGame){ NAV.gameActive=true; showScreen('game'); resize(); }
   if(!OU.woTimer) OU.woTimer=setInterval(renderOnlineOverlays,1000);
   const la=pub.lastAction||{};
   const isNewAction=la.seq>OU.lastSeq;
@@ -4694,6 +5115,8 @@ function onlineWonRound(result){
   return result.winnerSeat===s.mySeat;
 }
 function showOnlineRoundPop(result){
+  OU.lastRoundResult=result;
+  if(NAV.exitConfirmOpen){ NAV.pendingOnlinePop=function(){showOnlineRoundPop(result);}; return; }
   const o=G.online, s=o.session, mine=onlineWonRound(result);
   if(o.is4){ showOnlineRoundPop4(result,mine); return; }
   const card=$('popCard'); let title,sub;
@@ -4742,6 +5165,7 @@ function onlineMatchEndFx(pub){
   later(function(){ showOnlineMatchPop(pub); },1600);
 }
 function showOnlineMatchPop(pub){
+  if(NAV.exitConfirmOpen){ NAV.pendingOnlinePop=function(){showOnlineMatchPop(pub);}; return; }
   const o=G.online, s=o.session, result=pub.roundEnd?pub.roundEnd.result:null,
     won=o.is4?(pub.mode==='duplas'?pub.matchWinner===s.mySeat%2:pub.matchWinnerSeat===s.mySeat):pub.matchWinner===s.mySeat;
   const gained=totalStars()-G.starsBefore;
@@ -4826,18 +5250,45 @@ function onlinePause(){
   $('popResumeOnline').addEventListener('click',function(){ $('pop').classList.remove('on'); G.paused=false; syncOnlineGame(); });
   $('popQuitOnline').addEventListener('click',function(){ onlineLeaveToMenu('menu'); });
 }
-function onlineLeaveToMenu(target){
-  const o=G.online; if(!o){ showScreen(target||'menu'); return; }
+/* limpeza de saída da sala (presença, voz, timers) sem navegar.
+   A sessão salva fica (VOLTAR PRA SALA continua valendo), menos quando a
+   sala morre junto: anfitrião saindo do lobby apaga a sala, e roomGone
+   já é sala encerrada. */
+function onlineCleanupLeave(clearSession){
+  const o=G.online; if(!o)return false;
   clearTimers(); stopVoice();
   if(o.voice){ try{ o.voice.hangup(); }catch(e){} }
   if(OU.woTimer){ clearInterval(OU.woTimer); OU.woTimer=null; }
-  const s=o.session; G.online=null; G.paused=false; G.busy=false; G.voicePartnerTalking=false;
+  const s=o.session;
+  const roomDestroyed=(s.isHost?s.isHost():s.mySeat===0)&&s.pub&&s.pub.status==='lobby';
+  G.online=null; G.paused=false; G.busy=false; G.voicePartnerTalking=false; NAV.gameActive=false;
   hostPackReset(); VP.dcs.clear(); VP.receiver=null;
   if(masterGain)masterGain.gain.value=0.9;
   $('pop').classList.remove('on');
-  hideOnlineOverlays(); clearOnlineSession();
+  hideOnlineOverlays();
+  if(clearSession||roomDestroyed) clearOnlineSession();
   s.leave().catch(function(){});
-  showScreen(target||'menu');
+  return true;
+}
+function onlineLeaveToMenu(target,opts){
+  onlineCleanupLeave(!!(opts&&opts.clearSession));
+  navExitTo(target||'menu');
+}
+/* voltar do celular na partida online: confirma antes de sair da sala */
+function showExitConfirmOnline(){
+  G.paused=true; NAV.exitConfirmOpen=true;
+  const card=$('popCard');
+  card.innerHTML='<h2>🚪 Sair da partida?</h2><p>Tu vais sair da sala '+G.online.session.code+'.</p>'+
+    '<p style="font-size:14px">Dá pra voltar depois pelo VOLTAR PRA SALA 😉</p>'+
+    '<div class="popBtns"><button class="bigbtn" id="popExitNo" type="button">▶ CONTINUAR JOGANDO</button>'+
+    '<button class="bigbtn alt" id="popExitYes" type="button">🚪 SAIR DA SALA</button></div>';
+  $('pop').classList.add('on');
+  $('popExitNo').addEventListener('click',function(){ $('pop').classList.remove('on'); G.paused=false; NAV.exitConfirmOpen=false;
+    if(NAV.pendingOnlinePop){ const f=NAV.pendingOnlinePop; NAV.pendingOnlinePop=null; f(); } else syncOnlineGame(); });
+  $('popExitYes').addEventListener('click',function(){ NAV.exitConfirmOpen=false; NAV.pendingOnlinePop=null; onlineLeaveToMenu('online'); });
+}
+function showExitConfirm(){
+  if(G.online) showExitConfirmOnline(); else showExitConfirmOffline();
 }
 function hideOnlineOverlays(){
   $('dcBanner').hidden=true; $('msgBtn').hidden=true; $('emotePanel').hidden=true; $('msgBtn').classList.remove('open');
