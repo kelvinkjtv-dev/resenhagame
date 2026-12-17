@@ -235,7 +235,6 @@
                 color:#ffe082;flex-wrap:wrap}
   .popup .btn-col{display:flex;flex-direction:column;gap:9px}
   .popup .btn-row{width:100%}
-  .popup .hub-line{margin-top:12px}
   @media (max-height:500px){
     .popup{padding:12px 18px}.popup .stars-big{font-size:34px}.popup .stats{margin-bottom:8px}
     .popup .frase{font-size:15px}
@@ -330,15 +329,15 @@
   <section class="screen on" id="menu">
     <div class="menu-art" aria-hidden="true"></div>
     <div class="topbar">
-      <a class="hub-btn" href="../">← Resenha Games</a>
+      <a class="hub-btn" id="hubBtn" href="../">← Resenha Games</a>
       <button class="icon-btn full-pill" id="btnFullMenu" aria-label="Tela cheia">⛶ Tela cheia</button>
     </div>
     <div class="menu-bottom">
       <div class="menu-chips">
-        <span class="menu-chip" id="menuWorld">🏠 Mundo 1 • Saindo de casa</span>
-        <span class="menu-chip" id="menuStars">⭐ 0/36</span>
-        <span class="menu-chip" id="menuHint">👩 Fases 4–6: a patroa persegue!</span>
-        <span class="menu-chip" id="menuRecord">♾️ Recorde: 0m</span>
+        <span class="menu-chip" id="menuWorld">🏠 …</span>
+        <span class="menu-chip" id="menuStars">⭐ …/90</span>
+        <span class="menu-chip" id="menuHint">…</span>
+        <span class="menu-chip" id="menuRecord">♾️ Recorde: …</span>
       </div>
       <button class="big-btn" id="btnPlay">▶ JOGAR</button>
       <div class="btn-row">
@@ -348,6 +347,29 @@
       </div>
     </div>
   </section>
+  <script data-cpb-early="menu-stats">
+  /* Estatísticas do menu ANTES da primeira pintura: lê o save salvo e já
+     escreve estrelas/recorde/mundo reais nos chips — sem piscar 0.
+     Manter em sincronia com refreshMenu()/WORLDS/TEST_UNLOCK_ALL do
+     script principal (que reescreve os mesmos valores ao iniciar). */
+  (function(){ try{
+    var s={}; try{ s=JSON.parse(localStorage.getItem("corre-pro-bar-v1"))||{}; }catch(e){}
+    var stars=s.stars||[], tot=0, i;
+    for(i=0;i<stars.length;i++) tot+=(stars[i]||0);
+    var W=[["🏠","Saindo de casa","👩 Fases 4–6: a patroa persegue!"],
+           ["🏖️","Praia do Happy Hour","🚲 A patroa vem de bicicleta!"],
+           ["🏙️","Centro da Cidade","🚲 A patroa vem de bike no centro!"],
+           ["🌅","Feirão da Madrugada","👩 A patroa tá no feirão também!"],
+           ["🌳","Sítio do Zé","🐐 Cuidado com o bode bravo!"]];
+    var n=0; while(n<30&&stars[n]) n++; if(n>=30) n=0;
+    var w=Math.floor(n/6), Wd=W[w]||W[0], el;
+    el=document.getElementById("menuStars"); if(el) el.textContent="⭐ "+tot+"/90 · 🧪 TESTE: tudo liberado";
+    el=document.getElementById("menuRecord"); if(el) el.textContent="♾️ Recorde: "+(s.record||0)+"m";
+    el=document.getElementById("menuWorld"); if(el) el.textContent=Wd[0]+" Mundo "+(w+1)+" • "+Wd[1];
+    el=document.getElementById("menuHint"); if(el) el.textContent=Wd[2];
+    el=document.getElementById("btnPlay"); if(el) el.textContent=tot===0?"▶ JOGAR":"▶ JOGAR — Mundo "+(w+1)+" • Fase "+((n%6)+1);
+  }catch(e){} })();
+  </script>
   <section class="screen panel-screen" id="levels">
     <div class="panel-head">
       <button class="back-btn" data-back aria-label="Voltar">←</button>
@@ -404,9 +426,7 @@
           <button class="mid-btn" id="btnFullPause">⛶ Tela cheia</button>
         </div>
         <button class="mid-btn" id="btnQuitLevels">🗺️ Fases</button>
-      </div>
-      <div class="hub-line">
-        <a class="hub-btn" href="../">← Resenha Games</a>
+        <button class="mid-btn" id="btnQuitMenu">🏠 Menu</button>
       </div>
     </div>
   </section>
@@ -426,9 +446,6 @@
         </div>
         <button class="mid-btn green" id="btnShare">💬 Compartilhar no WhatsApp</button>
       </div>
-      <div class="hub-line">
-        <a class="hub-btn" href="../">← Resenha Games</a>
-      </div>
     </div>
   </section>
   <section class="screen popup-screen" id="caught">
@@ -438,9 +455,6 @@
       <div class="stats"><span id="caughtHearts">❤️❤️🖤</span></div>
       <div class="btn-col">
         <button class="mid-btn gold" id="btnCaughtGo">🏃 Escapar e continuar!</button>
-      </div>
-      <div class="hub-line">
-        <a class="hub-btn" href="../">← Resenha Games</a>
       </div>
     </div>
   </section>
@@ -458,9 +472,6 @@
           <button class="mid-btn green" id="btnEndShare">💬 WhatsApp</button>
         </div>
       </div>
-      <div class="hub-line">
-        <a class="hub-btn" href="../">← Resenha Games</a>
-      </div>
     </div>
   </section>
   <section class="screen popup-screen" id="lose">
@@ -470,9 +481,6 @@
       <div class="btn-col">
         <button class="mid-btn gold" id="btnRetry">↻ Tentar de novo</button>
         <button class="mid-btn" id="btnLoseLevels">🗺️ Fases</button>
-      </div>
-      <div class="hub-line">
-        <a class="hub-btn" href="../">← Resenha Games</a>
       </div>
     </div>
   </section>
@@ -1449,9 +1457,11 @@ window.addEventListener("keydown",function(e){
   if(["ArrowLeft","ArrowRight","ArrowUp","Space"].indexOf(e.code)>=0) e.preventDefault();
   if(KEYMAP[e.code]) input[KEYMAP[e.code]]=true;
   if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){ if(!e.repeat){ audio(); pressJump(); } }
-  if(e.code==="KeyP"||e.code==="Escape"){ if(S.screen==="playing") pauseGame(); else if(S.screen==="paused") resumeGame(); }
+  if(e.code==="KeyP"){ if(S.screen==="playing") pauseGame(); else if(S.screen==="paused") resumeGame(); }
+  if(e.code==="Escape"){ if(S.screen==="playing") pauseGame(); else if(S.screen==="paused") resumeGame();
+    else if(S.screen!=="menu") navGoBack(); }
   if(e.code==="Enter"){ if(S.screen==="menu") startLevel(nextLevel());
-    else if(S.screen==="caught") showScreen("playing"); }
+    else if(S.screen==="caught") navGoBack(); }
 });
 window.addEventListener("keyup",function(e){
   if(KEYMAP[e.code]) input[KEYMAP[e.code]]=false;
@@ -1498,7 +1508,7 @@ function cloneLevel(i){
     cocos:(L.cocos||[]).map(function(c,i){ return {x:c.x,timer:1.1+i*0.9,drop:null}; })
   };
 }
-function startLevel(i){
+function startLevel(i,opts){
   S.level=i;
   var L=cloneLevel(i);
   G={ L:L, t:0, timeLeft:L.tempo, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false,
@@ -1511,7 +1521,7 @@ function startLevel(i){
   carrinhoAlt=0; vovoAlt=0;
   voicePending=null; animalPending=null; /* filas de áudio não vazam entre fases */
   input.left=input.right=input.jump=input.jumpPressed=false;
-  showScreen("playing");
+  showScreen("playing",opts);
   if(L.bike) toast("🚲 A PATROA VEM DE BIKE!","Mundo "+mundoOf(i)+" • Fase "+((i%6)+1)+" — "+L.nome+" • Não para, Zé!");
   else if(L.esposa) toast("👩 A PATROA VEM AÍ!","Mundo "+mundoOf(i)+" • Fase "+((i%6)+1)+" — "+L.nome+" • Corre sem parar! 🩴");
   else toast("Mundo "+mundoOf(i)+" • Fase "+((i%6)+1)+" — "+L.nome,"Chega no bar antes do happy hour acabar! 🍺");
@@ -1524,7 +1534,7 @@ function nextLevel(){
 /* ===== MODO INFINITO: corrida sem fim, patroa cada vez mais rápida ===== */
 var PX_PER_M=24;
 function endlessDiff(){ return Math.min(1,(G?G.dist:0)/1600); }
-function startEndless(){
+function startEndless(opts){
   S.level=-1;
   var L={ idx:-1, nome:"Modo Infinito", tema:"rua", tempo:9999, largura:1e9, goalX:1e9,
     plats:[{x:-120,y:GY,w:1020,h:420,type:"ground"}], cans:[], foes:[], puddles:[], powers:[], checks:[], signs:[],
@@ -1543,7 +1553,7 @@ function startEndless(){
   carrinhoAlt=0; vovoAlt=0;
   input.left=input.right=input.jump=input.jumpPressed=false;
   while(G.nextX<G.p.x+2600) genChunk();
-  showScreen("playing");
+  showScreen("playing",opts);
   toast("♾️ MODO INFINITO","Corre, Zé! A patroa não cansa nunca! 👩");
   updateHUD();
 }
@@ -2562,7 +2572,10 @@ function pauseGame(){ if(S.screen==="playing"){
   stopVoice();
   document.getElementById("btnQuitLevels").textContent=G&&G.endless?"🏠 Menu":"🗺️ Fases";
   showScreen("paused"); sfx.click(); } }
-function resumeGame(){ if(S.screen==="paused"){ showScreen("playing"); sfx.click(); } }
+function resumeGame(){ if(S.screen==="paused"){ sfx.click();
+  var top=navStack[navDepth];
+  if(top&&top.screen==="paused") navGoBack(); /* fecha a pausa: popstate retoma o jogo */
+  else showScreen("playing",{replace:true}); } }
 
 /* ---------- desenho ---------- */
 var THEMES={
@@ -4070,8 +4083,54 @@ function draw(){
 
 /* ---------- telas / HUD ---------- */
 var SCREENS=["menu","levels","config","voices","voiceDetail","pause","win","lose","caught","endlessEnd"];
-function showScreen(name){
+
+/* ---------- navegação por histórico ----------
+   Menu = estado base (depth 0) e ÚNICA tela com o botão "← Resenha
+   Games" (href="../"). Cada transição empilha pushState({screen,...});
+   o voltar do celular (popstate) anda UMA tela pra trás. Os botões
+   "← Voltar" chamam history.back(). Voltar durante o jogo abre a
+   pausa (nunca cai direto no hub nem no menu); popups fecham
+   primeiro. Recarregar a página volta pro menu (replaceState na
+   inicialização). Sair da tela cheia não é combatido: nenhum
+   handler de navegação chama requestFullscreen. */
+var HIST=(typeof history!=="undefined"&&history&&typeof history.pushState==="function")?history:null;
+var navStack=[{screen:"menu"}], navDepth=0, navPending=null;
+function navEntryFor(name){
+  var e={screen:name};
+  if(name==="levels") e.world=S.worldSel||0;
+  if(name==="voiceDetail"){
+    e.char=(typeof voiceCharSel!=="undefined")?voiceCharSel:null;
+    e.rec=(typeof recState!=="undefined"&&recState.mode!=="idle")?recState.key:null;
+  }
+  if(name==="playing"){ e.level=S.level; e.endless=!!(G&&G.endless); }
+  return e;
+}
+function navSame(a,b){
+  return !!a&&!!b&&a.screen===b.screen&&(a.world||0)===(b.world||0)&&
+    (a.char||null)===(b.char||null)&&(a.rec||null)===(b.rec||null);
+}
+function navStateObj(e,depth){
+  return {cpb:1,depth:depth,screen:e.screen,world:e.world,char:e.char,
+          level:e.level,endless:!!e.endless,rec:e.rec||null};
+}
+function navPushState(e,depth){ if(HIST){ try{ HIST.pushState(navStateObj(e,depth),""); }catch(err){ HIST=null; } } }
+function navReplaceState(e,depth){ if(HIST){ try{ HIST.replaceState(navStateObj(e,depth),""); }catch(err){ HIST=null; } } }
+/* HIST vira null se o ambiente bloquear a History API (iframe sandboxed):
+   a navegação cai pra pilha interna e os botões ← continuam funcionando */
+function navPushEntry(e){ navStack.length=navDepth+1; navStack.push(e); navDepth++; navPushState(e,navDepth); }
+function navReplaceEntry(e){ navStack[navDepth]=e; navReplaceState(e,navDepth); }
+/* desenha a tela SEM mexer no histórico. O conteúdo (estatísticas do
+   menu, grade de fases, listas de vozes) é montado ANTES de revelar a
+   tela — tudo no mesmo passo síncrono, sem piscar valores velhos. */
+function renderScreen(name){
   S.screen=name;
+  var top=navStack[navDepth];
+  if(name!=="voiceDetail"||!(top&&top.rec)) recCancel(true);
+  if(name==="menu") refreshMenu();
+  if(name==="levels") buildLevelGrid();
+  if(name==="config") refreshConfig();
+  if(name==="voices") refreshVoices();
+  if(name==="voiceDetail") refreshVoiceDetail();
   SCREENS.forEach(function(id){
     document.getElementById(id).classList.toggle("on",
       id===name||(name==="paused"&&id==="pause"));
@@ -4079,14 +4138,114 @@ function showScreen(name){
   var inGame=(name==="playing"||name==="paused"||name==="win"||name==="lose"||name==="caught"||name==="endlessEnd");
   document.getElementById("hud").classList.toggle("on",inGame);
   document.getElementById("controls").classList.toggle("on",name==="playing");
-  if(name==="menu") refreshMenu();
-  if(name==="levels") buildLevelGrid();
-  if(name==="config") refreshConfig();
-  if(name==="voices") refreshVoices();
-  if(name==="voiceDetail") refreshVoiceDetail();
-  if(name!=="voiceDetail") recCancel(true);
   if(name!=="playing") document.getElementById("wifeWarn").classList.remove("on","near");
   resize();
+}
+function renderEntry(e){
+  if(!e||!e.screen) e={screen:"menu"};
+  if(e.screen==="levels") S.worldSel=e.world||0;
+  if(e.screen==="voiceDetail"){
+    if(e.char!=null) voiceCharSel=e.char;
+    if(e.rec){ recState.key=e.rec; recState.mode="open"; recState.pending=null; }
+  }
+  renderScreen(e.screen);
+}
+/* transição de navegação: empilha no histórico e desenha.
+   opts.replace troca a entrada atual (reiniciar fase, início). */
+function showScreen(name,opts){
+  opts=opts||{};
+  var e=navEntryFor(name);
+  if(opts.replace) navReplaceEntry(e);
+  else if(!navSame(navStack[navDepth],e)) navPushEntry(e);
+  renderScreen(name);
+}
+function navSimulatePop(targetDepth){ /* sem History API (testes): mesmo fluxo do popstate */
+  var e=navStack[targetDepth]||{screen:"menu"};
+  handlePop(navStateObj(e,targetDepth));
+}
+function navGoBack(){
+  if(navDepth<=0){ renderScreen("menu"); return; }
+  if(HIST){ try{ HIST.back(); return; }catch(err){} }
+  navSimulatePop(navDepth-1);
+}
+function navGo(delta){
+  if(!delta) return;
+  if(HIST){ try{ HIST.go(delta); return; }catch(err){} }
+  navSimulatePop(Math.max(0,navDepth+delta));
+}
+/* sai pra uma tela ancestral desempilhando o histórico (sem deixar
+   entradas de jogo pra trás que o voltar ressuscitaria). Se a tela
+   não está na pilha, volta ao menu e empilha ela limpa. */
+function unwindTo(target,world){
+  for(var i=navDepth-1;i>=0;i--){
+    if(navStack[i]&&navStack[i].screen===target){ navGo(-(navDepth-i)); return; }
+  }
+  if(target==="menu"){ if(navDepth>0) navGo(-navDepth); else renderScreen("menu"); return; }
+  navPending={type:"pushAfter",screen:target,world:(world!=null?world:(S.worldSel||0))};
+  if(navDepth>0) navGo(-navDepth);
+  else { var p=navPending; navPending=null; if(p.screen==="levels") S.worldSel=p.world; showScreen(p.screen); }
+}
+/* "← Voltar" das sub-telas: um passo no histórico; se o pai esperado
+   não está logo abaixo (entrada direta), desempilha até ele. */
+function navBackTo(parent){
+  var below=navStack[navDepth-1];
+  if(below&&below.screen===parent){ navGoBack(); return; }
+  unwindTo(parent);
+}
+function applyNavPending(p,entry){
+  if(p.type==="start"){ /* popup fechado → fase (re)começa na entrada do jogo */
+    if(p.endless) startEndless({replace:true}); else startLevel(p.level,{replace:true});
+    return;
+  }
+  if(p.type==="pushAfter"){ /* chegou no menu → empilha o destino limpo */
+    renderEntry(entry);
+    if(p.screen==="levels") S.worldSel=p.world||0;
+    showScreen(p.screen);
+    return;
+  }
+  if(p.type==="recSaved"){ /* painel de gravação fechado → detalhe já com a voz salva */
+    renderEntry(entry);
+    toast("🎙️ Voz salva!","Já tá valendo no jogo");
+    sfx.power();
+    setTimeout(function(){ previewLine(p.key); },250);
+    return;
+  }
+  renderEntry(entry);
+}
+function handlePop(st){
+  if(!st||st.cpb!==1||typeof st.depth!=="number"){
+    navStack=[{screen:"menu"}]; navDepth=0; navPending=null;
+    navReplaceState(navStack[0],0); renderScreen("menu");
+    return;
+  }
+  var beforeDepth=navDepth, leaving=S.screen;
+  var entry={screen:st.screen,world:st.world,char:st.char,level:st.level,
+             endless:!!st.endless,rec:st.rec||null};
+  navStack[st.depth]=entry; navDepth=st.depth;
+  if(navPending){ var p=navPending; navPending=null; applyNavPending(p,entry); return; }
+  if(st.depth>=beforeDepth){ renderEntry(entry); return; } /* avançar / restaurar: só mostra */
+  if(leaving==="playing"){
+    /* voltar jogando: restaura a entrada do jogo e abre a pausa —
+       sair de verdade é decisão dentro da pausa, nunca direto. */
+    navDepth=beforeDepth; navPushState(navStack[beforeDepth],beforeDepth);
+    pauseGame();
+    return;
+  }
+  if(leaving==="win"||leaving==="lose"){
+    if(entry.screen==="levels"){ renderEntry(entry); return; } /* já chegou nas fases */
+    unwindTo("levels",mundoOf(Math.max(0,S.level))-1); return;
+  }
+  if(leaving==="endlessEnd"){
+    if(entry.screen==="menu"){ renderEntry(entry); return; }
+    unwindTo("menu"); return;
+  }
+  renderEntry(entry); /* pausa/captura fecham → jogo retoma; sub-telas andam um passo */
+}
+if(typeof window!=="undefined"&&window.addEventListener){
+  window.addEventListener("popstate",function(ev){ handlePop(ev&&ev.state); });
+  window.addEventListener("pageshow",function(ev){
+    if(ev&&ev.persisted) handlePop(HIST?HIST.state:null); /* bfcache: redesenha a tela atual */
+  });
 }
 function refreshMenu(){
   document.getElementById("menuStars").textContent="⭐ "+totalStars()+"/"+(LEVELS.length*3)+(TEST_UNLOCK_ALL?" · 🧪 TESTE: tudo liberado":"");
@@ -4108,7 +4267,7 @@ function buildLevelGrid(){
     var b=document.createElement("button");
     b.className="world-tab"+(wi===w?" on":"")+(locked?" locked":"");
     b.textContent=Wd.icon+" Mundo "+(wi+1)+(locked?" 🔒":"");
-    b.addEventListener("click",function(){ audio(); sfx.click(); S.worldSel=wi; buildLevelGrid(); });
+    b.addEventListener("click",function(){ audio(); sfx.click(); S.worldSel=wi; showScreen("levels"); });
     tabs.appendChild(b);
   });
   document.getElementById("levelsTitle").textContent=W.icon+" Mundo "+(w+1)+" — "+W.nome;
@@ -4243,7 +4402,16 @@ function recOpen(key){
   recCancel(true);
   recState.key=key; recState.mode="open"; recState.pending=null;
   recRender();
+  /* painel de gravação é um passo de navegação: o voltar fecha ele primeiro */
+  var top=navStack[navDepth];
+  if(!(top&&top.screen==="voiceDetail"&&top.rec===key))
+    navPushEntry({screen:"voiceDetail",char:voiceCharSel,rec:key});
   var p=document.getElementById("recPanel"); if(p&&p.scrollIntoView) p.scrollIntoView({block:"nearest"});
+}
+function dismissRec(){
+  var top=navStack[navDepth];
+  if(top&&top.screen==="voiceDetail"&&top.rec) navGoBack();
+  else recCancel(false);
 }
 function recCancel(silent){
   if(recState.timer){ clearInterval(recState.timer); recState.timer=null; }
@@ -4252,6 +4420,10 @@ function recCancel(silent){
   if(recState.pending&&recState.pending.url){ try{ URL.revokeObjectURL(recState.pending.url); }catch(e){} }
   recState.pending=null; recState.mode="idle"; recState.key=null; recState.chunks=[];
   previewStop();
+  /* cancelamento direto (sem voltar): a entrada do painel sai da pilha */
+  var top=navStack[navDepth];
+  if(top&&top.screen==="voiceDetail"&&top.rec)
+    navReplaceEntry({screen:"voiceDetail",char:top.char,rec:null});
   if(!silent) recRender();
 }
 function recMsg(txt){ var m=document.getElementById("recMsg"); if(m) m.textContent=txt||""; }
@@ -4272,13 +4444,13 @@ function recRender(){
     time.style.display="none";
     mkBtn("🔴 Começar a gravar","rec",recStart);
     mkBtn("📁 Enviar arquivo","",function(){ uploadOpen(recState.key); });
-    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+    mkBtn("Cancelar","",function(){ sfx.click(); dismissRec(); });
   } else if(recState.mode==="recording"){
     title.textContent="🔴 Gravando… "+(l.label||"");
     hint.textContent="Fala aí! Para sozinho em "+REC_MAX_S+"s.";
     time.style.display="block";
     mkBtn("⏹ Parar","gold",recStop);
-    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+    mkBtn("Cancelar","",function(){ sfx.click(); dismissRec(); });
   } else if(recState.mode==="review"){
     title.textContent="🎧 Ficou bom?";
     hint.textContent="Ouve a prévia: "+fmtDur(recState.pending?recState.pending.dur:0)+" — salva pra usar no jogo.";
@@ -4286,7 +4458,7 @@ function recRender(){
     mkBtn("▶ Ouvir prévia","",function(){ if(recState.pending) previewURL(recState.pending.url); });
     mkBtn("💾 Salvar","green",recSave);
     mkBtn("↻ Gravar de novo","rec",function(){ recState.pending=null; recState.mode="open"; recRender(); recStart(); });
-    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+    mkBtn("Cancelar","",function(){ sfx.click(); dismissRec(); });
   }
 }
 function recPickMime(){
@@ -4361,15 +4533,20 @@ function recSave(){
   customStorePut(p.key,p.blob,p.dur).then(function(){
     customApply(p.key,p.blob,p.dur);
     var key=p.key; recState.pending=null;
-    toast("🎙️ Voz salva!","Já tá valendo no jogo");
-    sfx.power();
-    recCancel(true); refreshVoiceDetail();
-    setTimeout(function(){ previewLine(key); },250);
+    var top=navStack[navDepth];
+    if(top&&top.screen==="voiceDetail"&&top.rec){
+      navPending={type:"recSaved",key:key}; navGoBack(); /* popstate redesenha o detalhe salvo */
+    } else {
+      toast("🎙️ Voz salva!","Já tá valendo no jogo");
+      sfx.power();
+      recCancel(true); refreshVoiceDetail();
+      setTimeout(function(){ previewLine(key); },250);
+    }
   });
 }
 function uploadOpen(key){
-  recState.key=key;
-  if(recState.mode==="idle"){ recState.mode="open"; recRender(); }
+  if(recState.mode==="idle") recOpen(key);
+  else { recState.key=key; recRender(); }
   var inp=document.getElementById("voiceFile"); inp.value=""; inp.click();
 }
 function uploadValidate(file){
@@ -4459,8 +4636,10 @@ function on(id,fn){ document.getElementById(id).addEventListener("click",functio
 on("btnPlay",function(){ sfx.click(); startLevel(nextLevel()); });
 on("btnLevels",function(){ sfx.click(); S.worldSel=mundoOf(nextLevel())-1; showScreen("levels"); });
 on("btnEndless",function(){ sfx.click(); startEndless(); });
-on("btnEndRetry",function(){ sfx.click(); startEndless(); });
-on("btnEndMenu",function(){ sfx.click(); showScreen("menu"); });
+on("btnEndRetry",function(){ sfx.click();
+  if(S.screen==="endlessEnd"){ navPending={type:"start",endless:true}; navGoBack(); }
+  else startEndless(); });
+on("btnEndMenu",function(){ sfx.click(); unwindTo("menu"); });
 on("btnEndShare",function(){
   var txt="🏃 Corri "+(G?G.lastDist||0:0)+" metros fugindo da patroa no Corre pro Bar! 🍺 "+
     "Recorde: "+(S.record||0)+"m. Joga também no Resenha Games: "+HUB_URL;
@@ -4468,8 +4647,11 @@ on("btnEndShare",function(){
 });
 on("btnConfig",function(){ sfx.click(); showScreen("config"); });
 on("btnVoices",function(){ sfx.click(); showScreen("voices"); });
-on("btnVoicesBack",function(){ sfx.click(); showScreen("config"); });
-on("btnVoiceDetailBack",function(){ sfx.click(); recCancel(true); showScreen("voices"); });
+on("btnVoicesBack",function(){ sfx.click(); navBackTo("config"); });
+on("btnVoiceDetailBack",function(){ sfx.click();
+  var top=navStack[navDepth];
+  if(top&&top.rec) navGoBack(); /* painel de gravação aberto fecha primeiro */
+  else navBackTo("voices"); });
 document.getElementById("voiceFile").addEventListener("change",function(){
   var f=this.files&&this.files[0]; if(!f) return;
   if(recState.mode==="idle"){ recState.mode="open"; }
@@ -4494,19 +4676,30 @@ on("btnVoicesResetAll",function(){
   });
 });
 document.querySelectorAll("[data-back]").forEach(function(b){
-  b.addEventListener("click",function(){ audio(); sfx.click(); showScreen("menu"); });
+  b.addEventListener("click",function(){ audio(); sfx.click(); navGoBack(); });
 });
 on("btnPause",pauseGame);
 on("btnResume",resumeGame);
-on("btnRestart",function(){ sfx.click(); if(G&&G.endless) startEndless(); else startLevel(S.level); });
-on("btnQuitLevels",function(){ sfx.click(); showScreen(G&&G.endless?"menu":"levels"); });
+on("btnRestart",function(){ sfx.click();
+  if(S.screen==="paused"){ navPending=(G&&G.endless)?{type:"start",endless:true}:{type:"start",level:S.level}; navGoBack(); }
+  else if(G&&G.endless) startEndless(); else startLevel(S.level); });
+on("btnQuitLevels",function(){ sfx.click();
+  unwindTo(G&&G.endless?"menu":"levels",mundoOf(Math.max(0,S.level))-1); });
+on("btnQuitMenu",function(){ sfx.click(); unwindTo("menu"); });
 on("btnNext",function(){ sfx.click();
-  if(S.level>=LEVELS.length-1) showScreen("levels"); else startLevel(S.level+1); });
-on("btnReplay",function(){ sfx.click(); startLevel(S.level); });
-on("btnWinLevels",function(){ sfx.click(); showScreen("levels"); });
-on("btnRetry",function(){ sfx.click(); startLevel(S.level); });
-on("btnCaughtGo",function(){ sfx.click(); showScreen("playing"); });
-on("btnLoseLevels",function(){ sfx.click(); showScreen("levels"); });
+  if(S.level>=LEVELS.length-1) unwindTo("levels",mundoOf(S.level)-1);
+  else if(S.screen==="win"){ navPending={type:"start",level:S.level+1}; navGoBack(); }
+  else startLevel(S.level+1); });
+on("btnReplay",function(){ sfx.click();
+  if(S.screen==="win"){ navPending={type:"start",level:S.level}; navGoBack(); }
+  else startLevel(S.level); });
+on("btnWinLevels",function(){ sfx.click(); unwindTo("levels",mundoOf(Math.max(0,S.level))-1); });
+on("btnRetry",function(){ sfx.click();
+  if(S.screen==="lose"){ navPending={type:"start",level:S.level}; navGoBack(); }
+  else startLevel(S.level); });
+on("btnCaughtGo",function(){ sfx.click();
+  if(S.screen==="caught") navGoBack(); else showScreen("playing",{replace:true}); });
+on("btnLoseLevels",function(){ sfx.click(); unwindTo("levels",mundoOf(Math.max(0,S.level))-1); });
 on("btnShare",function(){
   var txt="🍺 Corre pro Bar: venci o Mundo "+mundoOf(S.level)+", fase "+((S.level%6)+1)+" ("+LEVELS[S.level].nome+") com "+
     (G?G.lastStars:1)+" estrela(s) e "+(G?G.cansGot:0)+" latinhas! "+
@@ -4524,7 +4717,7 @@ on("btnReset",function(){
   clearTimeout(resetTimer); resetArm=false;
   S.stars=[]; S.unlocked=1; S.worldSel=0; store.save(); syncSharedStats(false);
   b.textContent="🗑️ Apagar progresso"; toast("Progresso apagado","Começando do zero, Zé!");
-  showScreen("menu");
+  unwindTo("menu");
 });
 document.addEventListener("visibilitychange",function(){
   if(document.hidden&&S.screen==="playing") pauseGame();
@@ -4548,7 +4741,10 @@ function frame(now){
 G={L:cloneLevel(0),t:0,timeLeft:60,hearts:3,cansGot:0,score:0,particles:[],floaters:[],
    coffee:0,beer:0,slowT:0,slowCap:9999,slowKind:null,shake:0,camX:0,camY:70,spawnX:70,wife:null,
    p:{x:190,y:GY-52,w:34,h:52,vx:0,vy:0,dir:1,onGround:true,invuln:0,squash:0,runT:0}};
-resize(); refreshMenu(); showScreen("menu");
+/* início/recarregar sempre cai no menu: a entrada atual do histórico
+   vira a base (menu, depth 0), ignorando qualquer estado anterior */
+navReplaceState({screen:"menu"},0);
+resize(); showScreen("menu",{replace:true});
 requestAnimationFrame(frame);
 
 /* ganchos de teste (verificação automatizada) */
@@ -4558,6 +4754,11 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
   endEndless:endEndless, cloneLevel:cloneLevel, canKindOf:canKindOf, lightState:lightState,
   mundoOf:mundoOf, WORLDS:WORLDS, GY:GY,
   showScreen:showScreen, update:update, draw:draw, resize:resize,
+  pauseGame:pauseGame, resumeGame:resumeGame, refreshMenu:refreshMenu,
+  nav:{ back:navGoBack, go:navGo, unwindTo:unwindTo, handlePop:handlePop,
+    stack:function(){ return navStack.slice(); },
+    depth:function(){ return navDepth; },
+    entry:function(){ return navStack[navDepth]; } },
   playVoice:playVoice, stopVoice:stopVoice, wifeChaseVoice:wifeChaseVoice, voiceLog:voiceLog,
   animalLog:animalLog, animalSfx:animalSfx,
   audioStats:function(){ return {acState:AC?AC.state:null, sfxGain:sfxGain?sfxGain.gain.value:null, voiceBusy:voiceBusy(), voiceAudible:voiceAudible}; },
