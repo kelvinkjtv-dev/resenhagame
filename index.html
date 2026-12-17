@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar e Sinuca do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta name="description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco e Dominó do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
 <meta name="theme-color" content="#0a1736">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Resenha Games — 4 jogos de boteco no celular">
-<meta property="og:description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar e Sinuca do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta property="og:title" content="Resenha Games — 5 jogos de boteco no celular">
+<meta property="og:description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco e Dominó do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
 <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -203,14 +203,14 @@
 
       .card {
         flex: none;
-        height: clamp(130px, 17.2dvh, 162px);
+        height: clamp(112px, 14.6dvh, 140px);
         min-height: 0;
         position: relative;
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
-        gap: clamp(12px, 3.6vw, 20px);
-        padding: clamp(9px, 1.35dvh, 14px);
+        gap: clamp(10px, 3vw, 18px);
+        padding: clamp(8px, 1.1dvh, 12px);
         border-radius: 22px;
         border: 2px solid rgba(255,255,255,.22);
         box-shadow:
@@ -224,6 +224,8 @@
       }
       .card:nth-child(2) { animation-delay: .08s; }
       .card:nth-child(3) { animation-delay: .16s; }
+      .card:nth-child(4) { animation-delay: .24s; }
+      .card:nth-child(5) { animation-delay: .32s; }
       @keyframes entrar {
         from { opacity: 0; transform: translateY(22px) scale(.97); }
         to { opacity: 1; transform: none; }
@@ -232,6 +234,7 @@
       .card.laranja { background: linear-gradient(135deg, #c96a1e 0%, #9c4a12 55%, #6d3208 100%); }
       .card.roxo    { background: linear-gradient(135deg, #2c3e8f 0%, #1d2566 55%, #12173f 100%); }
       .card.azul    { background: linear-gradient(135deg, #0e7c86 0%, #0a5c66 55%, #063f47 100%); }
+      .card.marrom  { background: linear-gradient(135deg, #8d5a2b 0%, #5d3a17 55%, #2e1c0a 100%); }
 
       a.card { cursor: pointer; }
       a.card:hover, a.card:focus-visible {
@@ -247,7 +250,7 @@
       .card:hover .capa img { transform: scale(1.05) rotate(-1deg); }
 
       .capa {
-        width: min(28.5vw, 13.2dvh, 138px);
+        width: min(24vw, 11.4dvh, 118px);
         aspect-ratio: 1;
         border-radius: 16px;
         overflow: hidden;
@@ -266,14 +269,14 @@
       .info { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: clamp(2px, .5dvh, 5px); }
       .nome {
         margin: 0;
-        font-size: clamp(19px, 5.4vw, 28px);
+        font-size: clamp(18px, 4.8vw, 24px);
         font-weight: 700;
         line-height: 1.06;
         text-shadow: 0 2px 0 rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.35);
       }
       .desc {
         margin: 0;
-        font-size: clamp(12px, 3.3vw, 15.5px);
+        font-size: clamp(11.5px, 3vw, 13.5px);
         font-weight: 500;
         line-height: 1.22;
         color: rgba(255,255,255,.94);
@@ -312,10 +315,10 @@
         margin-top: clamp(2px, .7dvh, 6px);
         min-width: min(138px, 100%);
         max-width: 100%;
-        min-height: 36px;
-        padding: 4px 24px;
+        min-height: 34px;
+        padding: 3px 22px;
         border-radius: 15px;
-        font-size: clamp(16.5px, 4.6vw, 21px);
+        font-size: clamp(15px, 4.2vw, 19px);
         font-weight: 700;
         letter-spacing: 1.4px;
         text-align: center;
@@ -516,7 +519,7 @@
         .capa { width: min(100%, 17dvh); max-width: 150px; }
         .info { align-items: center; gap: 2px; }
         .nome { font-size: clamp(18px, 5.2dvh, 24px); }
-        .desc { font-size: 12.5px; }
+        .desc { font-size: 11.5px; }
         .meta { font-size: 11.5px; padding: 2px 8px; }
         .play { min-width: 142px; min-height: 40px; padding: 6px 22px; font-size: 18px; margin-top: 4px; }
         .achievements { margin-top: 9px; padding: 8px 10px 9px; }
@@ -538,12 +541,12 @@
         .mission-icon { width: 40px; height: 40px; }
         .mission h2 { font-size: 18px; }
         .mission p { font-size: 12px; }
-        .card { height: 124px; }
-        .capa { width: min(28vw, 14dvh, 112px); }
-        .nome { font-size: 20px; }
+        .card { height: 108px; }
+        .capa { width: min(25vw, 11dvh, 96px); }
+        .nome { font-size: 18px; }
         .desc { font-size: 12.5px; }
         .meta { font-size: 11.5px; }
-        .play { min-height: 41px; font-size: 17px; padding: 6px 22px; }
+        .play { min-height: 36px; font-size: 16px; padding: 4px 20px; }
         .badge { min-height: 76px; }
       }
 
@@ -561,7 +564,7 @@
           <p class="tagline">Jogos pra rir e jogar 🎮</p>
         </div>
         <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos quatro jogos">★ 0/330</div>
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos cinco jogos">★ 0/366</div>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
         </div>
       </header>
@@ -620,6 +623,10 @@
 <script src="assets/corre-pro-bar-1.js"></script>
 <script src="assets/corre-pro-bar-2.js"></script>
 <script src="assets/corre-pro-bar-3.js"></script>
+<script src="assets/domino-boteco-0.js"></script>
+<script src="assets/domino-boteco-1.js"></script>
+<script src="assets/domino-boteco-2.js"></script>
+<script src="assets/domino-boteco-3.js"></script>
 <script src="assets/sinuca-boteco-0.js"></script>
 <script src="assets/sinuca-boteco-1.js"></script>
 <script src="assets/sinuca-boteco-2.js"></script>
@@ -661,20 +668,21 @@
         bolicheStars: statsBrutos ? limitar(statsBrutos.bolicheStars, 72) : 0,
         correStars: statsBrutos ? limitar(statsBrutos.correStars, 90) : 0,
         sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
+        dominoStars: statsBrutos ? limitar(statsBrutos.dominoStars, 36) : 0,
         totalStars: 0
       };
-      // Total do hub: soma das estrelas dos quatro jogos (96 + 72 + 90 + 72).
+      // Total do hub: soma das estrelas dos cinco jogos (96 + 72 + 90 + 72 + 36).
       stats.totalStars = limitar(
-        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars, 330);
+        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars, 366);
 
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
       var MISSOES = [
-        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche, Corre pro Bar ou Sinuca." },
+        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche, Corre pro Bar, Sinuca ou Dominó." },
         { meta: 2, titulo: "Dobradinha da resenha", dica: "Vença 2 fases hoje, no jogo que quiser." },
         { meta: 4, titulo: "Maratona do boteco", dica: "Vença 4 fases hoje pra fechar a conta." },
         { meta: 1, titulo: "Primeira vitória do dia", dica: "Vença 1 fase hoje pra abrir a resenha." },
-        { meta: 3, titulo: "Quarteto campeão", dica: "Vença 3 fases hoje entre os quatro jogos." },
+        { meta: 3, titulo: "Quinteto campeão", dica: "Vença 3 fases hoje entre os cinco jogos." },
         { meta: 2, titulo: "Duas pra esquentar", dica: "Vença 2 fases hoje e mantém o ritmo." }
       ];
 
@@ -748,14 +756,14 @@
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
-      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/330";
+      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/366";
 
       // ── Lista de jogos do hub ─────────────────────────────────────────────
       // Pra adicionar um jogo novo: copia um bloco, troca nome/capa/descrição,
       // põe o link e muda "emBreve" pra false. A cor pode ser:
       // "verde", "laranja" ou "roxo". Todo jogo novo nasce com o botão de
       // voltar pro hub dentro dele.
-      // selo "🧪 TESTE": os 4 jogos estão com TEST_UNLOCK_ALL ligado;
+      // selo "🧪 TESTE": os jogos estão em teste (os 4 primeiros com TEST_UNLOCK_ALL ligado);
       // ao voltar ao normal, trocar os selos de volta pra null.
       var JOGOS = [
         {
@@ -810,6 +818,19 @@
           cor: "azul",
           emBreve: false,
           selo: "🧪 TESTE"
+        },
+        {
+          nome: "Dominó do Boteco",
+          capa: __IMG["assets/domino-boteco.webp"],
+          capaAlt: "Capa do Dominó do Boteco: amigos jogando dominó numa mesa de bar",
+          descricao: "Bate a pedra, fecha o jogo e vence o Tião!",
+          metaTexto: "2 modos · 12 objetivos",
+          estrelas: stats.dominoStars,
+          maxEstrelas: 36,
+          link: "domino-do-boteco/",
+          cor: "marrom",
+          emBreve: false,
+          selo: "🧪 TESTE"
         }
       ];
 
@@ -822,7 +843,7 @@
           card.href = jogo.link;
           card.setAttribute("aria-label",
             (jogo.estrelas > 0 ? "Continuar " : "Jogar ") + jogo.nome + " — " + jogo.descricao +
-            " " + jogo.fases + " fases, " + jogo.estrelas + " de " + jogo.maxEstrelas + " estrelas.");
+            " " + (jogo.metaTexto || (jogo.fases + " fases")) + ", " + jogo.estrelas + " de " + jogo.maxEstrelas + " estrelas.");
         }
 
         var capa = document.createElement("div");
@@ -852,7 +873,7 @@
         if (jogo.emBreve) {
           meta.textContent = "Novo jogo em produção";
         } else {
-          meta.innerHTML = jogo.fases + " fases · <span class=\"star\">★</span> " +
+          meta.innerHTML = (jogo.metaTexto || (jogo.fases + " fases")) + " · <span class=\"star\">★</span> " +
             jogo.estrelas + "/" + jogo.maxEstrelas;
         }
         info.appendChild(meta);
@@ -885,14 +906,14 @@
       });
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsQuatro = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0) + (stats.sinucaStars > 0 ? 1 : 0);
+      var jogouOsCinco = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0) + (stats.sinucaStars > 0 ? 1 : 0) + (stats.dominoStars > 0 ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
         { nome: "30 vitórias", icone: "30", atual: Math.min(stats.totalWins, 30), meta: 30 },
         { nome: "25 estrelas", icone: "★", atual: Math.min(stats.totalStars, 25), meta: 25 },
         { nome: "60 estrelas", icone: "★★", atual: Math.min(stats.totalStars, 60), meta: 60 },
-        { nome: "Jogou os quatro jogos", icone: "4", atual: jogouOsQuatro, meta: 4 },
+        { nome: "Jogou os cinco jogos", icone: "5", atual: jogouOsCinco, meta: 5 },
         {
           nome: "Missão cumprida",
           icone: "◎",

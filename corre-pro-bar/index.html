@@ -545,23 +545,23 @@ function arc(x,y,n,span,peak){ var a=[]; for(var i=0;i<n;i++){ var t=n===1?0.5:i
   a.push({x:x+t*span, y:y-Math.sin(t*Math.PI)*(peak||64)}); } return a; }
 function dog(x,min,max,speed,y){ return {kind:"dog",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:64,h:42,barkCool:0}; }
 function cat(x,y){ return {kind:"cat",x:x,y:y,min:x,max:x,speed:0,dir:-1,alive:true,w:42,h:32,
-  state:"idle",timer:0,cool:0,homeX:x,homeY:y,vx:0,vy:0}; }
-function pigeon(x,y,min,max,speed){ return {kind:"pigeon",x:x,y:y,baseY:y,min:min,max:max,speed:speed,dir:-1,alive:true,w:48,h:30,cool:0,boost:0}; }
+  state:"idle",timer:0,cool:0,homeX:x,homeY:y,vx:0,vy:0,meowed:false,meowCool:0}; }
+function pigeon(x,y,min,max,speed){ return {kind:"pigeon",x:x,y:y,baseY:y,min:min,max:max,speed:speed,dir:-1,alive:true,w:48,h:30,cool:0,boost:0,cooCool:0}; }
 function barrel(x,min,max,speed,y){ return {kind:"barrel",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:-1,alive:true,w:44,h:46,rot:0}; }
 function crab(x,min,max,speed,y){ return {kind:"crab",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:72,h:52,alert:false,snap:0,scuttle:Math.random()*6}; }
 function waiter(x,min,max,speed,y){ return {kind:"waiter",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:46,h:78,dizzy:0,step:0,bubbleT:0,bubbleText:"",talkCool:1.2,voiced:false,enc:0}; }
 function TIDE(x,y,w,range,speed){ var m=MOV(x,y,w,"y",range,speed); m.tide=true; return m; }
 function carrinho(x,min,max,speed){ return {kind:"carrinho",x:x,y:GY,min:min,max:max,speed:speed||48,dir:1,
   alive:true,w:118,h:86,step:Math.random()*4,zzz:0.8,bubbleT:0,bubbleCool:2.2,bubbleText:"",talk:0,
-  wake:0,cool:0,squash:0}; }
+  wake:0,cool:0,squash:0,voiced:false,bubbled:false}; }
 function vovo(x,min,max,speed,dir){ return {kind:"vovo",x:x,y:GY,min:min,max:max,speed:speed||38,dir:dir||1,
-  alive:true,w:62,h:84,step:Math.random()*4,bubbleT:0,bubbleText:"",talkCool:4,cool:0,pause:0}; }
+  alive:true,w:62,h:84,step:Math.random()*4,bubbleT:0,bubbleText:"",talkCool:1.2,cool:0,pause:0,voiceCool:0}; }
 function galinha(x,min,max,speed,y){ return {kind:"galinha",x:x,y:(y==null?GY:y),min:min,max:max,
-  speed:speed||40,dir:1,alive:true,w:56,h:44,state:"walk",timer:0.6+Math.random()*1.4,step:Math.random()*4,cool:0}; }
+  speed:speed||40,dir:1,alive:true,w:56,h:44,state:"walk",timer:0.6+Math.random()*1.4,step:Math.random()*4,cool:0,cluckT:0}; }
 function bode(x,min,max,speed,y){ return {kind:"bode",x:x,y:(y==null?GY:y),min:min,max:max,
   speed:speed||48,dir:1,alive:true,w:84,h:58,state:"patrol",timer:0,step:Math.random()*4,cool:0,dizzy:0,chargeDir:1}; }
 function feirante(x,min,max){ return {kind:"feirante",x:x,y:GY,min:min,max:max,speed:0,dir:1,
-  alive:true,w:46,h:78,bubbleT:0,bubbleText:"",talkCool:1.5,step:0,cool:0}; }
+  alive:true,w:46,h:78,bubbleT:0,bubbleText:"",talkCool:1.5,step:0,cool:0,voiced:false}; }
 var FRASES_FEIRANTE=["3 por 10, Zé!","Pastel quentinho!","Olha a fruta, freguês!","Corre que acaba!","Barato, barato!"];
 function BUS(x,y,w,axis,range,speed){ var m=MOV(x,y,w,axis,range,speed); m.type="bus"; return m; }
 function CART(x,y,w,axis,range,speed){ var m=MOV(x,y,w,axis,range,speed); m.type="cart"; return m; }
@@ -946,7 +946,7 @@ function syncSharedStats(isWin){
     if(isWin){ var k=todayKey(); sh.winsByDate[k]=(+sh.winsByDate[k]||0)+1; sh.totalWins=(+sh.totalWins||0)+1; }
     sh.correStars=totalStars();
     sh.correRecord=Math.max(+sh.correRecord||0, S.record||0);
-    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0);
+    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0)+(+sh.dominoStars||0);
     localStorage.setItem("resenha_games_stats",JSON.stringify(sh));
   }catch(e){}
 }
@@ -1069,11 +1069,19 @@ function playAnimalCustom(key){
   decodeCustoms();
   return false;
 }
-function animalSfx(name){
-  if(!S.settings.sound) return false;
+/* som de animal bloqueado (voz soando / anti-spam) NÃO se perde: fica
+   pendente e tenta de novo por até 1,4s — miado/zurro/cócó são sons de
+   momento único (bote, pisada) e precisam sair, igual às vozes */
+var animalPending=null;
+function animalSfx(name){ return animalTry(name,false); }
+function animalTry(name,fromRetry){
+  if(!S.settings.sound){ if(fromRetry) animalPending=null; return false; }
   var now=performance.now()/1000;
-  if(voiceBusy()&&voiceAudible) return false; /* só cala por voz que está soando de verdade */
-  if(now-lastAnimalT<0.4) return false;
+  if((voiceBusy()&&voiceAudible)||now-lastAnimalT<0.4){
+    if(!fromRetry) animalPending={name:name,until:now+4}; /* janela cobre a fala mais longa */
+    return false;
+  }
+  if(fromRetry) animalPending=null;
   lastAnimalT=now;
   var key=name==="cooFlap"?"animal-pombo-arrulho":animalKeyOf(name);
   var custom=!!(key&&customHas(key));
@@ -1301,12 +1309,18 @@ function decodeVoices(){
 }
 var voiceToken=0; /* invalida timers/handlers de falas anteriores */
 var voiceAudible=false; /* true só quando a fala está realmente soando */
+var voicePending=null; /* fala ambiente enfileirada: toca quando a atual acabar (não se perde) */
 function voiceDone(tok){
   if(tok!==voiceToken) return;
   voiceSrc=null; voiceEl=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false; duckSfx(false);
+  if(voicePending){
+    var pk=voicePending.key, exp=voicePending.exp; voicePending=null;
+    /* fora do jogo só fala de prioridade máxima (ex.: "te peguei") */
+    if(performance.now()/1000<exp&&(S.screen==="playing"||(VOICE_PRI[pk]||1)>=3)) playVoice(pk);
+  }
 }
 function stopVoice(){
-  voiceToken++;
+  voiceToken++; voicePending=null;
   if(voiceSrc){ try{ voiceSrc.onended=null; voiceSrc.stop(); }catch(e){} voiceSrc=null; }
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} voiceEl=null; }
   voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false; duckSfx(false);
@@ -1315,7 +1329,12 @@ function voiceBusy(){ return performance.now()/1000<voiceBusyUntil; }
 function playVoice(key){
   if(!S.settings.sound) return false;
   var pri=VOICE_PRI[key]||1;
-  if(voiceBusy()&&pri<=voiceCurPri) return false; /* só interrompe prioridade menor */
+  if(voiceBusy()&&pri<=voiceCurPri){
+    /* não interrompe prioridade maior/igual, mas também não joga a fala
+       fora: enfileira (1 por vez, vale por 4s) e toca ao fim da atual */
+    voicePending={key:key,exp:performance.now()/1000+4};
+    return true;
+  }
   stopVoice();
   voiceCurPri=pri; voiceCurKey=key;
   voiceLog.push({key:key,t:performance.now()/1000,custom:customHas(key)});
@@ -1355,6 +1374,18 @@ function wifeChaseVoice(){
   var L=G.L, mundo=L.mundo||1;
   var key=mundo===4?"feira":mundo===5?"sitio":(L.bike?"bike":"passa");
   playVoice(key);
+}
+/* Vovó das Sacolas: fala de verdade (voz, não só balão) ao chegar perto,
+   ao ser pulada e ao empurrar — alterna as 2 falas, respiro de 9s.
+   Só marca cooldown/alternância se a fala foi aceita (tocou ou enfileirou) */
+function vovoSpeak(f){
+  if(f.voiceCool>0) return false;
+  var vk=(vovoAlt%2===0)?"vovo1":"vovo2";
+  if(!playVoice(vk)) return false;
+  vovoAlt++; f.voiceCool=9;
+  f.bubbleText=vk==="vovo1"?"Ai, minhas costas! Que sacola pesada! 👵":"Sai da frente, meu filho! Tô com pressa! 👵";
+  f.bubbleT=2.6;
+  return true;
 }
 loadVoiceRaw();
 customLoad(); /* vozes personalizadas salvas (IndexedDB) */
@@ -1458,6 +1489,7 @@ function startLevel(i){
          invuln:0,standPlat:null,jumpCut:false,squash:0,runT:0} };
   if(L.esposa) G.wife={x:G.spawnX-(L.bike?430:360),y:GY,dir:1,delay:1.25,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0,chaseVoiced:false,voiceText:"",voiceTextT:0};
   carrinhoAlt=0; vovoAlt=0;
+  voicePending=null; animalPending=null; /* filas de áudio não vazam entre fases */
   input.left=input.right=input.jump=input.jumpPressed=false;
   showScreen("playing");
   if(L.bike) toast("🚲 A PATROA VEM DE BIKE!","Mundo "+mundoOf(i)+" • Fase "+((i%6)+1)+" — "+L.nome+" • Não para, Zé!");
@@ -1699,6 +1731,11 @@ function update(dt){
   if(S.screen!=="playing"||!G) return;
   var p=G.p, L=G.L;
   G.t+=dt;
+  /* som de animal pendente (bloqueado por voz/anti-spam): tenta de novo */
+  if(animalPending){
+    if(performance.now()/1000>animalPending.until) animalPending=null;
+    else animalTry(animalPending.name,true);
+  }
   if(G.endless) endlessTick(dt);
   else G.timeLeft-=dt;
   var sec=Math.ceil(G.timeLeft);
@@ -1718,13 +1755,16 @@ function update(dt){
       var nx=pl.axis==="x"?pl.bx+s:pl.bx, ny=pl.axis==="y"?pl.by+s:pl.by;
       pl.dx=nx-pl.x; pl.dy=ny-pl.y; pl.x=nx; pl.y=ny;
       if(pl.type==="cart"){
-        /* burro da carroça: zurra de vez em quando ao virar o rumo */
+        /* burro da carroça: zurra ao virar o rumo e quando o Zé chega
+           perto (confiável, sem sorteio — respiro de 6s entre zurros) */
         var dirNow=pl.dx>0.02?1:pl.dx<-0.02?-1:(pl._dir||1);
-        if(pl._dir&&dirNow!==pl._dir&&Math.abs(p.x-pl.x)<830&&Math.random()<0.75&&(pl._brayCool||0)<=0){
-          pl._brayCool=5; animalSfx("bray");
+        if(pl._brayCool>0) pl._brayCool-=dt;
+        var nearCart=Math.abs(p.x-pl.x)<560;
+        if(nearCart&&(pl._brayCool||0)<=0&&((pl._dir&&dirNow!==pl._dir)||Math.abs(p.x-pl.x)<430)){
+          pl._brayCool=6; animalSfx("bray");
           floater(pl.x+pl.w/2,pl.y-58,"Ihóó! 🫏","#ffe082");
         }
-        pl._dir=dirNow; if(pl._brayCool>0) pl._brayCool-=dt;
+        pl._dir=dirNow;
       }
     } else if(pl.type==="falling"){
       if(pl.state==="shaking"){ pl.timer-=dt; if(pl.timer<=0){ pl.state="falling"; pl.vy=0; } }
@@ -1869,11 +1909,12 @@ function update(dt){
       var nearW=Math.abs(p.x-f.x)<340&&Math.abs((p.y+p.h)-f.y)<170;
       if(!nearW) f.voiced=false;
       else if(!f.voiced&&f.talkCool<=0&&f.dizzy<=0){
-        f.voiced=true; f.talkCool=8; f.enc++;
-        var gk=(f.enc>1&&Math.random()<0.3)?"garcomCaipirinha":"garcomGelada";
-        f.bubbleText=gk==="garcomGelada"?"Ô Zé! A gelada tá aqui, ó! 🍺":"Vai uma caipirinha, patrão? 🍹";
-        f.bubbleT=2.4;
-        playVoice(gk);
+        var gk=(f.enc>0&&Math.random()<0.3)?"garcomCaipirinha":"garcomGelada";
+        if(playVoice(gk)){ /* só marca o encontro se a fala foi aceita */
+          f.voiced=true; f.talkCool=8; f.enc++;
+          f.bubbleText=gk==="garcomGelada"?"Ô Zé! A gelada tá aqui, ó! 🍺":"Vai uma caipirinha, patrão? 🍹";
+          f.bubbleT=2.4;
+        }
       }
     } else if(f.kind==="pigeon"){
       if(f.cool>0) f.cool-=dt;
@@ -1903,12 +1944,14 @@ function update(dt){
         if(f.zzz<=0){ f.zzz=1.7;
           if(Math.abs(p.x-f.x)<620){ floater(headX,f.y-74,"Zzz 💤","#b3e5fc"); sfx.snore(); } }
       }
+      if(Math.abs(p.x-f.x)>=460) f.bubbled=false; /* saiu do alcance: próximo encontro mostra balão novo */
       if(!f.voiced&&Math.abs(p.x-f.x)<420){
-        f.voiced=true; /* fala uma vez por encontro com o carrinho */
-        var ck=(carrinhoAlt++%2===0)?"carrinho1":"carrinho2";
-        f.bubbleText=ck==="carrinho1"?"Esse bêbado só me dá trabalho! 😤":"De novo caído na rua, homem?! 😤";
-        f.bubbleT=2.4; f.bubbleCool=Math.max(f.bubbleCool,6);
-        playVoice(ck);
+        var ck=(carrinhoAlt%2===0)?"carrinho1":"carrinho2";
+        var accepted=playVoice(ck);
+        if(accepted){ f.voiced=true; carrinhoAlt++; } /* fala uma vez por encontro; se não aceitou, tenta de novo */
+        if(accepted||!f.bubbled){ f.bubbled=true; /* balão acompanha a fala do encontro */
+          f.bubbleText=ck==="carrinho1"?"Esse bêbado só me dá trabalho! 😤":"De novo caído na rua, homem?! 😤";
+          f.bubbleT=2.4; f.bubbleCool=Math.max(f.bubbleCool,6); }
       }
       f.bubbleCool-=dt;
       if(f.bubbleCool<=0){
@@ -1933,7 +1976,9 @@ function update(dt){
       f.talkCool-=dt;
       if(f.talkCool<=0){
         if(Math.abs(p.x-f.x)<430&&f.bubbleT<=0){
-          f.bubbleText="Ai, minhas sacolas… 🛍️"; f.bubbleT=1.8; f.talkCool=8+Math.random()*4;
+          /* chegou perto: a vovó FALA (voz), não só mostra balão */
+          if(!vovoSpeak(f)){ f.bubbleText="Ai, minhas sacolas… 🛍️"; f.bubbleT=1.8; }
+          f.talkCool=8+Math.random()*4;
         } else f.talkCool=1.2;
       }
     } else if(f.kind==="galinha"){
@@ -2003,8 +2048,9 @@ function update(dt){
       f.talkCool-=dt;
       if(f.talkCool<=0){
         if(Math.abs(pcxF-(f.x+f.w/2))<470&&f.bubbleT<=0){
-          if(!f.voiced){ f.voiced=true; /* voz uma vez por barraca */
-            f.bubbleText="Três por dez, Zé! Aproveita!"; f.bubbleT=2.2; playVoice("feirante");
+          if(!f.voiced){ /* voz uma vez por barraca (só marca se aceitou) */
+            f.bubbleText="Três por dez, Zé! Aproveita!"; f.bubbleT=2.2;
+            if(playVoice("feirante")) f.voiced=true;
           } else {
             f.bubbleText=FRASES_FEIRANTE[Math.floor(Math.random()*FRASES_FEIRANTE.length)];
             f.bubbleT=2;
@@ -2042,9 +2088,10 @@ function update(dt){
       } else if(f.kind==="vovo"){
         var feet2=p.y+p.h;
         if(p.vy>40&&feet2<f.y-50){
-          /* pulou em cima da vovó: quique leve, ela reclama */
+          /* pulou em cima da vovó: quique leve, ela reclama COM VOZ */
           p.vy=-545; p.jumpCut=false; f.pause=0.55; sfx.boing(); vib(25);
-          if(f.cool<=0){ f.cool=1.8; f.bubbleText="Ai, minhas costas! 👵"; f.bubbleT=1.8; sfx.grumble(); }
+          if(f.cool<=0){ f.cool=1.8;
+            if(!vovoSpeak(f)){ f.bubbleText="Ai, minhas costas! 👵"; f.bubbleT=1.8; sfx.grumble(); } }
         } else if(p.vy<0&&feet2<f.y-42){
           /* subindo por cima dela */
         } else {
@@ -2053,12 +2100,8 @@ function update(dt){
           p.x=side<0?box.x-p.w-1:box.x+box.w+1;
           p.vx=side*305; if(p.onGround) p.vy=-165;
           f.pause=0.7; vib(20);
-          if(f.cool<=0){ f.cool=1.8; sfx.grumble();
-            if(!(f.voiceCool>0)){ f.voiceCool=7; /* voz no máximo 1x por empurrão, com respiro */
-              var vk=(vovoAlt++%2===0)?"vovo1":"vovo2";
-              f.bubbleText=vk==="vovo1"?"Ai, minhas costas! Que sacola pesada! 👵":"Sai da frente, meu filho! Tô com pressa! 👵";
-              f.bubbleT=2.6; playVoice(vk);
-            } else { f.bubbleText="Olha por onde anda! 😤"; f.bubbleT=1.9; }
+          if(f.cool<=0){ f.cool=1.8;
+            if(!vovoSpeak(f)){ sfx.grumble(); f.bubbleText="Olha por onde anda! 😤"; f.bubbleT=1.9; }
           }
           burst(p.x+17,p.y+30,"#e1bee7",8,130);
         }
@@ -2123,6 +2166,7 @@ function update(dt){
         }
       } else if(stomp||G.beer>0){
         f.alive=false; G.score+=200; sfx.stomp(); vib(35);
+        if(f.kind==="cat") animalSfx("meow"); /* pisou no gato: ele mia */
         floater(f.x+f.w/2,box.y-8,"+200","#a5d6a7");
         burst(f.x+f.w/2,box.y+14,f.kind==="barrel"?"#c98a4b":f.kind==="dog"?"#ffb74d":f.kind==="crab"?"#ef5350":"#ffd54f",16,200);
         if(stomp) p.vy=input.jump?-640:-505;
@@ -2260,16 +2304,24 @@ function surfaceYAt(x,preferY){
 function updateCat(f,dt){
   var p=G.p, cx=f.x+f.w/2, pcx=p.x+17;
   if(f.cool>0) f.cool-=dt;
+  if(f.meowCool>0) f.meowCool-=dt;
   if(f.state==="idle"){
-    if(Math.abs(pcx-cx)<240) f.dir=pcx<cx?-1:1;
+    if(Math.abs(pcx-cx)<260) f.dir=pcx<cx?-1:1;
+    /* miado de proximidade: gato em plataforma/telhado mia pro Zé que passa
+       embaixo/perto (som confiável sem mudar a justiça do bote) */
+    if(f.meowCool<=0&&Math.abs(pcx-cx)<300&&Math.abs((p.y+p.h)-f.y)<200){
+      f.meowCool=3.5; animalSfx("meow");
+      floater(cx,f.y-f.h-18,"Miau! 🐱","#ffcc80");
+    }
     if(f.cool<=0&&Math.abs(pcx-cx)<205&&Math.abs((p.y+p.h)-f.y)<115){
-      f.state="crouch"; f.timer=0.38;
+      f.state="crouch"; f.timer=0.38; f.meowed=false;
       floater(cx,f.y-f.h-18,"!","#ff8a80");
     }
   } else if(f.state==="crouch"){
     f.dir=pcx<cx?-1:1; f.timer-=dt;
     if(f.timer<=0){
-      f.state="leap"; animalSfx("meow"); /* mia no bote */
+      f.state="leap";
+      f.meowed=animalSfx("meow")||!!(animalPending&&animalPending.name==="meow"); /* mia no bote */
       f.vx=Math.max(-315,Math.min(315,(pcx-cx)*1.7));
       if(Math.abs(f.vx)<185) f.vx=185*f.dir;
       f.vy=-435;
@@ -2290,7 +2342,10 @@ function updateCat(f,dt){
         f.y=floor; f.vx=0; f.vy=0;
         if(f.state==="return"&&Math.abs(f.x-f.homeX)<46&&Math.abs(f.y-f.homeY)<8){
           f.x=f.homeX; f.y=f.homeY; f.state="idle"; f.cool=1.1;
-        } else { f.state="landed"; f.timer=0.95; }
+        } else { f.state="landed"; f.timer=0.95;
+          /* mia ao pousar (com respiro): cobre miado do bote bloqueado e
+             o gato que pousa longe de casa tentando voltar */
+          if(f.meowCool<=0){ f.meowCool=2.5; f.meowed=animalSfx("meow")||!!(animalPending&&animalPending.name==="meow"); } }
       } else if(f.y>620){
         f.x=f.homeX; f.y=f.homeY; f.state="idle"; f.cool=1.2; f.vx=0; f.vy=0;
       }
@@ -4486,7 +4541,8 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
   playVoice:playVoice, stopVoice:stopVoice, wifeChaseVoice:wifeChaseVoice, voiceLog:voiceLog,
   animalLog:animalLog, animalSfx:animalSfx,
   audioStats:function(){ return {acState:AC?AC.state:null, sfxGain:sfxGain?sfxGain.gain.value:null, voiceBusy:voiceBusy(), voiceAudible:voiceAudible}; },
-  voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; },
+  voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voicePending=null; animalPending=null; animalLog.length=0; },
+  get voicePending(){ return voicePending; }, get animalPending(){ return animalPending; },
   voicePri:function(){ return voiceCurPri; },
   get voiceBuf(){ return voiceBuf; }, get voiceBusy(){ return voiceBusy(); },
   voices:{ CHARS:VOICE_CHARS, ANIMALS:VOICE_ANIMALS, GROUPS:VOICE_GROUPS, ALL:VOICE_ALL,

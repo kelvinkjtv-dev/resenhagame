@@ -882,7 +882,7 @@ function syncSharedStats(isWin){
     if(!sh.winsByDate||typeof sh.winsByDate!=='object')sh.winsByDate={};
     if(isWin){const k=todayKey();sh.winsByDate[k]=(+sh.winsByDate[k]||0)+1;sh.totalWins=(+sh.totalWins||0)+1;}
     sh.sinucaStars=totalStars();
-    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+(+sh.correStars||0)+sh.sinucaStars;
+    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+(+sh.correStars||0)+sh.sinucaStars+(+sh.dominoStars||0);
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
 }
