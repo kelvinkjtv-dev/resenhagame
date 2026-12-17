@@ -190,6 +190,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .lobbyPlayer{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:800;padding:5px 0}
 .pDot{width:13px;height:13px;border-radius:50%;background:#ff5252;flex:none;border:2px solid rgba(255,255,255,.6)}
 .pDot.on{background:#69db7c}
+.pDot.wait{background:#ffd43b}
 #lobbyCode{color:#ffd94d;letter-spacing:.18em}
 #dcBanner{position:absolute;top:152px;left:50%;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;
   background:rgba(40,6,0,.92);border:2px solid #ff8a75;color:#ffe9c4;font-weight:800;font-size:14px;
@@ -1249,6 +1250,11 @@ function LocalTransport(env){
       },0);
       return function(){ subs.delete(s); };
     },
+    /* local: poll = subscribe (instantâneo); sem relógio de servidor */
+    poll:function(path,cb){ return this.subscribe(path,cb); },
+    serverNow:function(){ return null; },
+    tsValue:function(){ return null; },
+    noteServerTs:function(){},
     close:function(){ subs.clear(); try{ bus.close&&bus.close(); }catch(e){} }
   };
 }
@@ -1264,6 +1270,10 @@ function FirebaseTransport(cfg,env){
   const AUTH_KEY='domino_fb_auth_v1';
   let uid=null,idToken=null,refreshToken=null,tokenExp=0;
   const log=[]; let streamingUsed=false;
+  /* relógio do servidor: o RTDB resolve {".sv":"timestamp"} na escrita e devolve
+     o valor na resposta — daí sai o offset (serverNow = relógio local + offset),
+     imune a relógio de celular torto */
+  let serverOffset=0, offsetKnown=false;
   function saveAuth(){ try{ storage.setItem(AUTH_KEY,JSON.stringify({refreshToken:refreshToken,uid:uid})); }catch(e){} }
   function loadAuth(){ try{ const a=JSON.parse(storage.getItem(AUTH_KEY)); if(a&&a.refreshToken){ refreshToken=a.refreshToken; uid=a.uid; } }catch(e){} }
   loadAuth();
@@ -1369,7 +1379,12 @@ function FirebaseTransport(cfg,env){
             else applyEvent(ev);
           });
           while(!closed){
-            const chunk=await reader.read();
+            /* watchdog: stream mudo por 60s (rede móvel congela sem fechar) -> reconecta */
+            const chunk=await Promise.race([
+              reader.read(),
+              new Promise(function(res){ setTimeout(function(){ res({timeout:true}); },60000); })
+            ]);
+            if(chunk.timeout){ try{ reader.cancel(); }catch(e){} break; }
             if(chunk.done) break;
             parser.feed(dec.decode(chunk.value,{stream:true}));
           }
@@ -1381,16 +1396,45 @@ function FirebaseTransport(cfg,env){
     streamLoop();
     return function(){ closed=true; if(pollTimer) clearTimeout(pollTimer); try{ controller&&controller.abort(); }catch(e){} };
   }
+  /* polling curto (GET repetido): presença/emotes/voz NÃO usam stream SSE.
+     O RTDB REST é HTTP/1.1 e o navegador segura ~6 conexões por host: 6 streams
+     eternos saturam o pool e os PATCH/PUT (heartbeat, distribuição) ficam na
+     fila pra sempre — foi o bug dos dois celulares (vermelho + start morto).
+     Streams SSE ficam só em meta/state/minha-mão (3); o resto é GET curto. */
+  function poll(path,cb,intervalMs){
+    let closed=false, timer=null, lastSer=undefined;
+    const baseMs=intervalMs||3000;
+    async function loop(){
+      let wait=baseMs;
+      while(!closed){
+        try{
+          const r=await req('GET',path,undefined,{});
+          const v=r.value===undefined?null:r.value;
+          const ser=JSON.stringify(v);
+          if(ser!==lastSer){ lastSer=ser; try{ cb(clone(v)); }catch(e){} }
+          wait=baseMs;
+        }catch(e){ wait=Math.min(15000,Math.max(baseMs,wait*1.8)); /* 401 pré-membro/rede: tenta de novo, sem emitir */ }
+        await new Promise(function(res){ timer=setTimeout(res,wait); });
+      }
+    }
+    loop();
+    return function(){ closed=true; if(timer) clearTimeout(timer); };
+  }
   return {
     kind:'firebase', log:log,
     get uid(){ return uid; },
     get streamingUsed(){ return streamingUsed; },
+    get offsetKnown(){ return offsetKnown; },
+    serverNow:function(){ return Date.now()+serverOffset; },
+    tsValue:function(){ return {'.sv':'timestamp'}; },
+    noteServerTs:function(ts,t0){ if(typeof ts==='number'&&ts>0){ serverOffset=ts-((t0+Date.now())/2); offsetKnown=true; } },
     signIn:function(){ return ensureToken(false).then(function(){ return uid; }); },
     get:function(path){ return req('GET',path,undefined,{wantEtag:true}); },
     put:function(path,value,etag){ return req('PUT',path,value,{etag:etag,wantEtag:true}); },
     patch:function(path,obj){ return req('PATCH',path,obj,{}); },
     remove:function(path){ return req('DELETE',path,undefined,{}); },
     subscribe:subscribe,
+    poll:poll,
     close:function(){}
   };
 }
@@ -1400,13 +1444,23 @@ function OnlineSession(transport,C,opts){
   const now=opts.now||function(){return Date.now();};
   const setInt=opts.setInterval||setInterval, clearInt=opts.clearInterval||clearInterval;
   const setTo=opts.setTimeout||setTimeout, clearTo=opts.clearTimeout||clearTimeout;
-  const heartbeatMs=opts.heartbeatMs||4000, offlineMs=opts.offlineMs||11000;
+  const heartbeatMs=opts.heartbeatMs||5000, offlineMs=opts.offlineMs||20000;
   const rng=opts.rng||Math.random;
   const self=this;
   this.transport=transport; this.C=C;
   this.onEvent=opts.onEvent||function(){};
   this.code=null; this.mySeat=-1; this.myUid=null; this.myName=''; this.oppUid=null; this.oppName='';
   this.meta=null; this.pub=null; this.myHandIds=[]; this.oppOnline=false; this.oppLeft=false;
+  this.oppPresenceState='unknown'; /* 'unknown' (conectando) | 'online' | 'offline' */
+  /* relógio corrigido pelo servidor (heartbeat devolve o ts resolvido);
+     sem transporte com serverNow, usa o relógio local injetado */
+  function serverNow(){
+    if(opts.serverNow) return opts.serverNow();
+    if(transport.serverNow){ const v=transport.serverNow(); if(typeof v==='number') return v; }
+    return now();
+  }
+  this.serverNow=serverNow;
+  let lastTsSeen=null, lastTsChangeAt=0, presenceSeen=false, playingSince=0;
   this.violations=[]; this.closed=false;
   let unsubs=[], hbTimer=null, resultTimer=null, dealing=false, emoteN=0, lastOppEmoteN=0;
   let prevPub=null, busy=false;
@@ -1416,20 +1470,38 @@ function OnlineSession(transport,C,opts){
   function myHandPath(){ return roomPath('hands/'+self.myUid); }
   function presenceTick(){
     if(self.closed||!self.code) return;
-    transport.patch(roomPath('presence/'+self.myUid),{ts:now(),seat:self.mySeat,name:self.myName,left:false}).catch(function(){});
+    const t0=now();
+    const tsVal=(transport.tsValue?transport.tsValue():null);
+    transport.patch(roomPath('presence/'+self.myUid),{ts:tsVal===null?now():tsVal,seat:self.mySeat,name:self.myName,left:false})
+      .then(function(r){
+        /* resposta traz o ts do SERVIDOR resolvido: calibra o offset local */
+        if(r&&r.value&&typeof r.value.ts==='number'&&transport.noteServerTs) transport.noteServerTs(r.value.ts,t0);
+        checkOppPresence();
+      }).catch(function(){});
+    checkOppPresence();
+  }
+  function onPresenceData(ou,v){
+    if(v&&typeof v.ts==='number'&&v.ts!==lastTsSeen){ lastTsSeen=v.ts; lastTsChangeAt=now(); }
+    if(v) presenceSeen=true;
+    self._presence[ou]=v||null;
     checkOppPresence();
   }
   function checkOppPresence(){
-    if(!self.oppUid){ setOppOnline(false,false); return; }
+    if(!self.oppUid){ setPresence('unknown',false); return; }
     const p=self._presence&&self._presence[self.oppUid];
-    if(!p){ setOppOnline(false,false); return; }
-    const online=!p.left&&(now()-(p.ts||0)<offlineMs);
-    setOppOnline(online,!!p.left);
+    if(!p){ setPresence('unknown',false); return; } /* sem dado ainda = conectando, não offline */
+    if(p.left){ setPresence('offline',true); return; }
+    /* fresco se: idade corrigida pelo servidor < limite OU o ts mudou há pouco
+       (mudança observada é imune a skew mesmo antes do offset calibrar) */
+    const ageServer=serverNow()-(p.ts||0);
+    const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
+    setPresence((ageServer<offlineMs||ageChange<offlineMs)?'online':'offline',false);
   }
-  function setOppOnline(online,left){
-    if(online!==self.oppOnline||left!==self.oppLeft){
-      self.oppOnline=online; self.oppLeft=left;
-      emit('presence',{oppOnline:online,oppLeft:left});
+  function setPresence(state,left){
+    const online=state==='online';
+    if(state!==self.oppPresenceState||online!==self.oppOnline||left!==self.oppLeft){
+      self.oppPresenceState=state; self.oppOnline=online; self.oppLeft=left;
+      emit('presence',{oppOnline:online,oppLeft:left,oppPresenceState:state});
     }
   }
   this._presence={};
@@ -1440,16 +1512,21 @@ function OnlineSession(transport,C,opts){
     unsubs.push(transport.subscribe(myHandPath(),function(v){ self.myHandIds=normArr(v).map(Number); emit('myHand',{hand:self.myHandIds.slice()}); emitState(); }));
     subscribeOpp();
   }
-  /* presença/emotes: assina o nó DO OPONENTE (presence/<uid>), não o pai —
-     as regras do RTDB liberam a leitura por filho, não pelo nó pai */
+  /* presença/emotes: lê o nó DO OPONENTE (presence/<uid>) por POLLING curto,
+     não por stream SSE — streams eternos saturam o pool HTTP/1.1 do navegador
+     (6 conexões/host) e estrangulam heartbeat e distribuição. O polling também
+     se recupera sozinho de 401 pré-membro: tenta de novo no próximo ciclo e o
+     estado fica 'unknown' (amarelo) até o primeiro dado chegar. */
   function subscribeOpp(){
     if(oppSubsUid===self.oppUid) return;
     oppSubs.forEach(function(u){ try{u();}catch(e){} }); oppSubs=[];
     oppSubsUid=self.oppUid;
-    if(!self.oppUid) return;
+    lastTsSeen=null; lastTsChangeAt=0; presenceSeen=false;
+    if(!self.oppUid){ setPresence('unknown',false); return; }
     const ou=self.oppUid;
-    oppSubs.push(transport.subscribe(roomPath('presence/'+ou),function(v){ self._presence[ou]=v||null; checkOppPresence(); }));
-    oppSubs.push(transport.subscribe(roomPath('emotes/'+ou),function(v){ self._emotes=self._emotes||{}; self._emotes[ou]=v||null; processEmotes(); }));
+    const watch=transport.poll?function(p,cb,ms){ return transport.poll(p,cb,ms); }:function(p,cb){ return transport.subscribe(p,cb); };
+    oppSubs.push(watch(roomPath('presence/'+ou),function(v){ onPresenceData(ou,v); },heartbeatMs));
+    oppSubs.push(watch(roomPath('emotes/'+ou),function(v){ self._emotes=self._emotes||{}; self._emotes[ou]=v||null; processEmotes(); },2500));
   }
   function onMeta(v){
     if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
@@ -1471,6 +1548,7 @@ function OnlineSession(transport,C,opts){
     const violations=(prevPub&&next.seq!==prevPub.seq)?validateTransition(prevPub,next,self.meta):[];
     if(violations.length){ self.violations=self.violations.concat(violations); emit('desync',{violations:violations}); }
     prevPub=clone(next); self.pub=next;
+    if(next.status==='playing'&&!playingSince) playingSince=now();
     emitState();
     afterStateAdopted();
   }
@@ -1661,7 +1739,17 @@ function OnlineSession(transport,C,opts){
   };
   this.claimWO=function(){
     const p=self._presence&&self.oppUid?self._presence[self.oppUid]:null;
-    const gone=!p||p.left||(now()-(p.ts||0)>30000);
+    let gone;
+    if(p){
+      /* some só se AMBAS as medidas (servidor e mudança observada) passarem de 30s:
+         skew de relógio nunca finge ausência */
+      const ageServer=serverNow()-(p.ts||0);
+      const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
+      gone=!!p.left||Math.min(ageServer,ageChange)>30000;
+    }else{
+      /* presença nunca lida: só considera sumido se a partida já roda há 30s+ */
+      gone=!presenceSeen&&playingSince>0&&(now()-playingSince>30000);
+    }
     if(!gone) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
     return self._mutate(function(cur){ return applyWoPub(cur,self.mySeat,now()); });
   };
@@ -1787,7 +1875,9 @@ function VoiceChat(transport,opts){
   function onRemoteSignal(v){
     if(!v||closed||!pc) return;
     if(v.bye&&v.bye>lastBye){ lastBye=v.bye; setState('partner-left'); }
-    if(v.restart&&v.restart>lastRestart){ lastRestart=v.restart; recreate(); return; }
+    /* sem return aqui: com polling, restart+offer chegam no MESMO snapshot —
+       recria o PC e segue processando a oferta dele, senão ela se perde */
+    if(v.restart&&v.restart>lastRestart){ lastRestart=v.restart; recreate(); }
     if(v.offer&&v.offer.n>lastOfferN){
       lastOfferN=v.offer.n;
       const collision=makingOffer||pc.signalingState!=='stable';
@@ -1854,7 +1944,9 @@ function VoiceChat(transport,opts){
         try{ createPC(); }catch(e){ setState('error'); return self.state; }
         startAnalysers();
         restartCount=0; everConnected=false;
-        unsub=transport.subscribe(oppPath,onRemoteSignal);
+        /* sinalização por polling curto (500ms): stream SSE aqui saturaria o pool
+           HTTP/1.1 do navegador e estrangularia o jogo (bug dos 2 celulares) */
+        unsub=transport.poll?transport.poll(oppPath,onRemoteSignal,500):transport.subscribe(oppPath,onRemoteSignal);
         if(self.state!=='denied'){ setState('connecting'); armWatchdog(); }
         return self.state;
       });
@@ -3026,7 +3118,7 @@ applyAppSize();
 </script>
 <script>
 /* ================= ONLINE UI ================= */
-let OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1};
+let OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1,dealing:false};
 function onlineKind(){ try{ if(new URLSearchParams(location.search).get('local')==='1') return 'local'; }catch(e){} return (DOMOnline.CONFIG.firebase.apiKey&&DOMOnline.CONFIG.firebase.databaseURL)?'firebase':'local'; }
 function makeOnlineTransport(){
   return onlineKind()==='firebase'?new DOMOnline.FirebaseTransport(DOMOnline.CONFIG.firebase):new DOMOnline.LocalTransport();
@@ -3039,7 +3131,7 @@ function clearOnlineSession(){ try{ sessionStorage.removeItem('domino_online_ses
 function newOnlineSession(transport){
   const session=new DOMOnline.OnlineSession(transport,C,{onEvent:onSessionEvent});
   G.online={transport:transport,session:session,voice:null,oppName:'',micAsked:false};
-  OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1};
+  OU={lastSeq:-1,lastDealNonce:-1,roundShownNonce:-1,matchShown:false,animFrom:null,matchCounted:false,roundCountedNonce:-1,dcShown:false,woTimer:null,lastMoveTileId:-1,lastMoveSeat:-1,dealing:false};
   return session;
 }
 function onSessionEvent(type,data){
@@ -3089,14 +3181,24 @@ function renderLobby(){
   $('lobbyCode').textContent=s.code||'----';
   $('lobbyLocalBadge').hidden=o.transport.kind!=='local';
   const hostName=meta?meta.hostName:'…', guestName=meta?meta.guestName:'';
-  const hostOn=s.mySeat===0?true:s.oppOnline, guestOn=s.mySeat===1?true:s.oppOnline;
+  /* presença é só aviso visual: verde=online, amarelo=conectando, vermelho=offline.
+     Começar depende só do amigo ter entrado na sala (guestUid no meta). */
+  const dotCls=function(isSelf,joined){
+    if(isSelf) return ' on';
+    if(!joined) return '';
+    return s.oppPresenceState==='online'?' on':(s.oppPresenceState==='offline'?'':' wait');
+  };
   $('lobbyPlayers').innerHTML=
-    '<div class="lobbyPlayer"><span class="pDot'+(hostOn?' on':'')+'"></span>😎 '+escHtml(hostName)+(s.mySeat===0?' (você)':'')+' · anfitrião</div>'+
-    '<div class="lobbyPlayer"><span class="pDot'+(guestName&&guestOn?' on':'')+'"></span>🙂 '+(guestName?escHtml(guestName)+(s.mySeat===1?' (você)':''):'Aguardando amigo…')+'</div>';
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.mySeat===0,!!hostName&&hostName!=='…')+'"></span>😎 '+escHtml(hostName)+(s.mySeat===0?' (você)':'')+' · anfitrião</div>'+
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.mySeat===1,!!guestName)+'"></span>🙂 '+(guestName?escHtml(guestName)+(s.mySeat===1?' (você)':''):'Aguardando amigo…')+'</div>';
   const startBtn=$('btnStartOnline');
   if(s.mySeat===0){
-    startBtn.disabled=!(meta&&meta.guestUid); startBtn.textContent='▶ COMEÇAR PARTIDA';
-    $('lobbyStatus').textContent=meta&&meta.guestUid?'Amigo entrou! Pode começar 🎉':'Aguardando o amigo entrar… manda o código pra ele!';
+    startBtn.disabled=!(meta&&meta.guestUid)||!!OU.dealing;
+    startBtn.textContent=OU.dealing?'⏳ DISTRIBUINDO AS PEDRAS…':'▶ COMEÇAR PARTIDA';
+    $('lobbyStatus').textContent=!(meta&&meta.guestUid)?'Aguardando o amigo entrar… manda o código pra ele!':
+      s.oppPresenceState==='online'?'Amigo entrou e tá online! Pode começar 🎉':
+      s.oppPresenceState==='offline'?'Amigo entrou, mas a presença dele caiu 😕 Pode começar mesmo assim ou aguardar ele voltar.':
+      'Amigo entrou! Conectando a presença… pode começar 🎉';
   }else{
     startBtn.disabled=true; startBtn.textContent='⏳ AGUARDANDO O ANFITRIÃO…';
     $('lobbyStatus').textContent='Você entrou! O anfitrião começa a partida.';
@@ -3295,7 +3397,7 @@ function renderOnlineOverlays(){
   if(!show){ $('dcBanner').hidden=true; return; }
   const s=o.session, pub=s.pub;
   const playing=pub&&(pub.status==='playing'||pub.status==='roundEnd');
-  if(playing&&!s.oppOnline){
+  if(playing&&s.oppPresenceState==='offline'){
     $('dcBanner').hidden=false;
     $('dcText').textContent=s.oppLeft?('🚪 '+o.oppName+' saiu da partida'):('📴 '+o.oppName+' desconectou, aguardando…');
     OU.dcShown=true;
@@ -3317,8 +3419,10 @@ function makeAnalyser(stream,onRms){
 }
 function maybeStartVoice(){
   const o=G.online; if(!o||o.voice||!o.session.oppUid)return;
-  if(!o.micAsked){ o.micAsked=true; showMicModal(); return; }
-  startVoice(true);
+  try{
+    if(!o.micAsked){ o.micAsked=true; showMicModal(); return; }
+    startVoice(true);
+  }catch(e){ /* voz nunca pode travar o jogo */ }
 }
 function showMicModal(){
   const card=$('popCard');
@@ -3381,7 +3485,11 @@ function showOwnEmote(v){ const el=$('ownEmote'); el.textContent=v; el.classList
   $('codeInput').addEventListener('input',function(){ this.value=this.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,4); });
   $('btnRejoin').addEventListener('click',function(){ const saved=loadOnlineSession(); if(saved){ $('nickInput').value=saved.name||$('nickInput').value; joinRoomFlow(saved.code,saved.name); } });
   $('btnLobbyLeave').addEventListener('click',function(){ onlineLeaveToMenu('online'); });
-  $('btnStartOnline').addEventListener('click',function(){ if(!G.online)return; audio(); G.online.session.startMatch().catch(function(e){ toast('⚠️ '+e.message); }); });
+  $('btnStartOnline').addEventListener('click',function(){
+    if(!G.online||OU.dealing)return; audio();
+    OU.dealing=true; renderLobby();
+    G.online.session.startMatch().then(function(){ OU.dealing=false; },function(e){ OU.dealing=false; renderLobby(); toast('⚠️ '+e.message); });
+  });
   $('btnShareRoom').addEventListener('click',function(){ if(!G.online)return; const s=G.online.session;
     const link=location.origin+location.pathname+'?sala='+s.code;
     const txt='Bora jogar dominó? 🀄 Entra na minha sala: *'+s.code+'*\n'+link;
