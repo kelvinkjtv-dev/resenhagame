@@ -240,6 +240,61 @@
     .popup{padding:12px 18px}.popup .stars-big{font-size:34px}.popup .stats{margin-bottom:8px}
     .popup .frase{font-size:15px}
   }
+  /* ---------- vozes personalizadas ---------- */
+  .voices-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:min(560px,96vw);
+                 margin:0 auto;padding:4px 2px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .char-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+            background:linear-gradient(180deg,#3b2273,#2a1854);border:3px solid rgba(255,255,255,.3);
+            border-radius:20px;padding:12px 14px;margin:0 0 10px;color:#fff;font-family:inherit;
+            box-shadow:0 5px 0 rgba(0,0,0,.45);min-height:72px}
+  .char-row:active{transform:translateY(3px)}
+  .char-ava{font-size:34px;line-height:1;flex:none;width:52px;height:52px;border-radius:50%;
+            background:rgba(255,213,79,.16);border:2px solid rgba(255,213,79,.55);
+            display:flex;align-items:center;justify-content:center}
+  .char-info{flex:1;min-width:0}
+  .char-name{font-size:20px;font-weight:800;color:#ffd54f;line-height:1.1}
+  .char-status{font-size:14px;font-weight:700;color:#cbb8ff;line-height:1.2}
+  .char-status.custom{color:#a5d6a7}
+  .char-arrow{font-size:24px;color:#ffd54f;flex:none}
+  .voices-section{font-size:19px;font-weight:800;color:#ffd54f;margin:12px 2px 8px;letter-spacing:.02em}
+  .line-card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.22);border-radius:18px;
+             padding:11px 12px;margin:0 0 10px}
+  .line-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .line-label{font-size:17.5px;font-weight:800;color:#fff;flex:1;min-width:130px;line-height:1.15}
+  .line-chip{font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;
+             background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);color:#e8defc}
+  .line-chip.custom{background:rgba(46,125,50,.5);border-color:#a5d6a7;color:#dcedc8}
+  .line-phrase{font-size:13.5px;font-weight:700;color:#cbb8ff;margin:3px 0 9px;line-height:1.25}
+  .line-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .vbtn{flex:1 1 96px;min-height:48px;border:2px solid rgba(255,255,255,.45);border-radius:14px;
+        font-family:inherit;font-size:15.5px;font-weight:800;cursor:pointer;color:#fff;
+        background:rgba(30,16,60,.85);box-shadow:0 4px 0 rgba(0,0,0,.4);padding:8px 6px}
+  .vbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+  .vbtn.rec{background:linear-gradient(180deg,#ef5350,#c62828);border-color:#ffcdd2}
+  .vbtn.gold{background:linear-gradient(180deg,#ffd54f,#ffb300);color:#4a2400;border-color:#ffe082}
+  .vbtn.green{background:linear-gradient(180deg,#66bb6a,#2e7d32);border-color:#a5d6a7}
+  .rec-panel{background:linear-gradient(180deg,#4a1530,#2a0e24);border:3px solid #ff80ab;border-radius:20px;
+             padding:14px;margin:0 0 12px;text-align:center;display:none}
+  .rec-panel.on{display:block}
+  .rec-title{font-size:18px;font-weight:800;color:#ffd54f;line-height:1.2}
+  .rec-hint{font-size:13.5px;font-weight:700;color:#f8bbd0;margin:4px 0 10px;line-height:1.3}
+  .rec-time{font-size:30px;font-weight:800;color:#fff;line-height:1;margin:6px 0}
+  .rec-dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff1744;margin-right:8px;
+           vertical-align:middle;animation:recBlink .6s infinite alternate}
+  @keyframes recBlink{from{opacity:1}to{opacity:.25}}
+  .rec-msg{font-size:14px;font-weight:700;color:#ffe082;min-height:20px;margin:8px 0 0;line-height:1.3}
+  .voices-note{text-align:center;color:#cbb8ff;font-weight:700;font-size:13.5px;line-height:1.35;
+               margin:2px 8px 12px}
+  .voices-foot{width:min(560px,96vw);margin:0 auto;padding:0 2px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media (orientation:landscape){
+    .voices-scroll{width:min(880px,97vw)}
+    #voices .voices-scroll{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+    #voices .char-row{margin:0}
+    #voices .voices-section{grid-column:1/-1;margin:4px 2px 0}
+    #voiceDetail .voices-scroll{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+    #voiceDetail .line-card{margin:0}
+    #voiceDetail .rec-panel{grid-column:1/-1}
+  }
 </style>
 </head>
 <body>
@@ -312,9 +367,31 @@
     <div class="config-list">
       <div class="cfg-row"><span>🔊 Som</span><button class="toggle" id="tglSound" aria-label="Alternar som"></button></div>
       <div class="cfg-row"><span>📳 Vibração</span><button class="toggle" id="tglVib" aria-label="Alternar vibração"></button></div>
+      <button class="mid-btn gold" id="btnVoices">🎙️ Vozes dos personagens</button>
       <button class="mid-btn" id="btnFullCfg">⛶ Tela cheia</button>
       <button class="mid-btn red" id="btnReset">🗑️ Apagar progresso</button>
     </div>
+  </section>
+  <section class="screen panel-screen" id="voices">
+    <div class="panel-head">
+      <button class="back-btn" id="btnVoicesBack" aria-label="Voltar">←</button>
+      <h2>🎙️ Vozes dos personagens</h2>
+      <span style="width:48px"></span>
+    </div>
+    <p class="panel-sub">Grava com a tua voz ou envia um áudio curto pra cada fala — e até pros sons dos animais!<br>Sem personalizar, vale a voz padrão do jogo.</p>
+    <div class="voices-scroll" id="voicesList"></div>
+    <div class="voices-foot">
+      <button class="mid-btn red" id="btnVoicesResetAll" style="width:100%">↩ Restaurar todas as vozes</button>
+    </div>
+  </section>
+  <section class="screen panel-screen" id="voiceDetail">
+    <div class="panel-head">
+      <button class="back-btn" id="btnVoiceDetailBack" aria-label="Voltar">←</button>
+      <h2 id="voiceDetailTitle">🎙️ Personagem</h2>
+      <span style="width:48px"></span>
+    </div>
+    <div class="voices-scroll" id="voiceLines"></div>
+    <input type="file" id="voiceFile" accept="audio/*" style="display:none">
   </section>
   <section class="screen popup-screen" id="pause">
     <div class="popup">
@@ -431,6 +508,8 @@
 <script src="assets/voz-carrinho2-0.js"></script>
 <script src="assets/voz-feira-0.js"></script>
 <script src="assets/voz-feirante-0.js"></script>
+<script src="assets/voz-garcom-caipirinha-0.js"></script>
+<script src="assets/voz-garcom-gelada-0.js"></script>
 <script src="assets/voz-passa-pra-casa-0.js"></script>
 <script src="assets/voz-sinal-0.js"></script>
 <script src="assets/voz-sitio-0.js"></script>
@@ -470,7 +549,7 @@ function cat(x,y){ return {kind:"cat",x:x,y:y,min:x,max:x,speed:0,dir:-1,alive:t
 function pigeon(x,y,min,max,speed){ return {kind:"pigeon",x:x,y:y,baseY:y,min:min,max:max,speed:speed,dir:-1,alive:true,w:48,h:30,cool:0,boost:0}; }
 function barrel(x,min,max,speed,y){ return {kind:"barrel",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:-1,alive:true,w:44,h:46,rot:0}; }
 function crab(x,min,max,speed,y){ return {kind:"crab",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:72,h:52,alert:false,snap:0,scuttle:Math.random()*6}; }
-function waiter(x,min,max,speed,y){ return {kind:"waiter",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:46,h:78,dizzy:0,step:0}; }
+function waiter(x,min,max,speed,y){ return {kind:"waiter",x:x,y:(y==null?GY:y),min:min,max:max,speed:speed,dir:1,alive:true,w:46,h:78,dizzy:0,step:0,bubbleT:0,bubbleText:"",talkCool:1.2,voiced:false,enc:0}; }
 function TIDE(x,y,w,range,speed){ var m=MOV(x,y,w,"y",range,speed); m.tide=true; return m; }
 function carrinho(x,min,max,speed){ return {kind:"carrinho",x:x,y:GY,min:min,max:max,speed:speed||48,dir:1,
   alive:true,w:118,h:86,step:Math.random()*4,zzz:0.8,bubbleT:0,bubbleCool:2.2,bubbleText:"",talk:0,
@@ -876,7 +955,7 @@ function syncSharedStats(isWin){
 var AC=null;
 function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
   if(AC&&AC.state!=="running"){ try{ var rp=AC.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){} }
-  decodeVoices(); return AC; }
+  decodeVoices(); decodeCustoms(); return AC; }
 /* desbloqueio defensivo: qualquer gesto retoma o contexto (cobre "interrupted"
    de WebView/OS e contextos suspensos fora de handler) */
 function unlockAudio(){ audio(); }
@@ -962,14 +1041,47 @@ function bleat(freq,dur,vol,delay){
   o.start(t); o2.start(t); lfo.start(t); o.stop(t+dur+0.02); o2.stop(t+dur+0.02); lfo.stop(t+dur+0.02);
 }
 /* sons de animais: prioridade ABAIXO das vozes (voz tocando = animal cala),
-   no máximo 1 som de animal a cada 0,4s no jogo todo — nunca vira spam */
+   no máximo 1 som de animal a cada 0,4s no jogo todo — nunca vira spam.
+   Cada som pode ser personalizado (configurações > vozes > animais): se o
+   jogador gravou/enviou um áudio pro slot, ele toca no lugar do som
+   procedural, nos mesmos momentos e com as mesmas regras (mudo/ducking). */
 var lastAnimalT=-9, animalLog=[];
+var ANIMAL_SFX_KEY={ bark:"animal-caramelo-latido", meow:"animal-gato-miado",
+  coo:"animal-pombo-arrulho", snap:"animal-caranguejo-garra",
+  cluck:"animal-galinha-cacarejo", squawk:"animal-galinha-assustada",
+  baa:"animal-bode-balido", bray:"animal-burro-zurro" };
+function animalKeyOf(name){ return ANIMAL_SFX_KEY[name]||null; }
+function playAnimalCustom(key){
+  var ac=audio(); if(!ac) return false;
+  var buf=customBuf[key];
+  if(buf){
+    try{
+      var src=ac.createBufferSource(); src.buffer=buf;
+      var g=ac.createGain(); g.gain.value=0.95;
+      src.connect(g); g.connect(sfxBus(ac)); src.start();
+      return true;
+    }catch(e){ return false; }
+  }
+  if(customURL[key]){
+    try{ var a=new Audio(customURL[key]); a.volume=0.95;
+      var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){}); return true; }catch(e){}
+  }
+  decodeCustoms();
+  return false;
+}
 function animalSfx(name){
   if(!S.settings.sound) return false;
   var now=performance.now()/1000;
   if(voiceBusy()&&voiceAudible) return false; /* só cala por voz que está soando de verdade */
   if(now-lastAnimalT<0.4) return false;
-  lastAnimalT=now; animalLog.push({name:name,t:now});
+  lastAnimalT=now;
+  var key=name==="cooFlap"?"animal-pombo-arrulho":animalKeyOf(name);
+  var custom=!!(key&&customHas(key));
+  animalLog.push({name:name,t:now,custom:custom});
+  if(custom&&playAnimalCustom(key)){
+    if(name==="cooFlap") sfx.flap(); /* trampolim: voz do jogador + barulho das asas */
+    return true;
+  }
   if(sfx[name]) sfx[name]();
   return true;
 }
@@ -990,7 +1102,8 @@ var VOICE_FILES={
   carrinho1:__AUD["assets/voz-carrinho1.mp3"], carrinho2:__AUD["assets/voz-carrinho2.mp3"],
   bebado:__AUD["assets/voz-bebado.mp3"],
   vovo1:__AUD["assets/voz-vovo1.mp3"], vovo2:__AUD["assets/voz-vovo2.mp3"],
-  feirante:__AUD["assets/voz-feirante.mp3"], zeVenceu:__AUD["assets/voz-ze-venceu.mp3"]
+  feirante:__AUD["assets/voz-feirante.mp3"], zeVenceu:__AUD["assets/voz-ze-venceu.mp3"],
+  garcomGelada:__AUD["assets/voz-garcom-gelada.mp3"], garcomCaipirinha:__AUD["assets/voz-garcom-caipirinha.mp3"]
 };
 var VOICE_TEXT={
   passa:"Passa pra casa! Hoje tu não vai pro bar!",
@@ -1002,9 +1115,161 @@ var VOICE_TEXT={
   sitio:"No sítio tu não escapa!"
 };
 var VOICE_DUR={passa:2.8,peguei:2.6,tonto:2.2,bike:2.1,sinal:2.2,feira:2.1,sitio:2.1,
-  carrinho1:2.6,carrinho2:2.6,bebado:2.6,vovo1:3.6,vovo2:2.7,feirante:2.2,zeVenceu:1.8};
+  carrinho1:2.6,carrinho2:2.6,bebado:2.6,vovo1:3.6,vovo2:2.7,feirante:2.2,zeVenceu:1.8,
+  garcomGelada:2.6,garcomCaipirinha:2.2};
 var VOICE_PRI={peguei:3,zeVenceu:3,passa:2,bike:2,feira:2,sitio:2,sinal:2,tonto:2,
-  carrinho1:1,carrinho2:1,bebado:1,vovo1:1,vovo2:1,feirante:1};
+  carrinho1:1,carrinho2:1,bebado:1,vovo1:1,vovo2:1,feirante:1,garcomGelada:1,garcomCaipirinha:1};
+/* personagens e falas personalizáveis (configurações > vozes) */
+var VOICE_CHARS=[
+  {id:"ze",nome:"Zé da Lata",emoji:"🍺",lines:[
+    {key:"zeVenceu",label:"Quando chega no bar",phrase:"Cheguei! Bora pro bar!"}]},
+  {id:"patroa",nome:"Patroa (esposa)",emoji:"👩🩴",lines:[
+    {key:"passa",label:"Grito de perseguição",phrase:"Passa pra casa! Hoje tu não vai pro bar!"},
+    {key:"peguei",label:"Quando pega o Zé",phrase:"Te peguei! Pra casa, agora!"},
+    {key:"tonto",label:"Rindo do Zé tonto",phrase:"Ele tá tonto! kkkk"},
+    {key:"bike",label:"Perseguição de bike",phrase:"De bike eu te pego, Zé!"},
+    {key:"sinal",label:"Quando o sinal para ela",phrase:"Esse sinal não vai me parar!"},
+    {key:"feira",label:"Perseguição na feira",phrase:"Na feira tu não se esconde, Zé!"},
+    {key:"sitio",label:"Perseguição no sítio",phrase:"No sítio tu não escapa!"}]},
+  {id:"carrinho",nome:"Dona do Carrinho",emoji:"🛒",lines:[
+    {key:"carrinho1",label:"Reclamando do bêbado 1",phrase:"Esse bêbado só me dá trabalho!"},
+    {key:"carrinho2",label:"Reclamando do bêbado 2",phrase:"De novo caído na rua, homem?!"}]},
+  {id:"bebado",nome:"Bêbado do Carrinho",emoji:"🥴",lines:[
+    {key:"bebado",label:"Quando acorda assustado",phrase:"Ãh?! Já chegou no bar?"}]},
+  {id:"vovo",nome:"Vovó das Sacolas",emoji:"👵",lines:[
+    {key:"vovo1",label:"Reclamando das costas",phrase:"Ai, minhas costas! Que sacola pesada!"},
+    {key:"vovo2",label:"Mandando sair da frente",phrase:"Sai da frente, meu filho! Tô com pressa!"}]},
+  {id:"feirante",nome:"Feirante",emoji:"🍌",lines:[
+    {key:"feirante",label:"Chamando pra barraca",phrase:"Três por dez, Zé! Aproveita!"}]},
+  {id:"garcom",nome:"Garçom da Praia",emoji:"🍹",lines:[
+    {key:"garcomGelada",label:"Chamando o Zé",phrase:"Ô Zé! A gelada tá aqui, ó!"},
+    {key:"garcomCaipirinha",label:"Oferecendo caipirinha",phrase:"Vai uma caipirinha, patrão?"}]}
+];
+/* animais: o som de cada um também é personalizável (mesmo fluxo de
+   gravar/enviar; sem personalizar, toca o som procedural do jogo) */
+var VOICE_ANIMALS=[
+  {id:"caramelo",nome:"Cachorro Caramelo",emoji:"🐕",animal:true,lines:[
+    {key:"animal-caramelo-latido",label:"Latido",phrase:"Au au! (som do jogo)",sfx:"bark"}]},
+  {id:"gato",nome:"Gato",emoji:"🐱",animal:true,lines:[
+    {key:"animal-gato-miado",label:"Miado",phrase:"Miau! (som do jogo)",sfx:"meow"}]},
+  {id:"pombo",nome:"Pombo",emoji:"🐦",animal:true,lines:[
+    {key:"animal-pombo-arrulho",label:"Arrulho (e o trampolim)",phrase:"Pru pru! (som do jogo)",sfx:"coo"}]},
+  {id:"caranguejo",nome:"Caranguejo",emoji:"🦀",animal:true,lines:[
+    {key:"animal-caranguejo-garra",label:"Estalido da garra",phrase:"Tec tec! (som do jogo)",sfx:"snap"}]},
+  {id:"galinha",nome:"Galinha",emoji:"🐔",animal:true,lines:[
+    {key:"animal-galinha-cacarejo",label:"Cacarejo",phrase:"Có có có! (som do jogo)",sfx:"cluck"},
+    {key:"animal-galinha-assustada",label:"Cócó assustada (quando é pisada)",phrase:"Cócóóó! (som do jogo)",sfx:"squawk"}]},
+  {id:"bode",nome:"Bode",emoji:"🐐",animal:true,lines:[
+    {key:"animal-bode-balido",label:"Balido",phrase:"Mééé! (som do jogo)",sfx:"baa"}]},
+  {id:"burro",nome:"Burro da Carroça",emoji:"🫏",animal:true,lines:[
+    {key:"animal-burro-zurro",label:"Zurro",phrase:"Ih-ó! Ih-ó! (som do jogo)",sfx:"bray"}]}
+];
+var VOICE_GROUPS=[
+  {title:"🧑 Personagens",chars:VOICE_CHARS},
+  {title:"🐾 Animais",chars:VOICE_ANIMALS}
+];
+var VOICE_ALL=VOICE_CHARS.concat(VOICE_ANIMALS);
+var ANIMAL_KEY_SET={};
+VOICE_ANIMALS.forEach(function(c){ c.lines.forEach(function(l){ ANIMAL_KEY_SET[l.key]=l; }); });
+var VOICE_LINE_LABEL={};
+VOICE_ALL.forEach(function(c){ c.lines.forEach(function(l){ VOICE_LINE_LABEL[l.key]=l; }); });
+/* ---------- vozes personalizadas (IndexedDB) ----------
+   O jogador pode gravar/enviar um áudio pra cada fala. Os blobs ficam no
+   IndexedDB "corre-pro-bar-voices"; ao carregar, viram buffers e o
+   playVoice usa o personalizado no lugar do padrão (mesma prioridade,
+   ducking e mudo). Sem IndexedDB, cai pra memória (vale só na sessão). */
+var customBuf={},customURL={},customDur={},customMeta={};
+var customMemStore={}; /* fallback sem IndexedDB */
+var idbPromise=null;
+function idbOpen(){
+  if(idbPromise) return idbPromise;
+  idbPromise=new Promise(function(resolve){
+    try{
+      if(typeof indexedDB==="undefined"||!indexedDB){ resolve(null); return; }
+      var req=indexedDB.open("corre-pro-bar-voices",1);
+      req.onupgradeneeded=function(){ try{ req.result.createObjectStore("voices",{keyPath:"id"}); }catch(e){} };
+      req.onsuccess=function(){ resolve(req.result); };
+      req.onerror=function(){ resolve(null); };
+      req.onblocked=function(){ resolve(null); };
+    }catch(e){ resolve(null); }
+  });
+  return idbPromise;
+}
+function idbReq(mode,fn){
+  return idbOpen().then(function(db){
+    if(!db) return null;
+    return new Promise(function(resolve){
+      try{
+        var tx=db.transaction("voices",mode), st=tx.objectStore("voices");
+        var r=fn(st);
+        tx.oncomplete=function(){ resolve(r&&"result" in r?r.result:true); };
+        tx.onerror=function(){ resolve(null); };
+        tx.onabort=function(){ resolve(null); };
+      }catch(e){ resolve(null); }
+    });
+  });
+}
+function customStorePut(key,blob,dur){
+  customMemStore[key]={id:key,blob:blob,dur:dur,ts:Date.now()};
+  return idbReq("readwrite",function(st){ return st.put(customMemStore[key]); });
+}
+function customStoreDel(key){
+  delete customMemStore[key];
+  return idbReq("readwrite",function(st){ return st.delete(key); });
+}
+function customStoreClear(){
+  customMemStore={};
+  return idbReq("readwrite",function(st){ return st.clear(); });
+}
+function customStoreAll(){
+  return idbReq("readonly",function(st){ return st.getAll(); }).then(function(rows){
+    if(rows&&rows.length) return rows;
+    return Object.keys(customMemStore).map(function(k){ return customMemStore[k]; });
+  });
+}
+function customApply(key,blob,dur){
+  customMeta[key]={dur:dur||0,ts:Date.now()};
+  if(dur) customDur[key]=dur;
+  try{ if(customURL[key]) URL.revokeObjectURL(customURL[key]); }catch(e){}
+  try{ customURL[key]=URL.createObjectURL(blob); }catch(e){ customURL[key]=null; }
+  customDecodeOne(key,blob);
+}
+function customRemove(key){
+  delete customBuf[key]; delete customDur[key]; delete customMeta[key];
+  try{ if(customURL[key]) URL.revokeObjectURL(customURL[key]); }catch(e){}
+  delete customURL[key];
+}
+function customDecodeOne(key,blob){
+  if(!AC||!blob||typeof blob.arrayBuffer!=="function") return;
+  blob.arrayBuffer().then(function(ab){
+    try{ AC.decodeAudioData(ab.slice(0),function(b){ customBuf[key]=b; customDur[key]=b.duration; },function(){}); }catch(e){}
+  }).catch(function(){});
+}
+function decodeCustoms(){
+  if(!AC) return;
+  Object.keys(customMeta).forEach(function(k){
+    if(customBuf[k]) return;
+    var rec=customMemStore[k];
+    if(rec&&rec.blob) customDecodeOne(k,rec.blob);
+  });
+}
+function customLoad(){
+  return customStoreAll().then(function(rows){
+    (rows||[]).forEach(function(r){
+      if(r&&r.id&&(VOICE_FILES[r.id]||ANIMAL_KEY_SET[r.id])&&r.blob){
+        customMemStore[r.id]=r;
+        customApply(r.id,r.blob,r.dur);
+      }
+    });
+    decodeCustoms();
+    return rows?rows.length:0;
+  }).catch(function(){ return 0; });
+}
+function customHas(key){ return !!customMeta[key]; }
+function customCount(){ return Object.keys(customMeta).length; }
+function voiceDurOf(key){ return customDur[key]||VOICE_DUR[key]||2.2; }
+function voiceBufOf(key){ return customBuf[key]||voiceBuf[key]||null; }
+function voiceSrcOf(key){ return customURL[key]||VOICE_FILES[key]; }
 var voiceRaw={},voiceBuf={},voiceSrc=null,voiceEl=null,voiceBusyUntil=0,voiceLog=[];
 var voiceCurPri=0,voiceCurKey=null;
 var carrinhoAlt=0,vovoAlt=0; /* alternam as falas da dona do carrinho e da vovó */
@@ -1053,28 +1318,29 @@ function playVoice(key){
   if(voiceBusy()&&pri<=voiceCurPri) return false; /* só interrompe prioridade menor */
   stopVoice();
   voiceCurPri=pri; voiceCurKey=key;
-  voiceLog.push({key:key,t:performance.now()/1000});
-  voiceBusyUntil=performance.now()/1000+(VOICE_DUR[key]||2.2);
-  if(G&&G.wife&&VOICE_TEXT[key]){ G.wife.voiceText=VOICE_TEXT[key]; G.wife.voiceTextT=(VOICE_DUR[key]||2.2)+0.3; }
+  voiceLog.push({key:key,t:performance.now()/1000,custom:customHas(key)});
+  voiceBusyUntil=performance.now()/1000+voiceDurOf(key);
+  if(G&&G.wife&&VOICE_TEXT[key]){ G.wife.voiceText=VOICE_TEXT[key]; G.wife.voiceTextT=voiceDurOf(key)+0.3; }
   var tok=voiceToken;
   /* rede de segurança: libera busy+duck no fim previsto mesmo se "ended" nunca
      vier (play rejeitado, contexto suspenso) — animal nunca fica mudo pra sempre */
-  var safetyMs=((VOICE_DUR[key]||2.2)+0.4)*1000;
+  var safetyMs=(voiceDurOf(key)+0.4)*1000;
   setTimeout(function(){ voiceDone(tok); },safetyMs);
   var ac=audio(); if(!ac) return true; /* sem contexto: mantém arbitragem/balão, mas nada soa (animais livres) */
   if(!voiceGain){ voiceGain=ac.createGain(); voiceGain.gain.value=0.95; voiceGain.connect(ac.destination); }
-  if(voiceBuf[key]){
-    var bd=voiceBuf[key].duration||VOICE_DUR[key]||2.2;
+  var vbuf=voiceBufOf(key); /* personalizado tem prioridade sobre o padrão */
+  if(vbuf){
+    var bd=vbuf.duration||voiceDurOf(key);
     voiceBusyUntil=performance.now()/1000+bd;
     setTimeout(function(){ voiceDone(tok); },(bd+0.4)*1000);
-    var src=ac.createBufferSource(); src.buffer=voiceBuf[key]; src.connect(voiceGain);
+    var src=ac.createBufferSource(); src.buffer=vbuf; src.connect(voiceGain);
     voiceSrc=src;
     src.onended=function(){ if(voiceSrc===src) voiceDone(tok); };
     try{ src.start(); voiceAudible=true; duckSfx(true); }catch(e){ voiceDone(tok); }
   } else {
-    decodeVoices();
+    decodeVoices(); decodeCustoms();
     try{
-      var a=new Audio(VOICE_FILES[key]); a.volume=0.95; voiceEl=a;
+      var a=new Audio(voiceSrcOf(key)); a.volume=0.95; voiceEl=a;
       a.onended=function(){ if(voiceEl===a) voiceDone(tok); };
       a.onerror=function(){ if(voiceEl===a) voiceDone(tok); };
       var pr=a.play();
@@ -1091,6 +1357,7 @@ function wifeChaseVoice(){
   playVoice(key);
 }
 loadVoiceRaw();
+customLoad(); /* vozes personalizadas salvas (IndexedDB) */
 
 /* ---------- sprites ---------- */
 function loadImg(src){ var i=new Image(); i.src=src; return i; }
@@ -1594,6 +1861,19 @@ function update(dt){
         f.step+=dt*f.speed/30;
         f.x+=f.dir*f.speed*dt;
         if(f.x<f.min){f.x=f.min;f.dir=1;} if(f.x>f.max){f.x=f.max;f.dir=-1;}
+      }
+      if(f.bubbleT>0) f.bubbleT-=dt;
+      if(f.talkCool>0) f.talkCool-=dt;
+      /* garçom chama o Zé quando ele passa perto: 1 vez por encontro,
+         com respiro de 8s entre falas; caipirinha de vez em quando */
+      var nearW=Math.abs(p.x-f.x)<340&&Math.abs((p.y+p.h)-f.y)<170;
+      if(!nearW) f.voiced=false;
+      else if(!f.voiced&&f.talkCool<=0&&f.dizzy<=0){
+        f.voiced=true; f.talkCool=8; f.enc++;
+        var gk=(f.enc>1&&Math.random()<0.3)?"garcomCaipirinha":"garcomGelada";
+        f.bubbleText=gk==="garcomGelada"?"Ô Zé! A gelada tá aqui, ó! 🍺":"Vai uma caipirinha, patrão? 🍹";
+        f.bubbleT=2.4;
+        playVoice(gk);
       }
     } else if(f.kind==="pigeon"){
       if(f.cool>0) f.cool-=dt;
@@ -3041,6 +3321,8 @@ function drawWaiter(f){
     for(var si=0;si<3;si++){ var sa=G.t*6+si*2.09;
       ctx.fillText("⭐",Math.cos(sa)*19,-102+Math.sin(sa)*5); } }
   ctx.restore();
+  if(f.bubbleT>0&&f.bubbleText)
+    drawPeopleBubble(x,y-118-bob,f.bubbleText,"#ef6c00");
 }
 function drawDogCanvas(f){
   var x=f.x+f.w/2, y=f.y, run=Math.sin(G.t*16+f.min)*5;
@@ -3712,7 +3994,7 @@ function draw(){
 }
 
 /* ---------- telas / HUD ---------- */
-var SCREENS=["menu","levels","config","pause","win","lose","caught","endlessEnd"];
+var SCREENS=["menu","levels","config","voices","voiceDetail","pause","win","lose","caught","endlessEnd"];
 function showScreen(name){
   S.screen=name;
   SCREENS.forEach(function(id){
@@ -3725,6 +4007,9 @@ function showScreen(name){
   if(name==="menu") refreshMenu();
   if(name==="levels") buildLevelGrid();
   if(name==="config") refreshConfig();
+  if(name==="voices") refreshVoices();
+  if(name==="voiceDetail") refreshVoiceDetail();
+  if(name!=="voiceDetail") recCancel(true);
   if(name!=="playing") document.getElementById("wifeWarn").classList.remove("on","near");
   resize();
 }
@@ -3772,6 +4057,266 @@ function refreshConfig(){
   document.getElementById("tglSound").classList.toggle("on",S.settings.sound);
   document.getElementById("tglVib").classList.toggle("on",S.settings.vib);
 }
+/* ---------- tela de vozes personalizadas ---------- */
+var voiceCharSel=null;      /* personagem aberto no detalhe */
+var recState={mode:"idle",key:null,stream:null,recorder:null,chunks:[],timer:null,t0:0,pending:null,previewEl:null};
+var REC_MAX_S=6, UPLOAD_MAX_S=10, UPLOAD_MAX_BYTES=2*1024*1024;
+function fmtDur(s){ return (Math.round((s||0)*10)/10).toFixed(1).replace(".",",")+"s"; }
+function charCustomCount(c){ var n=0; c.lines.forEach(function(l){ if(customHas(l.key)) n++; }); return n; }
+function refreshVoices(){
+  var box=document.getElementById("voicesList"); box.innerHTML="";
+  VOICE_GROUPS.forEach(function(gr){
+    var h=document.createElement("div"); h.className="voices-section"; h.textContent=gr.title;
+    box.appendChild(h);
+    gr.chars.forEach(function(c){
+      var n=charCustomCount(c);
+      var b=document.createElement("button"); b.className="char-row";
+      b.innerHTML='<span class="char-ava">'+c.emoji+'</span>'+
+        '<span class="char-info"><span class="char-name">'+c.nome+'</span><br>'+
+        '<span class="char-status'+(n?" custom":"")+'">'+
+        (n?("🎙️ "+n+" de "+c.lines.length+(c.animal?" som(ns)":" fala(s)")+" com a tua voz ✓")
+          :(c.animal?"Som padrão do jogo":"Voz padrão do jogo"))+'</span></span>'+
+        '<span class="char-arrow">›</span>';
+      b.addEventListener("click",function(){ audio(); sfx.click(); voiceCharSel=c.id; showScreen("voiceDetail"); });
+      box.appendChild(b);
+    });
+  });
+  var rb=document.getElementById("btnVoicesResetAll");
+  rb.textContent=customCount()?("↩ Restaurar todas as vozes ("+customCount()+" personalizada(s))"):"↩ Restaurar todas as vozes";
+}
+function currentChar(){
+  for(var i=0;i<VOICE_ALL.length;i++) if(VOICE_ALL[i].id===voiceCharSel) return VOICE_ALL[i];
+  return VOICE_ALL[0];
+}
+function refreshVoiceDetail(){
+  var c=currentChar();
+  document.getElementById("voiceDetailTitle").textContent=c.emoji+" "+c.nome;
+  var box=document.getElementById("voiceLines"); box.innerHTML="";
+  var panel=document.createElement("div"); panel.className="rec-panel"; panel.id="recPanel";
+  panel.innerHTML=
+    '<div class="rec-title" id="recTitle">🎙️ Gravar fala</div>'+
+    '<div class="rec-hint" id="recHint"></div>'+
+    '<div class="rec-time" id="recTime" style="display:none"><span class="rec-dot"></span>0,0s</div>'+
+    '<div class="line-btns" id="recBtns"></div>'+
+    '<div class="rec-msg" id="recMsg"></div>';
+  box.appendChild(panel);
+  c.lines.forEach(function(l){
+    var custom=customHas(l.key);
+    var card=document.createElement("div"); card.className="line-card";
+    card.innerHTML=
+      '<div class="line-top"><span class="line-label">'+l.label+'</span>'+
+      '<span class="line-chip'+(custom?" custom":"")+'">'+(custom?("🎙️ Tua voz • "+fmtDur(customDur[l.key])):"Padrão")+'</span></div>'+
+      '<div class="line-phrase">'+(c.animal?"Som padrão":"Fala padrão")+': “'+l.phrase+'”</div>'+
+      '<div class="line-btns">'+
+        '<button class="vbtn" data-act="play">▶ Ouvir</button>'+
+        '<button class="vbtn rec" data-act="rec">🎙️ Gravar</button>'+
+        '<button class="vbtn" data-act="file">📁 Arquivo</button>'+
+        (custom?'<button class="vbtn gold" data-act="reset">↩ Padrão</button>':"")+
+      '</div>';
+    card.querySelectorAll("[data-act]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        audio(); sfx.click();
+        var act=btn.getAttribute("data-act");
+        if(act==="play") previewLine(l.key);
+        else if(act==="rec") recOpen(l.key);
+        else if(act==="file") uploadOpen(l.key);
+        else if(act==="reset") resetLine(l.key);
+      });
+    });
+    box.appendChild(card);
+  });
+  recRender();
+}
+/* prévia: toca a fala atual (personalizada ou padrão) fora do jogo */
+function previewStop(){
+  if(recState.previewEl){ try{ recState.previewEl.pause(); }catch(e){} recState.previewEl=null; }
+  stopVoice();
+}
+function previewURL(url){
+  previewStop();
+  try{
+    var a=new Audio(url); a.volume=0.95; recState.previewEl=a;
+    a.onended=function(){ if(recState.previewEl===a) recState.previewEl=null; };
+    var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){});
+  }catch(e){}
+}
+function previewLine(key){
+  var buf=voiceBufOf(key), ac=audio();
+  previewStop();
+  /* animal sem personalização: a prévia toca o som procedural do jogo */
+  if(ANIMAL_KEY_SET[key]&&!customHas(key)){
+    var sfxName=ANIMAL_KEY_SET[key].sfx;
+    var wasSound=S.settings.sound; S.settings.sound=true;
+    try{ if(sfx[sfxName]) sfx[sfxName](); }catch(e){}
+    S.settings.sound=wasSound;
+    return;
+  }
+  if(buf&&ac){
+    if(!voiceGain){ voiceGain=ac.createGain(); voiceGain.gain.value=0.95; voiceGain.connect(ac.destination); }
+    var src=ac.createBufferSource(); src.buffer=buf; src.connect(voiceGain); voiceSrc=src;
+    voiceCurKey=key; voiceCurPri=99; voiceBusyUntil=performance.now()/1000+(buf.duration||2);
+    var tok=++voiceToken;
+    src.onended=function(){ if(voiceSrc===src) voiceDone(tok); };
+    try{ src.start(); voiceAudible=true; }catch(e){ voiceDone(tok); }
+  } else {
+    previewURL(voiceSrcOf(key));
+  }
+}
+/* ----- gravação / envio: máquina de estados -----
+   idle → open (escolhendo) → recording → review (prévia) → salvar/cancelar */
+function recOpen(key){
+  recCancel(true);
+  recState.key=key; recState.mode="open"; recState.pending=null;
+  recRender();
+  var p=document.getElementById("recPanel"); if(p&&p.scrollIntoView) p.scrollIntoView({block:"nearest"});
+}
+function recCancel(silent){
+  if(recState.timer){ clearInterval(recState.timer); recState.timer=null; }
+  if(recState.recorder){ try{ recState.recorder.onstop=null; recState.recorder.stop(); }catch(e){} recState.recorder=null; }
+  if(recState.stream){ try{ recState.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} recState.stream=null; }
+  if(recState.pending&&recState.pending.url){ try{ URL.revokeObjectURL(recState.pending.url); }catch(e){} }
+  recState.pending=null; recState.mode="idle"; recState.key=null; recState.chunks=[];
+  previewStop();
+  if(!silent) recRender();
+}
+function recMsg(txt){ var m=document.getElementById("recMsg"); if(m) m.textContent=txt||""; }
+function recRender(){
+  var panel=document.getElementById("recPanel"); if(!panel) return;
+  var on=recState.mode!=="idle";
+  panel.classList.toggle("on",on);
+  if(!on) return;
+  var l=VOICE_LINE_LABEL[recState.key]||{};
+  var title=document.getElementById("recTitle"), hint=document.getElementById("recHint"),
+      time=document.getElementById("recTime"), btns=document.getElementById("recBtns");
+  btns.innerHTML="";
+  function mkBtn(txt,cls,fn){ var b=document.createElement("button"); b.className="vbtn "+(cls||""); b.textContent=txt;
+    b.addEventListener("click",function(){ audio(); fn(); }); btns.appendChild(b); return b; }
+  if(recState.mode==="open"){
+    title.textContent="🎙️ "+(l.label||"Gravar fala");
+    hint.textContent=(l.sfx?"Som padrão":"Fala padrão")+": “"+(l.phrase||"")+"” — grava a tua versão (máx. "+REC_MAX_S+"s) ou envia um arquivo.";
+    time.style.display="none";
+    mkBtn("🔴 Começar a gravar","rec",recStart);
+    mkBtn("📁 Enviar arquivo","",function(){ uploadOpen(recState.key); });
+    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+  } else if(recState.mode==="recording"){
+    title.textContent="🔴 Gravando… "+(l.label||"");
+    hint.textContent="Fala aí! Para sozinho em "+REC_MAX_S+"s.";
+    time.style.display="block";
+    mkBtn("⏹ Parar","gold",recStop);
+    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+  } else if(recState.mode==="review"){
+    title.textContent="🎧 Ficou bom?";
+    hint.textContent="Ouve a prévia: "+fmtDur(recState.pending?recState.pending.dur:0)+" — salva pra usar no jogo.";
+    time.style.display="none";
+    mkBtn("▶ Ouvir prévia","",function(){ if(recState.pending) previewURL(recState.pending.url); });
+    mkBtn("💾 Salvar","green",recSave);
+    mkBtn("↻ Gravar de novo","rec",function(){ recState.pending=null; recState.mode="open"; recRender(); recStart(); });
+    mkBtn("Cancelar","",function(){ sfx.click(); recCancel(false); });
+  }
+}
+function recPickMime(){
+  try{
+    if(typeof MediaRecorder!=="undefined"&&MediaRecorder.isTypeSupported){
+      var opts=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+      for(var i=0;i<opts.length;i++) if(MediaRecorder.isTypeSupported(opts[i])) return opts[i];
+    }
+  }catch(e){}
+  return "";
+}
+function recStart(){
+  recMsg("");
+  if(typeof MediaRecorder==="undefined"||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    recMsg("Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    recState.stream=stream; recState.chunks=[];
+    var mime=recPickMime();
+    var mr; try{ mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream); }
+    catch(e){ mr=new MediaRecorder(stream); }
+    recState.recorder=mr;
+    mr.ondataavailable=function(e){ if(e.data&&e.data.size) recState.chunks.push(e.data); };
+    mr.onstop=function(){ recFinish(); };
+    recState.mode="recording"; recState.t0=performance.now();
+    mr.start(200);
+    recRender();
+    if(recState.timer) clearInterval(recState.timer);
+    recState.timer=setInterval(function(){
+      var el=(performance.now()-recState.t0)/1000;
+      var t=document.getElementById("recTime");
+      if(t) t.innerHTML='<span class="rec-dot"></span>'+fmtDur(Math.min(el,REC_MAX_S));
+      if(el>=REC_MAX_S) recStop();
+    },100);
+  }).catch(function(err){
+    recMsg("Sem permissão do microfone 🎙️ Libera o microfone nas configurações do navegador — ou envia um arquivo 📁");
+  });
+}
+function recStop(){
+  if(recState.timer){ clearInterval(recState.timer); recState.timer=null; }
+  if(recState.recorder){ try{ recState.recorder.stop(); }catch(e){ recFinish(); } }
+}
+function recFinish(){
+  if(recState.timer){ clearInterval(recState.timer); recState.timer=null; }
+  if(recState.stream){ try{ recState.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} recState.stream=null; }
+  recState.recorder=null;
+  var type=(recState.chunks[0]&&recState.chunks[0].type)||"audio/webm";
+  var blob=new Blob(recState.chunks,{type:type}); recState.chunks=[];
+  if(!blob.size){ recState.mode="open"; recRender(); recMsg("Não captou nada 😕 Tenta de novo, falando perto do microfone."); return; }
+  setPending(blob);
+}
+function decodeBlobDur(blob){
+  return new Promise(function(resolve){
+    var ac=audio(); if(!ac){ resolve(0); return; }
+    blob.arrayBuffer().then(function(ab){
+      try{ ac.decodeAudioData(ab.slice(0),function(b){ resolve(b.duration||0); },function(){ resolve(-1); }); }
+      catch(e){ resolve(-1); }
+    }).catch(function(){ resolve(-1); });
+  });
+}
+function setPending(blob){
+  decodeBlobDur(blob).then(function(dur){
+    if(dur<0){ recState.mode="open"; recRender(); recMsg("Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…)."); return; }
+    recState.pending={key:recState.key,blob:blob,dur:dur,url:URL.createObjectURL(blob)};
+    recState.mode="review"; recRender();
+    previewURL(recState.pending.url);
+  });
+}
+function recSave(){
+  var p=recState.pending; if(!p) return;
+  customStorePut(p.key,p.blob,p.dur).then(function(){
+    customApply(p.key,p.blob,p.dur);
+    var key=p.key; recState.pending=null;
+    toast("🎙️ Voz salva!","Já tá valendo no jogo");
+    sfx.power();
+    recCancel(true); refreshVoiceDetail();
+    setTimeout(function(){ previewLine(key); },250);
+  });
+}
+function uploadOpen(key){
+  recState.key=key;
+  if(recState.mode==="idle"){ recState.mode="open"; recRender(); }
+  var inp=document.getElementById("voiceFile"); inp.value=""; inp.click();
+}
+function uploadValidate(file){
+  /* retorna Promise<{ok,msg,dur}> */
+  if(!file) return Promise.resolve({ok:false,msg:"Nenhum arquivo escolhido."});
+  if(file.size>UPLOAD_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto."});
+  if(file.type&&file.type.indexOf("audio/")!==0&&!/\\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||""))
+    return Promise.resolve({ok:false,msg:"Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav."});
+  return decodeBlobDur(file).then(function(dur){
+    if(dur<0) return {ok:false,msg:"Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…)."};
+    if(dur>UPLOAD_MAX_S) return {ok:false,msg:"Áudio muito longo ("+fmtDur(dur)+") 😕 Máximo "+UPLOAD_MAX_S+"s — recorta a parte engraçada!"};
+    return {ok:true,dur:dur};
+  });
+}
+function resetLine(key){
+  customStoreDel(key).then(function(){
+    customRemove(key); sfx.click();
+    toast("↩ Voz padrão restaurada","");
+    refreshVoiceDetail();
+  });
+}
+var voicesResetArm=false,voicesResetTimer=null;
 var hudCache={};
 function updateHUD(){
   if(!G) return;
@@ -3847,6 +4392,32 @@ on("btnEndShare",function(){
   window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
 });
 on("btnConfig",function(){ sfx.click(); showScreen("config"); });
+on("btnVoices",function(){ sfx.click(); showScreen("voices"); });
+on("btnVoicesBack",function(){ sfx.click(); showScreen("config"); });
+on("btnVoiceDetailBack",function(){ sfx.click(); recCancel(true); showScreen("voices"); });
+document.getElementById("voiceFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0]; if(!f) return;
+  if(recState.mode==="idle"){ recState.mode="open"; }
+  recRender(); recMsg("Lendo o arquivo…");
+  uploadValidate(f).then(function(v){
+    if(!v.ok){ recState.mode="open"; recRender(); recMsg(v.msg); return; }
+    recState.pending={key:recState.key,blob:f,dur:v.dur,url:URL.createObjectURL(f)};
+    recState.mode="review"; recRender(); recMsg("");
+    previewURL(recState.pending.url);
+  });
+});
+on("btnVoicesResetAll",function(){
+  var b=document.getElementById("btnVoicesResetAll");
+  if(!customCount()){ toast("Já tá tudo padrão 👍","Nenhuma voz personalizada"); return; }
+  if(!voicesResetArm){ voicesResetArm=true; b.textContent="⚠️ Apagar todas as tuas vozes? Toca de novo";
+    voicesResetTimer=setTimeout(function(){ voicesResetArm=false; refreshVoices(); },3000); return; }
+  clearTimeout(voicesResetTimer); voicesResetArm=false;
+  customStoreClear().then(function(){
+    Object.keys(customMeta).slice().forEach(customRemove);
+    toast("↩ Vozes restauradas","Voltou tudo pro padrão");
+    refreshVoices();
+  });
+});
 document.querySelectorAll("[data-back]").forEach(function(b){
   b.addEventListener("click",function(){ audio(); sfx.click(); showScreen("menu"); });
 });
@@ -3917,7 +4488,17 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
   audioStats:function(){ return {acState:AC?AC.state:null, sfxGain:sfxGain?sfxGain.gain.value:null, voiceBusy:voiceBusy(), voiceAudible:voiceAudible}; },
   voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; },
   voicePri:function(){ return voiceCurPri; },
-  get voiceBuf(){ return voiceBuf; }, get voiceBusy(){ return voiceBusy(); } };
+  get voiceBuf(){ return voiceBuf; }, get voiceBusy(){ return voiceBusy(); },
+  voices:{ CHARS:VOICE_CHARS, ANIMALS:VOICE_ANIMALS, GROUPS:VOICE_GROUPS, ALL:VOICE_ALL,
+    animalKeyOf:animalKeyOf, playAnimalCustom:playAnimalCustom,
+    load:customLoad, put:customStorePut, del:customStoreDel, clear:customStoreClear,
+    all:customStoreAll, apply:customApply, remove:customRemove, has:customHas, count:customCount,
+    durOf:voiceDurOf, bufOf:voiceBufOf, srcOf:voiceSrcOf, validate:uploadValidate,
+    recOpen:recOpen, recStart:recStart, recStop:recStop, recSave:recSave, recCancel:recCancel,
+    previewLine:previewLine, resetLine:resetLine, refreshVoices:refreshVoices, refreshVoiceDetail:refreshVoiceDetail,
+    setChar:function(id){ voiceCharSel=id; },
+    get customBuf(){ return customBuf; }, get customDur(){ return customDur; },
+    get recState(){ return recState; } } };
 </script>
 </body>
 </html>
