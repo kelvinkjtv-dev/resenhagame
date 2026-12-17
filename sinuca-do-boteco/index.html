@@ -137,8 +137,8 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #stage{grid-area:stage;position:relative;min-height:0;min-width:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #cv:active{cursor:grabbing}
-#phrase{position:absolute;top:10%;background:rgba(20,8,0,.55);padding:4px 18px;border-radius:999px;left:50%;transform:translateX(-50%) scale(.8);z-index:5;
-  font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(23px,7.2vw,42px);color:#ffd94d;white-space:nowrap;
+#phrase{position:absolute;top:10%;background:rgba(20,8,0,.55);padding:4px 18px;border-radius:20px;left:50%;transform:translateX(-50%) scale(.8);z-index:5;max-width:94%;text-align:center;
+  font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(23px,7.2vw,42px);color:#ffd94d;white-space:normal;
   text-shadow:0 3px 0 #b85e00,0 6px 16px rgba(0,0,0,.7);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
 #phrase.show{opacity:1;transform:translateX(-50%) scale(1)}
 #voiceCap{position:absolute;bottom:9%;left:50%;transform:translateX(-50%) translateY(8px);z-index:6;max-width:92%;
@@ -227,6 +227,83 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   #btnPlay{grid-column:auto}
   .bigbtn{padding:9px 8px}
 }
+
+/* ===== online 1x1 ===== */
+#game.on.online{grid-template-rows:auto 1fr auto auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "stage" "onbar" "ctrl"}
+#onBar{grid-area:onbar;display:none;align-items:center;gap:10px;padding:6px 10px;
+  background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.6))}
+#game.online #onBar{display:flex}
+#game.overlay.online #onBar{position:absolute;z-index:8;background:rgba(10,5,0,.55)}
+@media (orientation:portrait){
+  #game.overlay.online #stage{bottom:88px}
+  #game.overlay.online #onBar{left:0;right:0;bottom:0;height:88px}
+  #game.overlay.online #onBar.expanded{height:184px}
+  #game.overlay.online.onExpanded #stage{bottom:184px}
+}
+@media (orientation:landscape){
+  #game.overlay.online #stage{right:92px}
+  #game.overlay.online #onBar{right:0;top:0;bottom:0;width:92px;flex-direction:column;padding:10px 8px}
+  #game.overlay.online #onBar.expanded{width:204px}
+  #game.overlay.online.onExpanded #stage{right:204px}
+}
+#msgBtn{width:48px;height:48px;flex:none;border-radius:50%;font-size:22px;background:rgba(0,0,0,.5);
+  border:2px solid rgba(255,179,64,.8);display:flex;align-items:center;justify-content:center;position:relative}
+#msgBtn.ping{animation:msgPing .5s ease-in-out 3}
+@keyframes msgPing{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#pttBtn{width:76px;height:76px;flex:none;border-radius:50%;font-size:30px;background:linear-gradient(#8a4b1d,#5e2f0e);
+  border:3px solid #ffb340;color:#ffe9c4;display:flex;align-items:center;justify-content:center;touch-action:none}
+#pttBtn.held{background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;transform:scale(1.06)}
+#pttBtn:disabled{opacity:.45}
+#onMid{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+#onOppLine{display:flex;align-items:center;gap:6px;font-weight:800;font-size:12px;color:#ffcf87;white-space:nowrap;overflow:hidden}
+@media (orientation:landscape){
+  #timerWrap{flex-direction:column;align-items:stretch;gap:2px}
+  #timerSec{text-align:center}
+  #onOppLine{white-space:normal;font-size:11px;line-height:1.25}
+}
+.pDot{width:11px;height:11px;border-radius:50%;background:#e03131;flex:none;border:2px solid rgba(0,0,0,.4)}
+.pDot.on{background:#51cf66}.pDot.wait{background:#ffd94d}
+#timerWrap{display:flex;align-items:center;gap:8px}
+#timerBarBg{flex:1;height:12px;border-radius:99px;background:rgba(0,0,0,.55);border:2px solid rgba(255,179,64,.5);overflow:hidden}
+#timerBar{height:100%;width:100%;background:linear-gradient(90deg,#37b24d,#ffd94d);border-radius:99px;transition:width .12s linear}
+#timerBar.low{background:linear-gradient(90deg,#e03131,#ff8787)}
+#timerBar.pulse{animation:timerPulse .5s ease-in-out infinite}
+@keyframes timerPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7)}}
+#timerSec{font-weight:800;font-size:16px;color:#fff;min-width:34px;text-align:right;text-shadow:0 2px 3px #000}
+#emotePanel{display:none;width:100%}
+#onBar.expanded #emotePanel{display:block}
+#emoteGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.emoteBtn{padding:8px 2px;border-radius:12px;background:rgba(0,0,0,.5);border:2px solid rgba(255,179,64,.6);
+  font-weight:800;font-size:19px;color:#ffe9c4}
+.emoteBtn.phrase{grid-column:span 5;font-size:14px;padding:6px}
+@media (orientation:landscape){#emoteGrid{grid-template-columns:1fr 1fr}.emoteBtn.phrase{grid-column:span 2}}
+.emoteFloat{position:absolute;z-index:9;background:rgba(20,8,0,.85);border:2px solid #ffb340;border-radius:16px;
+  padding:6px 12px;font-weight:800;font-size:17px;color:#fff3d6;opacity:0;pointer-events:none;max-width:70vw;
+  transition:opacity .2s,transform .2s;transform:translateY(8px)}
+.emoteFloat.show{opacity:1;transform:translateY(0)}
+#emoteFloatOpp{top:8px;right:8px}
+#emoteFloatMe{bottom:8px;left:8px}
+.gdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 1px;vertical-align:-1px;border:1.5px solid rgba(0,0,0,.45)}
+.gdot.stripe{background:#fff !important;box-shadow:inset 0 0 0 3px var(--gc,#999)}
+/* telas online/lobby */
+.onCard{width:min(94vw,480px);background:rgba(20,8,0,.45);border:2px solid rgba(255,179,64,.55);border-radius:20px;
+  padding:16px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.onCard label{font-weight:800;color:#ffcf87;font-size:14px}
+.onInput{width:100%;padding:12px;border-radius:14px;border:2px solid #ffb340;background:rgba(0,0,0,.5);
+  color:#fff7e8;font-family:inherit;font-weight:800;font-size:18px;text-align:center}
+#codeInput{text-transform:uppercase;letter-spacing:.35em;font-size:24px}
+.pickRow{display:flex;gap:8px;flex-wrap:wrap}
+.pickBtn{flex:1;min-width:70px;padding:10px 4px;border-radius:14px;background:rgba(0,0,0,.45);
+  border:2px solid rgba(255,179,64,.5);font-weight:800;font-size:15px;color:#ffe9c4}
+.pickBtn.on{background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;border-color:#ffb340}
+#lobbyCode{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(44px,13vw,64px);letter-spacing:.18em;
+  color:#ffd94d;text-align:center;text-shadow:0 4px 0 #7a3c00,0 8px 20px rgba(0,0,0,.6)}
+.lobbyPlayer{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;color:#fff3d6;
+  background:rgba(0,0,0,.35);border-radius:14px;padding:10px 12px}
+#lobbyStatus{text-align:center;font-weight:700;color:#ffcf87}
+#voiceNote{text-align:center;font-weight:700;font-size:14px;color:#ffe9c4;background:rgba(0,0,0,.3);
+  border-radius:12px;padding:8px 10px}
+.localBadge{text-align:center;font-weight:800;color:#ffd94d;font-size:13px}
 </style>
 </head>
 <body>
@@ -238,6 +315,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="menuBtns">
     <button id="btnPlay" class="bigbtn" type="button">JOGAR</button>
     <button id="btnBot" class="bigbtn bot" type="button">🎱 CONTRA O TIÃO</button>
+    <button id="btnOnline" class="bigbtn bot" type="button">🌐 JOGAR ONLINE</button>
     <button id="btnLevels" class="bigbtn alt" type="button">FASES</button>
     <button id="btnHow" class="bigbtn alt" type="button">COMO JOGAR</button>
     <button id="btnSettings" class="bigbtn alt" type="button">SOM / AJUSTES</button>
@@ -270,6 +348,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <h2>Ajustes</h2>
   <div class="setRow"><span>🔊 Som e vozes</span><button id="tglSound" class="tgl on" type="button" aria-label="Som"></button></div>
   <div class="setRow"><span>🎙️ Vozes das ações</span><button id="btnVoices" class="setBtn" type="button">Personalizar</button></div>
+  <div class="setRow"><span>📣 Minhas vozes na sala online</span><button id="tglShareVoices" class="tgl on" type="button" aria-label="Vozes do anfitrião online"></button></div>
   <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">… / 72</span></div>
   <div class="setRow"><span>🏆 Vitórias contra o Tião</span><span id="setWins">0</span></div>
   <div class="setRow"><span>Apagar progresso</span><button id="btnReset" class="setBtn danger" type="button">Apagar</button></div>
@@ -291,6 +370,52 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <input type="file" id="voiceFile" accept="audio/*" style="display:none">
 </div>
 
+<div id="online" class="screen sub">
+  <div class="backRow"><button class="backBtn" data-back type="button">← Voltar</button></div>
+  <h2>🌐 Sinuca Online</h2>
+  <div class="onCard">
+    <div class="localBadge" id="localBadge" hidden>🧪 MODO LOCAL — teste em 2 abas do mesmo aparelho</div>
+    <label for="nickInput">Teu nome</label>
+    <input id="nickInput" class="onInput" type="text" maxlength="14" placeholder="Ex.: Kelvin" autocomplete="off">
+    <label>Partida</label>
+    <div class="pickRow" id="racksPick">
+      <button class="pickBtn on" data-racks="1" type="button">🎱 1 mesa</button>
+      <button class="pickBtn" data-racks="2" type="button">🏆 Melhor de 3</button>
+    </div>
+    <label>⏰ Tempo por tacada</label>
+    <div class="pickRow" id="timerPick">
+      <button class="pickBtn" data-timer="15" type="button">15s</button>
+      <button class="pickBtn on" data-timer="25" type="button">25s</button>
+      <button class="pickBtn" data-timer="40" type="button">40s</button>
+      <button class="pickBtn" data-timer="0" type="button">Sem limite</button>
+    </div>
+    <button id="btnCreateRoom" class="bigbtn" type="button">CRIAR SALA</button>
+    <button id="btnRejoin" class="bigbtn alt" type="button" hidden>↩ VOLTAR PRA SALA <span id="rejoinCode"></span></button>
+    <label for="codeInput">Entrar com código</label>
+    <input id="codeInput" class="onInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off">
+    <button id="btnJoinRoom" class="bigbtn bot" type="button">ENTRAR NA SALA</button>
+    <div id="voiceNote">🎙️ Vozes do anfitrião: quem cria a sala manda no som — as vozes de ação dele (inclusive o Tirulipa) tocam pra todo mundo.</div>
+  </div>
+</div>
+
+<div id="lobby" class="screen sub">
+  <div class="backRow"><button class="backBtn" id="btnLobbyBack" type="button">← Sair da sala</button></div>
+  <h2>🎱 Sala</h2>
+  <div class="onCard">
+    <div class="localBadge" id="lobbyLocalBadge" hidden>🧪 MODO LOCAL — abre a 2ª aba e entra com o código</div>
+    <div id="lobbyCode">----</div>
+    <div class="pickRow">
+      <button id="btnShareRoom" class="pickBtn" type="button">💬 Convidar no WhatsApp</button>
+      <button id="btnCopyCode" class="pickBtn" type="button">📋 Copiar código</button>
+    </div>
+    <div id="lobbyPlayers"></div>
+    <div id="lobbyStatus">Aguardando…</div>
+    <div id="voiceNoteLobby">🎙️ Vozes do anfitrião valem pra sala toda.</div>
+    <div id="lobbyVoiceState" style="text-align:center;font-weight:700;color:#ffcf87"></div>
+    <button id="btnStartOnline" class="bigbtn" type="button" disabled>▶ COMEÇAR PARTIDA</button>
+  </div>
+</div>
+
 <div id="game" class="screen">
   <div id="hud">
     <button id="btnPause" class="iconBtn" type="button" aria-label="Pausar">⏸</button>
@@ -304,6 +429,17 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <div id="dragHint">👆 Arrasta pra mirar!</div>
     <div id="bankBanner" role="status" aria-live="polite"><div class="bbTitle" id="bankBannerTitle">🏓 PELA TABELA!</div><div class="bbSub" id="bankBannerSub">A bola alvo tem que bater na tabela antes de cair!</div></div>
     <div id="voiceCap"></div>
+    <div id="emoteFloatOpp" class="emoteFloat"></div>
+    <div id="emoteFloatMe" class="emoteFloat"></div>
+  </div>
+  <div id="onBar">
+    <button id="msgBtn" type="button" aria-label="Mensagens e emotes">💬</button>
+    <div id="onMid">
+      <div id="onOppLine"><span class="pDot" id="oppDot"></span><span id="oppNameLine">…</span><span id="voiceStateIcon"></span></div>
+      <div id="timerWrap"><div id="timerBarBg"><div id="timerBar"></div></div><span id="timerSec"></span></div>
+      <div id="emotePanel"><div id="emoteGrid"></div></div>
+    </div>
+    <button id="pttBtn" type="button" aria-label="Segura pra falar">🎙️</button>
   </div>
   <div id="ctrl">
     <button id="fineL" class="fineBtn" type="button" aria-label="Mirar esquerda">◀</button>
@@ -319,6 +455,12 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <div id="pop" class="pop"><div class="popCard" id="popCard"></div></div>
 <div id="toast"></div>
 <script src="assets/bola-1-0.js"></script>
+<script src="assets/bola-10-0.js"></script>
+<script src="assets/bola-11-0.js"></script>
+<script src="assets/bola-12-0.js"></script>
+<script src="assets/bola-13-0.js"></script>
+<script src="assets/bola-14-0.js"></script>
+<script src="assets/bola-15-0.js"></script>
 <script src="assets/bola-2-0.js"></script>
 <script src="assets/bola-3-0.js"></script>
 <script src="assets/bola-4-0.js"></script>
@@ -326,6 +468,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <script src="assets/bola-6-0.js"></script>
 <script src="assets/bola-7-0.js"></script>
 <script src="assets/bola-8-0.js"></script>
+<script src="assets/bola-9-0.js"></script>
 <script src="assets/bola-branca-0.js"></script>
 <script src="assets/capa-0.js"></script>
 <script src="assets/capa-1.js"></script>
@@ -371,7 +514,7 @@ const TW=800,TH=400,R=11;
 const POCKETS=[
  {x:0,y:0,r:20},{x:400,y:0,r:18},{x:800,y:0,r:20},
  {x:0,y:400,r:20},{x:400,y:400,r:18},{x:800,y:400,r:20}];
-const COLORS={0:'#ffffff',1:'#f7b731',2:'#2d6cdf',3:'#e03131',4:'#7b2cbf',5:'#f76707',6:'#2b8a3e',7:'#8a3324',8:'#212529'};
+const COLORS={0:'#ffffff',1:'#f7b731',2:'#2d6cdf',3:'#e03131',4:'#7b2cbf',5:'#f76707',6:'#2b8a3e',7:'#8a3324',8:'#212529',9:'#f7b731',10:'#2d6cdf',11:'#e03131',12:'#7b2cbf',13:'#f76707',14:'#2b8a3e',15:'#8a3324'};
 const FRICTION=150, STOPV=6, CUSH_REST=0.78, BALL_REST=0.96, OBS_REST=0.72;
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
@@ -855,9 +998,1483 @@ function botChoose(m,rng){
   }
   return{angle,power,pick};
 }
+
+/* ================= ONLINE 1x1: 8-ball-lite com 15 bolas =================
+   Lisas 1-7, listradas 9-15, a 8 por último. Sem obstáculos de vidro.
+   A simulação é determinística (dt fixo 1/480): os dois clientes rodam a
+   mesma tacada a partir do mesmo estado canônico e conferem o resultado. */
+function groupOf(n){if(n>=1&&n<=7)return 'solid';if(n>=9&&n<=15)return 'stripe';return null;}
+function rack15(){
+  const balls=[mkBall(0,200,200)];
+  const cx=590,cy=200,gap=2*R+0.6;
+  /* 8 no centro da 3ª fileira; cantos da última fileira de grupos
+     diferentes: 7 (lisa) e 15 (listrada) */
+  const layout=[[1],[9,2],[10,8,3],[4,11,5,12],[7,6,14,13,15]];
+  layout.forEach((row,i)=>{
+    row.forEach((n,j)=>{
+      balls.push(mkBall(n,cx+i*gap*0.87,cy+(j-(row.length-1)/2)*gap));
+    });
+  });
+  return balls;
+}
+function startOnlineMatch(opts){
+  opts=opts||{};
+  const breakBy=opts.breakBy==='guest'?'guest':'host';
+  return{balls:rack15(),obs:[],turn:breakBy,breakBy:breakBy,
+    groups:{host:null,guest:null},ballInHand:false,over:false,winner:null,
+    shots:0,rackNo:opts.rackNo||1,scores:{host:0,guest:0},
+    racksToWin:opts.racksToWin||1,breakShot:true,rackOver:false,rackWinner:null,lastFoul:null};
+}
+function onlineGroupBalls(m,group){
+  return m.balls.filter(b=>b.active&&groupOf(b.n)===group).map(b=>b.n);
+}
+function legalTargetsOnline(m){
+  const others=m.balls.filter(b=>b.active&&b.n!==0&&b.n!==8);
+  if(others.length===0)return[8];
+  const g=m.groups[m.turn];
+  if(!g)return others.map(b=>b.n);
+  const own=others.filter(b=>groupOf(b.n)===g);
+  if(own.length===0)return[8];
+  return own.map(b=>b.n);
+}
+/* resolve uma tacada online. m.balls já é o estado pós-simulação (bolas
+   encaçapadas inativas); a legalidade da 8 e do primeiro contato é julgada
+   pelo estado de ANTES da tacada, reconstruído com as encaçapadas. */
+function resolveOnline(m,ev){
+  const shooter=m.turn,other=shooter==='host'?'guest':'host';
+  const out={msgs:[],scored:0,foul:null,again:false,over:false,winner:null,
+    groupsAssigned:false,early8:false,rackOver:false,rackWinner:null,pocketed:[],scratch:!!ev.scratch};
+  m.shots++;
+  const pocketed=(ev.pocketed||[]).filter(pk=>pk.n!==0).map(pk=>pk.n);
+  out.pocketed=pocketed.slice();
+  const eightPocketed=pocketed.indexOf(8)>=0;
+  /* estado pré-tacada reconstruído */
+  const activeNon8=m.balls.filter(b=>b.active&&b.n!==0&&b.n!==8).length;
+  const non8Before=activeNon8+pocketed.filter(n=>n!==8).length;
+  const gBefore=m.groups[shooter];
+  let ownBefore=0;
+  if(gBefore)ownBefore=m.balls.filter(b=>b.active&&groupOf(b.n)===gBefore).length+pocketed.filter(n=>groupOf(n)===gBefore).length;
+  const eightLegalBefore=gBefore?ownBefore===0:non8Before===0;
+  /* ---- faltas ---- */
+  let foul=null;
+  if(ev.scratch)foul='scratch';
+  else if(ev.firstHit===null||ev.firstHit===undefined)foul='noHit';
+  else{
+    if(gBefore){
+      const legalBefore=ownBefore===0?[8]:m.balls.filter(b=>groupOf(b.n)===gBefore&&(b.active||pocketed.indexOf(b.n)>=0)).map(b=>b.n);
+      if(legalBefore.indexOf(ev.firstHit)<0)foul='wrongGroup';
+    }else if(ev.firstHit===8&&non8Before>0)foul='wrongGroup';
+    if(!foul){
+      /* sem tabela depois do contato: após o 1º clique da branca, precisa
+         de tabela ou caçapa (a bola encaçapada também conta) */
+      let clicked=false,rail=false;
+      for(const e of (ev.events||[])){
+        if(!clicked&&e.t==='click'&&(e.a===0||e.b===0)){clicked=true;continue;}
+        if(clicked&&(e.t==='cushion'||e.t==='pocket')){rail=true;break;}
+      }
+      if(clicked&&!rail)foul='noRail';
+    }
+  }
+  out.foul=foul;m.lastFoul=foul;
+  const wasBreak=!!m.breakShot;
+  m.breakShot=false;
+  /* ---- bola 8 ---- */
+  if(eightPocketed){
+    let win;
+    if(wasBreak)win=!ev.scratch;
+    else win=eightLegalBefore&&!foul;
+    out.early8=!wasBreak&&!eightLegalBefore;
+    const rackWinner=win?shooter:other;
+    m.scores[rackWinner]++;
+    m.rackOver=true;m.rackWinner=rackWinner;
+    out.rackOver=true;out.rackWinner=rackWinner;
+    if(out.early8)out.msgs.push('A 8 caiu cedo! Perdeu a mesa!');
+    else if(ev.scratch)out.msgs.push('Caiu a branca junto com a 8! Perdeu a mesa!');
+    else if(win)out.msgs.push('Encaçou a 8! Mesa vencida!');
+    else out.msgs.push('Falta na bola 8! Perdeu a mesa!');
+    if(m.scores[rackWinner]>=m.racksToWin){m.over=true;m.winner=rackWinner;out.over=true;out.winner=rackWinner;}
+    m.turn=other; /* quem perdeu a mesa sai na próxima (perdedor quebra) */
+    m.ballInHand=false;
+    return out;
+  }
+  /* ---- grupos: 1ª bola encaçapada depois da saída define (saída não define) ---- */
+  if(!gBefore&&!wasBreak&&!foul){
+    const first=pocketed.find(n=>n!==8);
+    if(first!==undefined){
+      const g=groupOf(first);
+      m.groups[shooter]=g;m.groups[other]=g==='solid'?'stripe':'solid';
+      out.groupsAssigned=true;
+    }
+  }
+  /* ---- continuação ---- */
+  const gNow=m.groups[shooter];
+  let scored=0;
+  if(gNow)scored=pocketed.filter(n=>groupOf(n)===gNow).length;
+  else scored=pocketed.filter(n=>n!==8).length; /* mesa aberta (incl. saída): encaçou, continua */
+  out.scored=scored;
+  if(foul){
+    out.msgs.push(foul==='scratch'?'Caiu a branca! Falta — bola na mão!':
+      foul==='noHit'?'Não bateu em nenhuma bola! Falta — bola na mão!':
+      foul==='wrongGroup'?'Bateu na bola errada! Falta — bola na mão!':
+      'Sem tabela depois do contato! Falta — bola na mão!');
+    m.turn=other;m.ballInHand=true;
+    return out;
+  }
+  if(scored>0){out.again=true;m.ballInHand=false;}
+  else{m.turn=other;m.ballInHand=false;}
+  return out;
+}
+/* próxima mesa da série: perdedor quebra; placar e grupos resetam */
+function nextOnlineRack(m){
+  const loser=m.rackWinner==='host'?'guest':'host';
+  const nm=startOnlineMatch({breakBy:loser,racksToWin:m.racksToWin,rackNo:(m.rackNo||1)+1});
+  nm.scores={host:m.scores.host,guest:m.scores.guest};
+  return nm;
+}
+/* ---- simulação com frames p/ reprodução sincronizada ---- */
+function simulateFrames(ballsIn,obs,angle,power01){
+  const balls=cloneBalls(ballsIn);
+  const cue=balls.find(b=>b.n===0);
+  const ev={pocketed:[],scratch:false,firstHit:null,events:[],broke:null};
+  const snap=t=>({t:t,pos:balls.map(b=>[Math.round(b.x*100)/100,Math.round(b.y*100)/100,b.active?1:0])});
+  const frames=[snap(0)];
+  if(!cue||!cue.active)return{balls,ev,frames,time:0};
+  const sp=speedOf(power01);
+  cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
+  const dt=1/480;let t=0,steps=0,evSeen=0;
+  while(t<16&&!allStopped(balls)){
+    stepPhysics(balls,obs,dt,ev);t+=dt;steps++;
+    const f=Math.ceil(steps/8);
+    while(evSeen<ev.events.length){ev.events[evSeen].f=f;evSeen++;}
+    if(steps%8===0)frames.push(snap(t));
+  }
+  if(steps%8!==0)frames.push(snap(t));
+  for(const b of balls){b.vx=0;b.vy=0;}
+  return{balls,ev,frames,time:t};
+}
+function ballsHash(balls){
+  const list=balls.slice().sort((a,b)=>a.n-b.n);
+  let h=0x811c9dc5;
+  const str=list.map(b=>b.n+':'+b.x.toFixed(3)+','+b.y.toFixed(3)+','+(b.active?1:0)).join(';');
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+  return ('0000000'+h.toString(16)).slice(-8);
+}
+function serializeBalls(balls){
+  return balls.map(b=>({n:b.n,x:Math.round(b.x*1000)/1000,y:Math.round(b.y*1000)/1000,a:b.active?1:0}));
+}
+function deserializeBalls(arr){
+  return (arr||[]).map(o=>{const b=mkBall(o.n,o.x,o.y);b.active=!!o.a;return b;});
+}
+
 return{TW,TH,R,POCKETS,COLORS,clamp,dist,mkBall,cloneBalls,speedOf,stepPhysics,allStopped,
   simulate,predictAim,directCandidates,bankCandidates,cueBankCandidates,powerFor,findFreeSpot,respot,updateRoll,
-  PHASES,startSolo,resolveSolo,starsFor,DIFFS,startMatch,legalTargets,resolveMatch,botChoose,gauss,pathClear};
+  PHASES,startSolo,resolveSolo,starsFor,DIFFS,startMatch,legalTargets,resolveMatch,botChoose,gauss,pathClear,
+  groupOf,rack15,startOnlineMatch,legalTargetsOnline,resolveOnline,nextOnlineRack,simulateFrames,ballsHash,serializeBalls,deserializeBalls};
+})();
+</script>
+<script>
+/* ================= ONLINE 1x1 (Firebase RTDB + modo local + voz WebRTC) =================
+   Mesmo padrão do Dominó: REST+SSE sem SDK, LocalTransport p/ testes em 2 abas.
+   Nó próprio: sinucaRooms/{code}. A tacada é determinística (SINCore.simulateFrames):
+   quem atira publica a tacada, os dois reproduzem os frames e conferem o snapshot. */
+const SINOnline = (() => {
+"use strict";
+const CONFIG = {
+  firebase: { apiKey: "AIzaSyAOrAFZeaKBwUrXEKA0b_P4dloso8f7Ecc", databaseURL: "https://resenha-games-feba2-default-rtdb.firebaseio.com" },   /* projeto resenha-games-feba2 do Kelvin (apiKey web pública; segurança nas regras do RTDB) */
+  turn: { urls: "", username: "", credential: "" }, /* <- opcional: TURN grátis (ver guia) */
+  stun: ["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302","stun:stun2.l.google.com:19302","stun:stun3.l.google.com:19302","stun:stun4.l.google.com:19302","stun:stun.cloudflare.com:3478"]
+};
+function clone(o){ return o==null?o:JSON.parse(JSON.stringify(o)); }
+function djb2(s){ let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+function contentEtag(v){ return 'W/"'+djb2(JSON.stringify(v===undefined?null:v))+'"'; }
+function normArr(v){ if(Array.isArray(v)) return v; if(v&&typeof v==='object'){ const ks=Object.keys(v).filter(k=>/^\d+$/.test(k)).sort((a,b)=>a-b); return ks.map(k=>v[k]); } return []; }
+function getIn(tree,path){ const parts=String(path).split('/').filter(Boolean); let n=tree; for(const p of parts){ if(n==null||typeof n!=='object') return undefined; n=n[p]; } return n; }
+function setIn(tree,path,value){ const parts=String(path).split('/').filter(Boolean); if(!parts.length) return value; let n=tree;
+  for(let i=0;i<parts.length-1;i++){ if(typeof n[parts[i]]!=='object'||n[parts[i]]==null) n[parts[i]]={}; n=n[parts[i]]; }
+  const last=parts[parts.length-1]; if(value===null||value===undefined) delete n[last]; else n[last]=value; return tree; }
+function mergeIn(tree,path,obj){ for(const k of Object.keys(obj||{})) setIn(tree,(path?path+'/':'')+k,obj[k]); return tree; }
+function pathRelated(a,b){ a=String(a).replace(/^\/+|\/+$/g,''); b=String(b).replace(/^\/+|\/+$/g,'');
+  return a===b||a.indexOf(b+'/')===0||b.indexOf(a+'/')===0; }
+const CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function genCode(rng){ rng=rng||Math.random; let s=''; for(let i=0;i<4;i++) s+=CODE_CHARS[Math.floor(rng()*CODE_CHARS.length)]; return s; }
+const EMOTES=[
+  {kind:'emoji',value:'😂'},{kind:'emoji',value:'😜'},{kind:'emoji',value:'👏'},
+  {kind:'emoji',value:'🍺'},{kind:'emoji',value:'😱'},
+  {kind:'phrase',value:'Boa tacada!'},{kind:'phrase',value:'Pela tabela!'},
+  {kind:'phrase',value:'Errou feio!'},{kind:'phrase',value:'Encaçapa essa!'}];
+function illegal(msg){ const e=new Error(msg||'jogada ilegal'); e.code='illegal'; return e; }
+/* ---------- cronômetro por jogada (online) ----------
+   Cada turno tem um prazo (turnDeadline, em ms do relógio do SERVIDOR).
+   Quem escreve a transição carimba o prazo do próximo jogador; o cliente
+   do jogador da vez executa a jogada automática ao expirar. */
+const TURN_SECONDS_OPTIONS=[10,20,30,0];
+const TURN_SECONDS_DEFAULT=20;
+const TURN_ANIM_PAD_MS=500; /* folga pra animação da jogada anterior resolver */
+function normTurnSeconds(v){ v=Number(v); if(v===0) return 0; if(v===10||v===20||v===30) return v; return TURN_SECONDS_DEFAULT; }
+/* turnSeconds do estado público: ausente (sala antiga) = cronômetro desligado */
+function pubTurnSeconds(pub){ if(!pub||pub.turnSeconds===undefined||pub.turnSeconds===null) return 0; return normTurnSeconds(pub.turnSeconds); }
+function turnDeadlineFor(nowServer,turnSeconds){ const ts=normTurnSeconds(turnSeconds); return ts>0?(nowServer||0)+ts*1000+TURN_ANIM_PAD_MS:0; }
+function stampTurnDeadline(np,nowServer){
+  if(np.status==='playing') np.turnDeadline=turnDeadlineFor(nowServer,pubTurnSeconds(np));
+  else np.turnDeadline=0;
+  return np;
+}
+/* jogada automática do timeout: uniforme entre as jogadas legais
+   (a abertura forçada com a maior carroça já vem filtrada do legalMoves) */
+function randomLegalMove(C,view,rng){
+  const ms=C.legalMoves(view,0); if(!ms.length) return null;
+  return ms[Math.floor((rng||Math.random)()*ms.length)];
+}
+/* ---------- SSE (Server-Sent Events do RTDB) ---------- */
+function makeSSEParser(onEvent){
+  let buf='', evName=null, dataLines=[];
+  function dispatch(){
+    if(evName==null&&!dataLines.length) return;
+    const raw=dataLines.join('\n'); let data=null;
+    try{ data=raw?JSON.parse(raw):null; }catch(e){ data=null; }
+    onEvent({event:evName||'message', data:data, raw:raw});
+    evName=null; dataLines=[];
+  }
+  return {
+    feed(chunk){
+      buf+=chunk;
+      let idx;
+      while((idx=buf.indexOf('\n'))>=0){
+        let line=buf.slice(0,idx); buf=buf.slice(idx+1);
+        if(line.endsWith('\r')) line=line.slice(0,-1);
+        if(line===''){ dispatch(); continue; }
+        if(line[0]===':') continue;
+        const ci=line.indexOf(':');
+        const field=ci<0?line:line.slice(0,ci);
+        let val=ci<0?'':line.slice(ci+1);
+        if(val[0]===' ') val=val.slice(1);
+        if(field==='event') evName=val;
+        else if(field==='data') dataLines.push(val);
+      }
+    },
+    flush(){ if(buf){ this.feed('\n'); } dispatch(); }
+  };
+}
+/* ---------- ambientes p/ testes (memória) ---------- */
+function memStorage(){ const m=new Map(); return {
+  getItem:function(k){ return m.has(k)?m.get(k):null; },
+  setItem:function(k,v){ m.set(k,String(v)); },
+  removeItem:function(k){ m.delete(k); } }; }
+function makeMemoryEnv(){
+  const storage=memStorage(); const endpoints=new Set();
+  return {
+    storage:storage,
+    session:function(){ return memStorage(); },
+    busEndpoint:function(){
+      const ep={ onmessage:null,
+        postMessage:function(msg){ endpoints.forEach(function(o){ if(o!==ep&&o.onmessage) o.onmessage({data:clone(msg)}); }); },
+        close:function(){ endpoints.delete(ep); } };
+      endpoints.add(ep); return ep;
+    }
+  };
+}
+function browserEnv(){
+  const env={};
+  try{ env.storage=window.localStorage; }catch(e){ env.storage=memStorage(); }
+  try{ env.session=window.sessionStorage; }catch(e){ env.session=memStorage(); }
+  env.busEndpoint=function(){
+    if(typeof BroadcastChannel!=='undefined'){ const bc=new BroadcastChannel('sinuca-local-rtdb');
+      return { set onmessage(fn){ bc.onmessage=fn; }, get onmessage(){ return bc.onmessage; },
+        postMessage:function(m){ bc.postMessage(m); }, close:function(){ bc.close(); } }; }
+    return { onmessage:null, postMessage:function(){}, close:function(){} };
+  };
+  env.fetch=(typeof fetch!=='undefined')?fetch.bind(window):null;
+  return env;
+}
+
+/* ---------- LocalTransport: "RTDB" em localStorage + BroadcastChannel ---------- */
+function LocalTransport(env){
+  env=env||browserEnv();
+  const KEY='sinuca_local_rtdb_v1';
+  const sessionStore=env.session||memStorage();
+  const bus=env.busEndpoint?env.busEndpoint():(env.bus||{postMessage:function(){},close:function(){}});
+  let uid=null; const subs=new Set(); const log=[];
+  function loadTree(){ try{ return JSON.parse(env.storage.getItem(KEY))||{}; }catch(e){ return {}; } }
+  function saveTree(t){ env.storage.setItem(KEY,JSON.stringify(t)); }
+  /* espelho local das regras v8 (firebase-rules-v8.json): nó sinucaRooms —
+     meta enxuto, estado só de membro com seq+1 e dono da vez/atirador,
+     nós próprios (presence/emotes/rtc/aim), voicepack só do anfitrião */
+  function rulesCheck(path,op,value){
+    const parts=String(path).split('/').filter(Boolean);
+    if(parts[0]!=='sinucaRooms'||!parts[1]) return;
+    const code=parts[1], node=parts[2], owner=parts[3];
+    const tree=loadTree(); const room=getIn(tree,'sinucaRooms/'+code)||{};
+    const meta=room.meta||{};
+    const host=meta.hostUid, guest=meta.guestUid;
+    function deny(msg){ const e=new Error(msg); e.status=403; throw e; }
+    function isMember(){ return !!uid&&(uid===host||uid===guest); }
+    function prospective(cur){ return op==='put'?value:Object.assign({},cur||{},value||{}); }
+    if(!node){ /* raiz da sala: só o anfitrião apaga */
+      if(op==='remove'){ if(uid&&uid===host) return; deny('sala: só o anfitrião apaga'); }
+      return;
+    }
+    if(node==='meta'){
+      if(op==='get') return; /* leitura p/ espiar/entrar (auth no Firebase) */
+      if(op==='remove'){ if(uid===host) return; deny('meta: só o anfitrião apaga'); }
+      const nd=prospective(room.meta);
+      if(!room.meta){
+        if(nd.hostUid===uid&&nd.code===code) return;
+        deny('meta: só o anfitrião cria a sala');
+      }
+      if(uid===host&&nd.hostUid===meta.hostUid&&nd.code===code) return;
+      if(meta.guestUid===''&&nd.guestUid===uid&&nd.hostUid===meta.hostUid&&nd.code===code) return;
+      if(meta.guestUid===uid&&nd.guestUid===''&&nd.hostUid===meta.hostUid&&nd.code===code) return;
+      deny('meta: escrita negada');
+    }
+    if(node==='state'){
+      if(op==='get'){ if(isMember()) return; deny('state: só quem está na sala lê'); }
+      if(op==='remove'){ if(uid===host) return; deny('state: só o anfitrião apaga'); }
+      if(op!=='put') deny('state: escrita só via put');
+      const cur=room.state||null; const nd=value||{};
+      if(!isMember()) deny('state: só quem está na sala escreve');
+      if(!cur){ if(uid===host) return; deny('state: só o anfitrião cria o estado'); }
+      if(nd.seq!==cur.seq+1) deny('state: seq tem que avançar de 1 em 1');
+      const phases={lobby:1,aim:1,shot:1,place:1,over:1};
+      if(!phases[nd.phase]) deny('state: phase inválida');
+      const nb=normArr(nd.balls); if(nb.length>16) deny('state: bolas demais');
+      const hostStart=uid===host&&(cur.phase==='lobby'||cur.phase==='over');
+      const wo=nd.phase==='over'&&nd.reason==='wo';
+      if(nd.turnUid===uid||nd.lastShotBy===uid||hostStart||wo) return;
+      deny('state: fora da vez');
+    }
+    if(node==='presence'||node==='emotes'||node==='rtc'||node==='aim'){
+      if(op==='get'){ if(isMember()) return; deny(node+': só quem está na sala lê'); }
+      if(owner&&owner!==uid) deny(node+': só o dono escreve');
+      return;
+    }
+    if(node==='voicepack'){
+      if(op==='get'){ if(isMember()) return; deny('voicepack: só quem está na sala lê'); }
+      if(uid!==host) deny('voicepack: só o anfitrião publica');
+      if(parts[4]!==undefined&&value){
+        if(typeof value.b64!=='string'||value.b64.length>280000) deny('voicepack: clip grande demais');
+        if(!(value.size>=0&&value.size<=204800)) deny('voicepack: size inválido');
+      }
+      return;
+    }
+  }
+  function emitFor(changedPath){
+    const tree=loadTree();
+    subs.forEach(function(s){
+      try{ rulesCheck(s.path,'get'); }catch(e){ return; }
+      if(pathRelated(s.path,changedPath)){
+        const v=getIn(tree,s.path);
+        const ser=JSON.stringify(v===undefined?null:v);
+        if(ser!==s.lastSer){ s.lastSer=ser; try{ s.cb(clone(v===undefined?null:v)); }catch(e){} }
+      }
+    });
+  }
+  bus.onmessage=function(ev){ const m=ev&&ev.data; if(m&&m.type==='rtdb') emitFor(m.path); };
+  function afterWrite(path){ emitFor(path); try{ bus.postMessage({type:'rtdb',path:path}); }catch(e){} }
+  return {
+    kind:'local', log:log,
+    get uid(){ return uid; },
+    signIn:function(){
+      if(uid) return Promise.resolve(uid);
+      uid=sessionStore.getItem('sinuca_local_uid');
+      if(!uid){ uid='local-'+Math.random().toString(36).slice(2,10); sessionStore.setItem('sinuca_local_uid',uid); }
+      return Promise.resolve(uid);
+    },
+    get:function(path){
+      log.push({op:'get',path:path,uid:uid});
+      try{ rulesCheck(path,'get'); }catch(e){ return Promise.reject(e); }
+      const v=getIn(loadTree(),path);
+      return Promise.resolve({ value:clone(v===undefined?null:v), etag:contentEtag(v===undefined?null:v) });
+    },
+    put:function(path,value,etag){
+      log.push({op:'put',path:path,uid:uid});
+      try{ rulesCheck(path,'put',value); }catch(e){ return Promise.reject(e); }
+      const tree=loadTree(); const cur=getIn(tree,path);
+      if(etag&&contentEtag(cur===undefined?null:cur)!==etag){ const e=new Error('etag conflict'); e.status=412; return Promise.reject(e); }
+      setIn(tree,path,clone(value)); saveTree(tree); afterWrite(path);
+      return Promise.resolve({ etag:contentEtag(value) });
+    },
+    patch:function(path,obj){
+      log.push({op:'patch',path:path,uid:uid});
+      try{ rulesCheck(path,'patch',obj); }catch(e){ return Promise.reject(e); }
+      const tree=loadTree(); mergeIn(tree,path,clone(obj)); saveTree(tree); afterWrite(path);
+      return Promise.resolve({});
+    },
+    remove:function(path){
+      log.push({op:'remove',path:path,uid:uid});
+      try{ rulesCheck(path,'remove'); }catch(e){ return Promise.reject(e); }
+      const tree=loadTree(); setIn(tree,path,null); saveTree(tree); afterWrite(path);
+      return Promise.resolve({});
+    },
+    subscribe:function(path,cb){
+      const s={path:path,cb:cb,lastSer:undefined}; subs.add(s);
+      setTimeout(function(){ if(!subs.has(s)) return;
+        const v=getIn(loadTree(),path); const ser=JSON.stringify(v===undefined?null:v);
+        if(ser!==s.lastSer){ s.lastSer=ser; try{ cb(clone(v===undefined?null:v)); }catch(e){} }
+      },0);
+      return function(){ subs.delete(s); };
+    },
+    /* local: poll = subscribe (instantâneo); sem relógio de servidor */
+    poll:function(path,cb){ return this.subscribe(path,cb); },
+    serverNow:function(){ return null; },
+    tsValue:function(){ return null; },
+    noteServerTs:function(){},
+    close:function(){ subs.clear(); try{ bus.close&&bus.close(); }catch(e){} }
+  };
+}
+
+/* ---------- FirebaseTransport: REST + SSE, sem SDK ---------- */
+function FirebaseTransport(cfg,env){
+  cfg=cfg||{}; env=env||browserEnv();
+  const fetchFn=env.fetch;
+  const storage=env.storage||memStorage();
+  const db=String(cfg.databaseURL||'').replace(/\/+$/,'');
+  const apiKey=cfg.apiKey||'';
+  const authBase=cfg.authBase||'https://identitytoolkit.googleapis.com';
+  const tokenBase=cfg.tokenBase||'https://securetoken.googleapis.com';
+  const AUTH_KEY='sinuca_fb_auth_v1';
+  let uid=null,idToken=null,refreshToken=null,tokenExp=0;
+  const log=[]; let streamingUsed=false;
+  /* relógio do servidor: o RTDB resolve {".sv":"timestamp"} na escrita e devolve
+     o valor na resposta — daí sai o offset (serverNow = relógio local + offset),
+     imune a relógio de celular torto */
+  let serverOffset=0, offsetKnown=false;
+  function saveAuth(){ try{ storage.setItem(AUTH_KEY,JSON.stringify({refreshToken:refreshToken,uid:uid})); }catch(e){} }
+  function loadAuth(){ try{ const a=JSON.parse(storage.getItem(AUTH_KEY)); if(a&&a.refreshToken){ refreshToken=a.refreshToken; uid=a.uid; } }catch(e){} }
+  loadAuth();
+  async function signUp(){
+    const r=await fetchFn(authBase+'/v1/accounts:signUp?key='+encodeURIComponent(apiKey),{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+    if(!r.ok){ const e=new Error('auth signUp falhou ('+r.status+')'); e.status=r.status; throw e; }
+    const j=await r.json();
+    idToken=j.idToken; refreshToken=j.refreshToken; uid=j.localId;
+    tokenExp=Date.now()+(parseInt(j.expiresIn||'3600',10)*1000); saveAuth();
+    return uid;
+  }
+  let refreshPromise=null,lastRefreshAt=0;
+  async function refresh(){
+    if(refreshPromise) return refreshPromise;
+    refreshPromise=(async function(){
+      if(!refreshToken) return signUp();
+      const r=await fetchFn(tokenBase+'/v1/token?key='+encodeURIComponent(apiKey),{
+        method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(refreshToken)});
+      if(!r.ok){
+        let msg=''; try{ const ej=await r.json(); msg=(ej&&ej.error&&ej.error.message)||''; }catch(e){}
+        /* só cria usuário novo se o refresh token morreu de vez; erro transitório
+           (ex.: QUOTA_EXCEEDED) NÃO pode trocar a identidade no meio da partida */
+        if(/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED/.test(msg)) return signUp();
+        const e=new Error('refresh falhou ('+r.status+' '+msg+')'); e.status=r.status; throw e;
+      }
+      const j=await r.json();
+      idToken=j.id_token; refreshToken=j.refresh_token||refreshToken; uid=j.user_id||uid;
+      tokenExp=Date.now()+(parseInt(j.expires_in||'3600',10)*1000); lastRefreshAt=Date.now(); saveAuth();
+      return uid;
+    })();
+    try{ return await refreshPromise; }finally{ refreshPromise=null; }
+  }
+  async function ensureToken(force){
+    if(!idToken||Date.now()>tokenExp-60000) await refresh();
+    else if(force&&Date.now()-lastRefreshAt>8000) await refresh();
+    return idToken;
+  }
+  /* RTDB responde 401 "Permission denied" tanto pra token expirado quanto pra
+     regra negando: renova 1x (com trava de 8s + voo único) e tenta de novo;
+     se continuar 401, é a regra — sem loop de refresh (cota do securetoken) */
+  async function req(method,path,body,opts){
+    opts=opts||{};
+    await ensureToken(false);
+    const doFetch=function(){
+      const headers={'Content-Type':'application/json'};
+      if(opts.wantEtag) headers['X-Firebase-ETag']='true';
+      if(opts.etag) headers['if-match']=opts.etag;
+      return fetchFn(db+'/'+path+'.json?auth='+encodeURIComponent(idToken),{
+        method:method,headers:headers,body:body===undefined?undefined:JSON.stringify(body)});
+    };
+    let r=await doFetch();
+    if(r.status===401){ await ensureToken(true); r=await doFetch(); }
+    log.push({op:method.toLowerCase(),path:path,uid:uid,status:r.status});
+    if(r.status===412){ const e=new Error('etag conflict'); e.status=412; throw e; }
+    if(!r.ok){ const e=new Error('RTDB '+method+' '+path+' -> '+r.status); e.status=r.status; throw e; }
+    let value=null; try{ value=await r.json(); }catch(e){ value=null; }
+    return { value:value, etag:(r.headers&&r.headers.get)?r.headers.get('ETag'):null };
+  }
+  function subscribe(path,cb){
+    let closed=false, controller=null, pollTimer=null, cache=null, lastSer=undefined;
+    function emit(){
+      const ser=JSON.stringify(cache===undefined?null:cache);
+      if(ser!==lastSer){ lastSer=ser; try{ cb(clone(cache===undefined?null:cache)); }catch(e){} }
+    }
+    function applyEvent(ev){
+      if(!ev||!ev.data) return;
+      const rel=String(ev.data.path||'/').replace(/^\/+/,'');
+      if(ev.event==='put'){ if(rel==='') cache=ev.data.data; else { if(cache==null||typeof cache!=='object') cache={}; setIn(cache,rel,ev.data.data); } emit(); }
+      else if(ev.event==='patch'){ if(cache==null||typeof cache!=='object') cache={}; mergeIn(cache,rel,ev.data.data||{}); emit(); }
+    }
+    async function pollLoop(){
+      let wait=1800;
+      while(!closed){
+        try{ const r=await req('GET',path,undefined,{}); cache=r.value; emit(); wait=1800; }
+        catch(e){ wait=Math.min(12000,wait*1.8); }
+        await new Promise(function(res){ pollTimer=setTimeout(res,wait); });
+      }
+    }
+    async function streamLoop(){
+      let backoff=800;
+      while(!closed){
+        try{
+          await ensureToken(false);
+          controller=(typeof AbortController!=='undefined')?new AbortController():null;
+          const r=await fetchFn(db+'/'+path+'.json?auth='+encodeURIComponent(idToken),{
+            headers:{'Accept':'text/event-stream'}, signal:controller?controller.signal:undefined});
+          if(r.status===401||r.status===403){
+            /* token expirado OU regra negando (ex.: ainda não é membro): renova 1x
+               (trava de 8s no ensureToken) e espera com backoff — nada de loop quente */
+            try{ await r.text(); }catch(e){}
+            await ensureToken(true).catch(function(){});
+            await new Promise(function(res){ setTimeout(res,backoff); });
+            backoff=Math.min(15000,Math.max(3000,backoff*1.6));
+            continue;
+          }
+          if(!r.ok||!r.body||typeof r.body.getReader!=='function'){ await pollLoop(); return; }
+          streamingUsed=true; backoff=800;
+          const reader=r.body.getReader(); const dec=new TextDecoder();
+          const parser=makeSSEParser(function(ev){
+            if(ev.event==='auth_revoked'||ev.event==='cancel'){ try{ reader.cancel(); }catch(e){} }
+            else applyEvent(ev);
+          });
+          while(!closed){
+            /* watchdog: stream mudo por 60s (rede móvel congela sem fechar) -> reconecta */
+            const chunk=await Promise.race([
+              reader.read(),
+              new Promise(function(res){ setTimeout(function(){ res({timeout:true}); },60000); })
+            ]);
+            if(chunk.timeout){ try{ reader.cancel(); }catch(e){} break; }
+            if(chunk.done) break;
+            parser.feed(dec.decode(chunk.value,{stream:true}));
+          }
+          try{ parser.flush(); }catch(e){}
+        }catch(e){ if(closed) break; }
+        if(!closed){ await new Promise(function(res){ setTimeout(res,backoff); }); backoff=Math.min(8000,backoff*1.6); }
+      }
+    }
+    streamLoop();
+    return function(){ closed=true; if(pollTimer) clearTimeout(pollTimer); try{ controller&&controller.abort(); }catch(e){} };
+  }
+  /* polling curto (GET repetido): presença/emotes/voz NÃO usam stream SSE.
+     O RTDB REST é HTTP/1.1 e o navegador segura ~6 conexões por host: 6 streams
+     eternos saturam o pool e os PATCH/PUT (heartbeat, distribuição) ficam na
+     fila pra sempre — foi o bug dos dois celulares (vermelho + start morto).
+     Streams SSE ficam só em meta/state/minha-mão (3); o resto é GET curto. */
+  function poll(path,cb,intervalMs){
+    let closed=false, timer=null, lastSer=undefined;
+    const baseMs=intervalMs||3000;
+    async function loop(){
+      let wait=baseMs;
+      while(!closed){
+        try{
+          const r=await req('GET',path,undefined,{});
+          const v=r.value===undefined?null:r.value;
+          const ser=JSON.stringify(v);
+          if(ser!==lastSer){ lastSer=ser; try{ cb(clone(v)); }catch(e){} }
+          wait=baseMs;
+        }catch(e){ wait=Math.min(15000,Math.max(baseMs,wait*1.8)); /* 401 pré-membro/rede: tenta de novo, sem emitir */ }
+        await new Promise(function(res){ timer=setTimeout(res,wait); });
+      }
+    }
+    loop();
+    return function(){ closed=true; if(timer) clearTimeout(timer); };
+  }
+  return {
+    kind:'firebase', log:log,
+    get uid(){ return uid; },
+    get streamingUsed(){ return streamingUsed; },
+    get offsetKnown(){ return offsetKnown; },
+    serverNow:function(){ return Date.now()+serverOffset; },
+    tsValue:function(){ return {'.sv':'timestamp'}; },
+    noteServerTs:function(ts,t0){ if(typeof ts==='number'&&ts>0){ serverOffset=ts-((t0+Date.now())/2); offsetKnown=true; } },
+    signIn:function(){ return ensureToken(false).then(function(){ return uid; }); },
+    get:function(path){ return req('GET',path,undefined,{wantEtag:true}); },
+    put:function(path,value,etag){ return req('PUT',path,value,{etag:etag,wantEtag:true}); },
+    patch:function(path,obj){ return req('PATCH',path,obj,{}); },
+    remove:function(path){ return req('DELETE',path,undefined,{}); },
+    subscribe:subscribe,
+    poll:poll,
+    close:function(){}
+  };
+}
+
+/* ---------- VoiceChat: WebRTC push-to-talk entre os 2 jogadores ---------- */
+function buildIceServers(cfg){
+  cfg=cfg||CONFIG;
+  const stunUrls=(Array.isArray(cfg.stun)&&cfg.stun.length)?cfg.stun:[cfg.stun||'stun:stun.l.google.com:19302'];
+  const servers=[{urls:stunUrls}];
+  if(cfg.turn&&cfg.turn.urls) servers.push({urls:cfg.turn.urls,username:cfg.turn.username||'',credential:cfg.turn.credential||''});
+  return servers;
+}
+function buildPcConfig(cfg){
+  return {iceServers:buildIceServers(cfg),iceCandidatePoolSize:4,bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'};
+}
+function VoiceChat(transport,opts){
+  opts=opts||{};
+  const self=this;
+  const code=opts.code, myUid=opts.myUid, oppUid=opts.oppUid, polite=!!opts.polite;
+  const pcFactory=opts.pcFactory||function(cfg){ if(typeof RTCPeerConnection==='undefined') throw new Error('WebRTC não suportado neste navegador'); return new RTCPeerConnection(cfg); };
+  const getUserMedia=opts.getUserMedia||function(c){ return navigator.mediaDevices.getUserMedia(c); };
+  const makeAnalyser=opts.makeAnalyser||null; /* (stream,onRms)->{stop()} */
+  const onState=opts.onState||function(){}, onPartnerTalking=opts.onPartnerTalking||function(){},
+        onLevel=opts.onLevel||function(){}, onRemoteStream=opts.onRemoteStream||function(){},
+        onDataChannel=opts.onDataChannel||function(){};
+  const setTo=opts.setTimeout||setTimeout, clearTo=opts.clearTimeout||clearTimeout;
+  const rtcPath=opts.rtcPath||('sinucaRooms/'+code+'/rtc/'+myUid), oppPath=opts.oppPath||('sinucaRooms/'+code+'/rtc/'+oppUid);
+  const useSharedStream=opts.sharedStream!==undefined;
+  let pc=null, stream=null, track=null, unsub=null, closed=false, dc=null;
+  let makingOffer=false, ignoreOffer=false, remoteSet=false;
+  let iceQueue=[], appliedIce=new Set(), iceN=0, sigN=0;
+  let lastOfferN=0, lastAnswerN=0, lastBye=0, lastRestart=0;
+  let restartTimer=null, localAnalyser=null, remoteAnalyser=null;
+  let partnerTalking=false, talkHoldUntil=0;
+  let watchdogTimer=null, restartCount=0, everConnected=false;
+  const WATCHDOG_MS=opts.watchdogMs||18000, MAX_RESTARTS=opts.maxRestarts==null?3:opts.maxRestarts;
+  function clearWatchdog(){ if(watchdogTimer){ clearTo(watchdogTimer); watchdogTimer=null; } }
+  function armWatchdog(){
+    clearWatchdog();
+    watchdogTimer=setTo(function(){
+      watchdogTimer=null;
+      if(closed||!pc) return;
+      if(pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed') return;
+      /* rede fechada (ex.: 4G com NAT): para o loop e avisa — o jogo segue normal */
+      if(restartTimer){ clearTo(restartTimer); restartTimer=null; }
+      setState('network-blocked');
+    },WATCHDOG_MS);
+  }
+  this.state='idle'; this.muted=false; this.openMic=false; this.pttHeld=false; this.hasMic=false;
+  function setState(s){ self.state=s; try{ onState(s); }catch(e){} }
+  function applyTrackEnabled(){ if(track) track.enabled=!self.muted&&(self.openMic||self.pttHeld); }
+  this.setPTT=function(held){ self.pttHeld=!!held; applyTrackEnabled(); };
+  this.setMuted=function(m){ self.muted=!!m; applyTrackEnabled(); };
+  this.setOpenMic=function(o){ self.openMic=!!o; applyTrackEnabled(); };
+  function feedRemoteLevel(rms){
+    const t=Date.now();
+    if(rms>0.045) talkHoldUntil=t+450;
+    const talking=t<talkHoldUntil;
+    if(talking!==partnerTalking){ partnerTalking=talking; try{ onPartnerTalking(talking); }catch(e){} }
+  }
+  function startAnalysers(){
+    if(!makeAnalyser) return;
+    try{ if(stream&&!localAnalyser) localAnalyser=makeAnalyser(stream,function(rms){ try{ onLevel(rms); }catch(e){} }); }catch(e){}
+  }
+  function createPC(){
+    pc=pcFactory(buildPcConfig(opts.config));
+    remoteSet=false; iceQueue=[]; appliedIce=new Set();
+    pc.onicecandidate=function(e){
+      if(!e||!e.candidate||closed) return;
+      const key='k'+(++iceN)+'_'+Date.now().toString(36);
+      const cand={candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid||null,sdpMLineIndex:(e.candidate.sdpMLineIndex==null?0:e.candidate.sdpMLineIndex)};
+      const patch={}; patch['ice/'+key]=cand;
+      transport.patch(rtcPath,patch).catch(function(){});
+    };
+    pc.onnegotiationneeded=function(){ negotiate(); };
+    pc.ontrack=function(e){
+      const rs=(e&&e.streams&&e.streams[0])||null;
+      if(rs){ try{ onRemoteStream(rs); }catch(err){}
+        if(makeAnalyser){ try{ if(remoteAnalyser) remoteAnalyser.stop(); remoteAnalyser=makeAnalyser(rs,feedRemoteLevel); }catch(err){} } }
+    };
+    pc.oniceconnectionstatechange=function(){
+      if(closed||!pc) return;
+      const s=pc.iceConnectionState;
+      if(s==='connected'||s==='completed'){ everConnected=true; restartCount=0; clearWatchdog(); setState('connected'); if(restartTimer){ clearTo(restartTimer); restartTimer=null; } }
+      else if(s==='disconnected'){
+        if(self.state==='network-blocked') return;
+        setState('reconnecting'); armWatchdog();
+        if(restartTimer) clearTo(restartTimer);
+        restartTimer=setTo(function(){ restartTimer=null; if(!closed&&pc&&(pc.iceConnectionState==='disconnected'||pc.iceConnectionState==='failed')) restart(); },2500);
+      }else if(s==='failed'){ if(self.state==='network-blocked') return; setState('reconnecting'); armWatchdog(); restart(); }
+    };
+    if(track) pc.addTrack(track,stream);
+    else if(pc.addTransceiver) pc.addTransceiver('audio',{direction:'recvonly'});
+    /* canal de dados p/ o pacote de vozes do anfitrião: quem cria é o lado
+       impolite (anfitrião/assento menor); o outro recebe em ondatachannel */
+    try{
+      const wireDC=function(ch){ dc=ch; try{ ch.binaryType='arraybuffer'; }catch(e){} try{ onDataChannel(ch); }catch(e){} };
+      if(!polite&&pc.createDataChannel) wireDC(pc.createDataChannel('voicepack'));
+      pc.ondatachannel=function(e){ if(e&&e.channel) wireDC(e.channel); };
+    }catch(e){}
+    applyTrackEnabled();
+  }
+  function negotiate(){
+    if(closed||!pc||makingOffer) return Promise.resolve();
+    makingOffer=true;
+    return pc.createOffer().then(function(offer){ return pc.setLocalDescription(offer); })
+      .then(function(){ return transport.patch(rtcPath,{offer:{n:++sigN,type:'offer',sdp:pc.localDescription.sdp},ts:Date.now()}); })
+      .catch(function(){}).then(function(){ makingOffer=false; });
+  }
+  function flushIce(){
+    const q=iceQueue; iceQueue=[];
+    q.forEach(function(c){ try{ const p=pc.addIceCandidate(c); if(p&&p.catch) p.catch(function(){}); }catch(e){} });
+  }
+  function onRemoteSignal(v){
+    if(!v||closed||!pc) return;
+    if(v.bye&&v.bye>lastBye){ lastBye=v.bye; setState('partner-left'); }
+    /* sem return aqui: com polling, restart+offer chegam no MESMO snapshot —
+       recria o PC e segue processando a oferta dele, senão ela se perde */
+    if(v.restart&&v.restart>lastRestart){ lastRestart=v.restart; recreate(); }
+    if(v.offer&&v.offer.n>lastOfferN){
+      lastOfferN=v.offer.n;
+      const collision=makingOffer||pc.signalingState!=='stable';
+      ignoreOffer=!polite&&collision;
+      if(!ignoreOffer){
+        const chain=collision?pc.setLocalDescription({type:'rollback'}):Promise.resolve();
+        chain.then(function(){ return pc.setRemoteDescription({type:'offer',sdp:v.offer.sdp}); })
+          .then(function(){ remoteSet=true; flushIce(); return pc.createAnswer(); })
+          .then(function(ans){ return pc.setLocalDescription(ans); })
+          .then(function(){ return transport.patch(rtcPath,{answer:{n:++sigN,type:'answer',sdp:pc.localDescription.sdp}}); })
+          .then(function(){ if(self.state!=='connected') setState('connecting'); })
+          .catch(function(){});
+      }
+    }
+    if(v.answer&&v.answer.n>lastAnswerN){
+      lastAnswerN=v.answer.n;
+      if(pc.signalingState==='have-local-offer'){
+        pc.setRemoteDescription({type:'answer',sdp:v.answer.sdp})
+          .then(function(){ remoteSet=true; flushIce(); if(self.state!=='connected') setState('connecting'); })
+          .catch(function(){});
+      }
+    }
+    if(v.ice){
+      Object.keys(v.ice).forEach(function(k){
+        if(appliedIce.has(k)) return; appliedIce.add(k);
+        if(remoteSet){ try{ const p=pc.addIceCandidate(v.ice[k]); if(p&&p.catch) p.catch(function(){}); }catch(e){} }
+        else iceQueue.push(v.ice[k]);
+      });
+    }
+  }
+  function recreate(){
+    if(closed) return;
+    try{ pc&&pc.close(); }catch(e){}
+    if(remoteAnalyser){ try{ remoteAnalyser.stop(); }catch(e){} remoteAnalyser=null; }
+    createPC();
+    if(self.state!=='network-blocked') armWatchdog();
+  }
+  function restart(){
+    if(closed) return;
+    restartCount++;
+    if(restartCount>MAX_RESTARTS){ clearWatchdog(); if(restartTimer){ clearTo(restartTimer); restartTimer=null; } setState('network-blocked'); return; }
+    transport.patch(rtcPath,{restart:++sigN}).catch(function(){});
+    recreate();
+    armWatchdog();
+    if(!polite) negotiate();
+  }
+  this.retry=function(){
+    if(closed||!pc) return;
+    restartCount=0; everConnected=false;
+    setState('connecting');
+    restartCount=0;
+    transport.patch(rtcPath,{restart:++sigN}).catch(function(){});
+    recreate();
+    armWatchdog();
+    if(!polite) negotiate();
+  };
+  this.start=function(){
+    if(self.state!=='idle'&&self.state!=='denied'&&self.state!=='closed') return Promise.resolve(self.state);
+    closed=false; setState('requesting-mic');
+    const acquire=useSharedStream?Promise.resolve(opts.sharedStream||null):getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    return acquire
+      .then(function(s){ stream=s; track=s&&s.getAudioTracks?s.getAudioTracks()[0]:null; self.hasMic=!!track; if(!track) setState('denied'); })
+      .catch(function(){ stream=null; track=null; self.hasMic=false; setState('denied'); })
+      .then(function(){
+        try{ createPC(); }catch(e){ setState('error'); return self.state; }
+        startAnalysers();
+        restartCount=0; everConnected=false;
+        /* sinalização por polling curto (500ms): stream SSE aqui saturaria o pool
+           HTTP/1.1 do navegador e estrangularia o jogo (bug dos 2 celulares) */
+        unsub=transport.poll?transport.poll(oppPath,onRemoteSignal,500):transport.subscribe(oppPath,onRemoteSignal);
+        if(self.state!=='denied'){ setState('connecting'); armWatchdog(); }
+        return self.state;
+      });
+  };
+  this.hangup=function(){
+    if(closed) return; closed=true;
+    transport.patch(rtcPath,{bye:++sigN}).catch(function(){});
+    if(restartTimer){ clearTo(restartTimer); restartTimer=null; }
+    clearWatchdog();
+    if(unsub){ try{ unsub(); }catch(e){} unsub=null; }
+    if(localAnalyser){ try{ localAnalyser.stop(); }catch(e){} localAnalyser=null; }
+    if(remoteAnalyser){ try{ remoteAnalyser.stop(); }catch(e){} remoteAnalyser=null; }
+    if(partnerTalking){ partnerTalking=false; try{ onPartnerTalking(false); }catch(e){} }
+    try{ pc&&pc.close(); }catch(e){} pc=null;
+    if(!useSharedStream&&stream&&stream.getTracks) stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+    stream=null; track=null; self.hasMic=false;
+    setState('closed');
+  };
+  this.dataChannel=function(){ return dc; };
+  /* exposto p/ testes */
+  this._pc=function(){ return pc; };
+  this._track=function(){ return track; };
+  this._feedRemoteLevel=feedRemoteLevel;
+}
+
+/* ---------- SinucaSession: partida online 1x1 sincronizada ---------- */
+function SinucaSession(transport,C,opts){
+  opts=opts||{};
+  const now=opts.now||function(){return Date.now();};
+  const setInt=opts.setInterval||setInterval, clearInt=opts.clearInterval||clearInterval;
+  const setTo=opts.setTimeout||setTimeout, clearTo=opts.clearTimeout||clearTimeout;
+  const heartbeatMs=opts.heartbeatMs||5000, offlineMs=opts.offlineMs||20000;
+  const rng=opts.rng||Math.random;
+  const self=this;
+  this.transport=transport; this.C=C;
+  this.onEvent=opts.onEvent||function(){};
+  this.onPlayback=opts.onPlayback||null; /* (sim,ctx)->Promise: resolve no fim da reprodução */
+  this.autoShotProvider=opts.autoShot||null; /* ()->{angle,power} no timeout */
+  this.code=null; this.myRole=null; this.myUid=null; this.myName=''; this.oppUid=null; this.oppName='';
+  this.voiceShare=true; this.timerSec=25; this.racksToWin=1;
+  this.meta=null; this.state=null; this.match=null;
+  this.oppOnline=false; this.oppLeft=false; this.oppPresenceState='unknown';
+  this.lastDivergence=null; this._divergePx=opts.divergePx||0;
+  this.closed=false;
+  this.hostUid=function(){ return self.meta&&self.meta.hostUid?self.meta.hostUid:null; };
+  this.isHost=function(){ const h=self.hostUid(); return !!(h&&self.myUid&&h===self.myUid); };
+  this.oppRole=function(){ return self.myRole==='host'?'guest':'host'; };
+  this.uidOf=function(role){ return role==='host'?self.hostUid():(self.meta?self.meta.guestUid||null:null); };
+  this.myTurn=function(){ return !!(self.state&&self.state.turnUid&&self.state.turnUid===self.myUid); };
+  function serverNow(){
+    if(opts.serverNow) return opts.serverNow();
+    if(transport.serverNow){ const v=transport.serverNow(); if(typeof v==='number') return v; }
+    return now();
+  }
+  this.serverNow=serverNow;
+  let lastTsSeen=null, lastTsChangeAt=0, presenceSeen=false, playingSince=0, staleStreak=0;
+  let unsubs=[], oppSubs=[], oppSubsUid=null, hbTimer=null;
+  let busy=false, emoteN=0, lastOppEmoteSeq=0, lastAimSentAt=0, lastOppAimTs=0;
+  let playing=false, curSim=null, pendingSnapshot=null, snapWatchdog=null;
+  let timerInt=null, deadline=0, turnKey='';
+  this._presence={};
+  function emit(type,data){ try{ self.onEvent(type,data||{}); }catch(e){} }
+  function roomPath(sub){ return 'sinucaRooms/'+self.code+(sub?'/'+sub:''); }
+  /* ----- estado canônico <-> partida local ----- */
+  function normState(v){
+    if(!v||typeof v!=='object') return null;
+    const st=clone(v);
+    st.balls=normArr(st.balls);
+    st.groups=st.groups||{host:'',guest:''};
+    st.scores=st.scores||{host:0,guest:0};
+    st.lastShot=st.lastShot||{by:'',angle:0,power:0,preHash:'',auto:false};
+    st.snapshot=st.snapshot||{balls:[],outcome:{}};
+    st.snapshot.balls=normArr(st.snapshot.balls);
+    return st;
+  }
+  function matchFromState(st){
+    const m=C.startOnlineMatch({racksToWin:st.racksToWin||1,rackNo:st.rackNo||1,breakBy:st.breakBy||'host'});
+    m.balls=C.deserializeBalls(normArr(st.balls));
+    m.groups={host:st.groups&&st.groups.host?st.groups.host:null,guest:st.groups&&st.groups.guest?st.groups.guest:null};
+    m.turn=st.turn||'host';
+    m.scores={host:(st.scores&&st.scores.host)||0,guest:(st.scores&&st.scores.guest)||0};
+    m.ballInHand=!!st.ballInHand; m.breakShot=!!st.breakShot;
+    m.shots=st.shots||0;
+    m.rackOver=st.phase==='over';
+    m.rackWinner=st.rackWinner?st.rackWinner:null;
+    m.over=!!st.matchOver; m.winner=st.winner?st.winner:null;
+    return m;
+  }
+  this.matchFromState=matchFromState;
+  function serOutcome(out,shooter,auto){
+    return {foul:out.foul||'',again:!!out.again,scored:out.scored||0,
+      groupsAssigned:!!out.groupsAssigned,early8:!!out.early8,rackOver:!!out.rackOver,
+      rackWinner:out.rackWinner||'',over:!!out.over,winner:out.winner||'',
+      msgs:(out.msgs||[]).slice(),pocketed:(out.pocketed||[]).slice(),scratch:!!out.scratch,
+      shooter:shooter,auto:!!auto};
+  }
+  function buildState(cur,m,phase,extra){
+    extra=extra||{};
+    return {seq:(cur?cur.seq:0)+1,phase:phase,
+      turn:m.turn,turnUid:self.uidOf(m.turn)||'',
+      balls:C.serializeBalls(m.balls),
+      groups:{host:m.groups.host||'',guest:m.groups.guest||''},
+      scores:{host:m.scores.host,guest:m.scores.guest},
+      rackNo:m.rackNo,racksToWin:m.racksToWin,timerSec:self.timerSec,
+      ballInHand:!!m.ballInHand,breakShot:!!m.breakShot,breakBy:m.breakBy||'host',shots:m.shots||0,
+      lastShotBy:extra.lastShotBy!==undefined?extra.lastShotBy:(cur?cur.lastShotBy||'':''),
+      lastShot:extra.lastShot||(cur?cur.lastShot:{by:'',angle:0,power:0,preHash:'',auto:false}),
+      snapshot:extra.snapshot||(cur?cur.snapshot:{balls:[],outcome:{}}),
+      winner:m.winner||'',rackWinner:m.rackWinner||'',matchOver:!!m.over,
+      reason:extra.reason||''};
+  }
+  function lobbyState(){
+    const m=C.startOnlineMatch({racksToWin:self.racksToWin});
+    return {seq:0,phase:'lobby',turn:'host',turnUid:self.myUid,
+      balls:C.serializeBalls(m.balls),groups:{host:'',guest:''},scores:{host:0,guest:0},
+      rackNo:1,racksToWin:self.racksToWin,timerSec:self.timerSec,ballInHand:false,
+      breakShot:true,breakBy:'host',shots:0,lastShotBy:'',
+      lastShot:{by:'',angle:0,power:0,preHash:'',auto:false},
+      snapshot:{balls:[],outcome:{}},winner:'',rackWinner:'',matchOver:false,reason:''};
+  }
+  /* ----- escrita de estado com ETag + retry ----- */
+  this._mutate=function(fn){
+    const attempt=function(tries){
+      return transport.get(roomPath('state')).then(function(r){
+        const cur=normState(r.value); if(!cur) throw new Error('sala sem estado');
+        const np=fn(clone(cur));
+        if(!np) return cur;
+        return transport.put(roomPath('state'),np,r.etag).then(function(){ adoptState(np); return np; },
+          function(e){
+            if(tries>=3) throw e;
+            if(e&&e.status===412) return attempt(tries+1);
+            return transport.get(roomPath('state')).then(function(r2){
+              if(r2.value&&r2.value.seq!==cur.seq) return attempt(tries+1);
+              throw e;
+            });
+          });
+      });
+    };
+    return attempt(0);
+  };
+  /* ----- adoção de estado + reprodução da tacada ----- */
+  function adoptState(raw){
+    const st=normState(raw); if(!st) return;
+    if(self.state&&st.seq<self.state.seq) return;
+    if(self.state&&st.seq===self.state.seq&&JSON.stringify(st)===JSON.stringify(self.state)) return;
+    const prev=self.state;
+    self.state=st;
+    if(st.phase!=='lobby'&&!playingSince) playingSince=now();
+    emit('state',{state:st});
+    if(st.phase==='shot'){
+      const pre=C.deserializeBalls(st.balls);
+      const sim=C.simulateFrames(pre,[],st.lastShot.angle,st.lastShot.power);
+      if(self._divergePx&&st.lastShot.by!==self.myUid){
+        sim.balls.forEach(function(b){ b.x+=self._divergePx; });
+      }
+      curSim={sim:sim,shotSeq:st.seq,byMe:st.lastShot.by===self.myUid};
+      playing=true;
+      emit('shotStart',{sim:sim,byMe:curSim.byMe,auto:!!st.lastShot.auto,state:st});
+      armSnapWatchdog();
+      const p=self.onPlayback?self.onPlayback(sim,{byMe:curSim.byMe,auto:!!st.lastShot.auto}):Promise.resolve();
+      Promise.resolve(p).then(function(){ playing=false; maybeApplySnapshot(); },function(){ playing=false; maybeApplySnapshot(); });
+      return;
+    }
+    if(curSim&&st.seq===curSim.shotSeq+1&&(st.phase==='aim'||st.phase==='place'||st.phase==='over')){
+      pendingSnapshot=st;
+      maybeApplySnapshot();
+      return;
+    }
+    applyState(st,null);
+  }
+  function armSnapWatchdog(){
+    if(snapWatchdog) clearTo(snapWatchdog);
+    snapWatchdog=setTo(function(){
+      snapWatchdog=null;
+      if(curSim&&!pendingSnapshot&&self.state&&self.state.phase==='shot'){
+        transport.get(roomPath('state')).then(function(r){
+          if(r.value&&r.value.seq>curSim.shotSeq) adoptState(r.value);
+          else emit('error',{message:'A tacada não foi confirmada 😕'});
+        }).catch(function(){});
+      }
+    },10000);
+  }
+  function maybeApplySnapshot(){
+    if(playing||!pendingSnapshot) return;
+    const st=pendingSnapshot; pendingSnapshot=null;
+    if(snapWatchdog){ clearTo(snapWatchdog); snapWatchdog=null; }
+    let div=0,snapped=false;
+    if(curSim&&st.snapshot&&st.snapshot.balls&&st.snapshot.balls.length){
+      const snapBalls=C.deserializeBalls(st.snapshot.balls);
+      const own=curSim.sim.balls;
+      snapBalls.forEach(function(sb){
+        const ob=own.find(function(b){return b.n===sb.n;});
+        if(!ob||ob.active!==sb.active){ div=999; return; }
+        if(sb.active) div=Math.max(div,C.dist(ob.x,ob.y,sb.x,sb.y));
+      });
+      snapped=div>2;
+      self.lastDivergence={maxDiv:div,snapped:snapped,seq:st.seq};
+      if(snapped) emit('divergence',{maxDiv:div,seq:st.seq});
+      const m=matchFromState(st);
+      if(!snapped) m.balls=own.map(function(b){ const c=C.mkBall(b.n,b.x,b.y); c.active=b.active; return c; });
+      curSim=null;
+      applyState(st,st.snapshot.outcome,m);
+      return;
+    }
+    curSim=null;
+    applyState(st,st.snapshot?st.snapshot.outcome:null);
+  }
+  function applyState(st,outcome,matchOverride){
+    self.match=matchOverride||matchFromState(st);
+    emit('applied',{state:st,outcome:outcome||null,match:self.match});
+    armTimer();
+  }
+  /* ----- timer da vez (25s padrão; 0 = sem limite) ----- */
+  function armTimer(){
+    if(timerInt){ clearInt(timerInt); timerInt=null; }
+    const st=self.state;
+    if(!st||(st.phase!=='aim'&&st.phase!=='place')||!(st.timerSec>0)){ deadline=0; emit('timer',null); return; }
+    const key=st.seq+':'+st.phase+':'+st.turnUid;
+    if(key===turnKey&&deadline>now()) return;
+    turnKey=key;
+    deadline=now()+st.timerSec*1000;
+    const totalMs=st.timerSec*1000;
+    const tick=function(){
+      const rem=deadline-now();
+      emit('timer',{remainingMs:Math.max(0,rem),totalMs:totalMs,myTurn:self.myTurn(),phase:st.phase});
+      if(rem<=0){
+        if(timerInt){ clearInt(timerInt); timerInt=null; }
+        deadline=0;
+        if(self.myTurn()&&!self.closed) fireTimeout();
+      }
+    };
+    tick();
+    timerInt=setInt(tick,100);
+  }
+  function fireTimeout(){
+    const st=self.state; if(!st) return;
+    emit('timeout',{phase:st.phase});
+    const a=self.autoShotProvider?self.autoShotProvider():null;
+    const angle=a&&typeof a.angle==='number'?a.angle:rng()*Math.PI*2;
+    const power=a&&typeof a.power==='number'?a.power:0.4;
+    if(st.phase==='place'){
+      const balls=C.deserializeBalls(st.balls);
+      const spot=C.findFreeSpot(balls,[],200,200);
+      self.placeCue(spot.x,spot.y).then(function(){ return self.shoot(angle,power,true); }).catch(function(){});
+    }else{
+      self.shoot(angle,power,true).catch(function(){});
+    }
+  }
+  this._fireTimeout=fireTimeout;
+  this._armTimer=armTimer;
+  /* ----- presença (3 estados, medida dupla servidor+observada) ----- */
+  function presenceTick(){
+    if(self.closed||!self.code) return;
+    const t0=now();
+    const tsVal=(transport.tsValue?transport.tsValue():null);
+    transport.patch(roomPath('presence/'+self.myUid),{ts:tsVal===null?now():tsVal,role:self.myRole,name:self.myName,left:false})
+      .then(function(r){
+        if(r&&r.value&&typeof r.value.ts==='number'&&transport.noteServerTs) transport.noteServerTs(r.value.ts,t0);
+        checkOppPresence();
+      }).catch(function(){});
+    checkOppPresence();
+  }
+  function onPresenceData(ou,v){
+    if(v&&typeof v.ts==='number'&&v.ts!==lastTsSeen){ lastTsSeen=v.ts; lastTsChangeAt=now(); staleStreak=0; }
+    if(v) presenceSeen=true;
+    self._presence[ou]=v||null;
+    checkOppPresence(true);
+  }
+  function checkOppPresence(fromPoll){
+    if(!self.oppUid){ setPresence('unknown',false); return; }
+    const p=self._presence&&self._presence[self.oppUid];
+    if(!p){ setPresence('unknown',false); return; }
+    if(p.left){ setPresence('offline',true); return; }
+    const ageServer=serverNow()-(p.ts||0);
+    const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
+    const fresh=ageServer<offlineMs||ageChange<offlineMs;
+    if(fresh){ staleStreak=0; setPresence('online',false); return; }
+    if(fromPoll) staleStreak++;
+    setPresence(staleStreak>=2?'offline':(self.oppPresenceState==='online'?'online':'unknown'),false);
+  }
+  function setPresence(state,left){
+    const online=state==='online';
+    if(state!==self.oppPresenceState||online!==self.oppOnline||left!==self.oppLeft){
+      self.oppPresenceState=state; self.oppOnline=online; self.oppLeft=left;
+      emit('presence',{oppOnline:online,oppLeft:left,oppPresenceState:state});
+    }
+  }
+  function subscribeAll(){
+    unsubs.push(transport.subscribe(roomPath('meta'),function(v){ onMeta(v); }));
+    unsubs.push(transport.subscribe(roomPath('state'),function(v){ if(v) adoptState(v); }));
+    subscribeOpp();
+  }
+  function subscribeOpp(){
+    if(oppSubsUid===self.oppUid) return;
+    oppSubs.forEach(function(u){ try{u();}catch(e){} }); oppSubs=[];
+    oppSubsUid=self.oppUid;
+    lastTsSeen=null; lastTsChangeAt=0; presenceSeen=false; staleStreak=0;
+    if(!self.oppUid){ setPresence('unknown',false); return; }
+    const ou=self.oppUid;
+    const watch=transport.poll?function(p,cb,ms){ return transport.poll(p,cb,ms); }:function(p,cb){ return transport.subscribe(p,cb); };
+    oppSubs.push(watch(roomPath('presence/'+ou),function(v){ onPresenceData(ou,v); },heartbeatMs));
+    oppSubs.push(watch(roomPath('emotes/'+ou),function(v){ processEmote(v); },2500));
+    oppSubs.push(watch(roomPath('aim/'+ou),function(v){
+      if(v&&typeof v.ts==='number'&&v.ts>lastOppAimTs){ lastOppAimTs=v.ts; emit('oppAim',{angle:v.angle,power:v.power,ts:v.ts}); }
+    },300));
+  }
+  function processEmote(e){
+    if(e&&typeof e.seq==='number'&&e.seq>lastOppEmoteSeq){ lastOppEmoteSeq=e.seq; emit('emote',{kind:e.kind,value:e.value,from:'opp'}); }
+  }
+  function onMeta(v){
+    if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
+    self.meta=v;
+    self.voiceShare=v.voiceShare!==0&&v.voiceShare!==false;
+    self.timerSec=typeof v.timerSec==='number'?v.timerSec:25;
+    self.racksToWin=v.racksToWin||1;
+    if(self.myRole==='host'){ self.oppUid=v.guestUid||null; self.oppName=v.guestName||''; }
+    else if(self.myRole==='guest'){ self.oppUid=v.hostUid||null; self.oppName=v.hostName||''; }
+    subscribeOpp();
+    emit('meta',{meta:v,oppUid:self.oppUid,oppName:self.oppName});
+    checkOppPresence();
+  }
+  /* ----- sala ----- */
+  this.signIn=function(){ return transport.signIn().then(function(uid){ self.myUid=uid; return uid; }); };
+  this.createRoom=function(name,opts){
+    opts=opts||{};
+    self.myName=name||'Jogador';
+    self.racksToWin=opts.racksToWin===2?2:1;
+    self.timerSec=[0,15,25,40].indexOf(opts.timerSec)>=0?opts.timerSec:25;
+    self.voiceShare=opts.voiceShare!==false;
+    return self.signIn().then(function(){
+      const tryCode=function(tries){
+        const code=genCode(rng);
+        return transport.get('sinucaRooms/'+code+'/meta').then(function(r){
+          if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
+          self.code=code; self.myRole='host';
+          const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
+            racksToWin:self.racksToWin,timerSec:self.timerSec,voiceShare:self.voiceShare?1:0,createdAt:now()};
+          self.meta=meta;
+          return transport.put('sinucaRooms/'+code+'/meta',meta,r.etag)
+            .then(function(){ return transport.put(roomPath('state'),lobbyState()); })
+            .then(function(){ subscribeAll(); presenceTick(); hbTimer=setInt(presenceTick,heartbeatMs); return code; });
+        });
+      };
+      return tryCode(0);
+    });
+  };
+  this.joinRoom=function(code,name){
+    self.myName=name||'Jogador'; code=String(code||'').toUpperCase().trim();
+    return self.signIn().then(function(){
+      return transport.get('sinucaRooms/'+code+'/meta').then(function(r){
+        const meta=r.value;
+        if(!meta) throw new Error('Sala não encontrada 😕 Confere o código!');
+        self.code=code;
+        self.timerSec=typeof meta.timerSec==='number'?meta.timerSec:25;
+        self.racksToWin=meta.racksToWin||1;
+        self.voiceShare=meta.voiceShare!==0&&meta.voiceShare!==false;
+        function afterJoin(){ subscribeAll(); presenceTick(); hbTimer=setInt(presenceTick,heartbeatMs); }
+        if(meta.hostUid===self.myUid){ self.myRole='host'; self.meta=meta; afterJoin(); return code; }
+        if(meta.guestUid===self.myUid){ self.myRole='guest'; self.meta=meta; afterJoin(); return code; }
+        if(!meta.guestUid){
+          self.myRole='guest';
+          return transport.patch(roomPath('meta'),{guestUid:self.myUid,guestName:self.myName})
+            .then(function(){ return transport.get(roomPath('meta')); })
+            .then(function(r2){
+              if(!r2.value||r2.value.guestUid!==self.myUid) throw new Error('Sala cheia 😅');
+              self.meta=r2.value; afterJoin(); return code;
+            });
+        }
+        throw new Error('Sala cheia 😅');
+      });
+    });
+  };
+  this.setVoiceShare=function(on){
+    if(!self.isHost()||!self.code) return Promise.resolve(false);
+    self.voiceShare=!!on;
+    return transport.patch(roomPath('meta'),{voiceShare:self.voiceShare?1:0}).then(function(){ return true; });
+  };
+  this.startMatch=function(){
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
+    if(!self.meta||!self.meta.guestUid) return Promise.reject(new Error('aguardando o amigo entrar'));
+    return self._mutate(function(cur){
+      const m=C.startOnlineMatch({racksToWin:self.racksToWin,breakBy:'host'});
+      return buildState(cur,m,'aim',{reason:''});
+    });
+  };
+  this.nextRack=function(){
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião avança a mesa'));
+    return self._mutate(function(cur){
+      if(cur.phase!=='over'||cur.matchOver) return null;
+      const m=matchFromState(cur);
+      const nm=C.nextOnlineRack(m);
+      return buildState(cur,nm,'aim',{reason:''});
+    });
+  };
+  this.rematch=function(){
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião pede revanche'));
+    return self._mutate(function(cur){
+      if(cur.phase!=='over') return null;
+      const loser=cur.winner==='host'?'guest':'host';
+      const m=C.startOnlineMatch({racksToWin:self.racksToWin,breakBy:loser});
+      return buildState(cur,m,'aim',{reason:''});
+    });
+  };
+  /* ----- tacada determinística ----- */
+  this.shoot=function(angle,power,auto){
+    const st=self.state;
+    if(!st||st.phase!=='aim'||!self.myTurn()) return Promise.reject(new Error('não é a sua vez'));
+    if(busy||playing) return Promise.reject(new Error('aguardando a tacada anterior…'));
+    busy=true;
+    const pre=C.deserializeBalls(st.balls);
+    const preHash=C.ballsHash(pre);
+    const sim=C.simulateFrames(pre,[],angle,power);
+    const m=matchFromState(st);
+    m.balls=sim.balls;
+    const outcome=C.resolveOnline(m,sim.ev);
+    const phase=outcome.rackOver?'over':(outcome.foul?'place':'aim');
+    const reason=outcome.rackOver?(outcome.early8?'early8':(outcome.scratch?'scratch8':'eight')):'';
+    const lastShot={by:self.myUid,angle:angle,power:power,preHash:preHash,auto:!!auto};
+    return self._mutate(function(cur){
+      if(cur.phase!=='aim'||cur.turnUid!==self.myUid) return null;
+      const pm=matchFromState(cur);
+      return buildState(cur,pm,'shot',{lastShot:lastShot,lastShotBy:self.myUid});
+    }).then(function(){
+      return self._mutate(function(cur){
+        if(cur.phase!=='shot') return null;
+        return buildState(cur,m,phase,{
+          snapshot:{balls:C.serializeBalls(sim.balls),outcome:serOutcome(outcome,self.myRole,auto)},
+          lastShot:lastShot,lastShotBy:self.myUid,reason:reason});
+      });
+    }).then(function(){ busy=false; return outcome; },function(e){ busy=false; throw e; });
+  };
+  this.placeCue=function(x,y){
+    const st=self.state;
+    if(!st||st.phase!=='place'||!self.myTurn()) return Promise.reject(new Error('não é hora de posicionar'));
+    return self._mutate(function(cur){
+      if(cur.phase!=='place'||cur.turnUid!==self.myUid) return null;
+      const m=matchFromState(cur);
+      const cue=m.balls.find(function(b){return b.n===0;});
+      let px=C.clamp(x,C.R+1,C.TW-C.R-1), py=C.clamp(y,C.R+1,C.TH-C.R-1);
+      const bad=m.balls.some(function(b){return b.active&&b.n!==0&&C.dist(px,py,b.x,b.y)<2*C.R+1;})||
+        C.POCKETS.some(function(pk){return C.dist(px,py,pk.x,pk.y)<pk.r+4;});
+      if(bad){ const s=C.findFreeSpot(m.balls,[],px,py); px=s.x; py=s.y; }
+      cue.x=px; cue.y=py; cue.active=true;
+      m.ballInHand=false;
+      return buildState(cur,m,'aim',{});
+    });
+  };
+  this.sendAim=function(angle,power){
+    if(!self.code||self.closed) return;
+    const t=now();
+    if(t-lastAimSentAt<200) return;
+    lastAimSentAt=t;
+    transport.patch(roomPath('aim/'+self.myUid),{angle:angle,power:power,ts:t}).catch(function(){});
+  };
+  this.claimWO=function(){
+    const p=self._presence&&self.oppUid?self._presence[self.oppUid]:null;
+    let gone;
+    if(p){
+      const ageServer=serverNow()-(p.ts||0);
+      const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
+      gone=!!p.left||Math.min(ageServer,ageChange)>30000;
+    }else{
+      gone=!presenceSeen&&playingSince>0&&(now()-playingSince>30000);
+    }
+    if(!gone) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
+    return self._mutate(function(cur){
+      if(cur.phase==='over') return null;
+      const m=matchFromState(cur);
+      m.over=true; m.winner=self.myRole; m.rackOver=true; m.rackWinner=self.myRole;
+      return buildState(cur,m,'over',{reason:'wo'});
+    });
+  };
+  this.resignWO=function(){
+    return self._mutate(function(cur){
+      if(cur.phase==='over') return null;
+      const m=matchFromState(cur);
+      m.over=true; m.winner=self.oppRole(); m.rackOver=true; m.rackWinner=self.oppRole();
+      return buildState(cur,m,'over',{reason:'wo'});
+    });
+  };
+  this.sendEmote=function(kind,value){
+    emoteN++;
+    return transport.patch(roomPath('emotes/'+self.myUid),{kind:kind,value:value,ts:now(),seq:emoteN}).catch(function(){});
+  };
+  this.leave=function(){
+    self.closed=true;
+    if(hbTimer){ clearInt(hbTimer); hbTimer=null; }
+    if(timerInt){ clearInt(timerInt); timerInt=null; }
+    if(snapWatchdog){ clearTo(snapWatchdog); snapWatchdog=null; }
+    const code=self.code;
+    const done=function(){
+      unsubs.forEach(function(u){ try{u();}catch(e){} }); unsubs=[];
+      oppSubs.forEach(function(u){ try{u();}catch(e){} }); oppSubs=[]; oppSubsUid=null;
+    };
+    if(!code){ done(); return Promise.resolve(); }
+    return transport.patch(roomPath('presence/'+self.myUid),{ts:0,left:true,role:self.myRole,name:self.myName})
+      .catch(function(){})
+      .then(function(){
+        if(self.isHost()&&self.state&&self.state.phase==='lobby') return transport.remove('sinucaRooms/'+code).catch(function(){});
+        if(self.myRole==='guest'&&self.state&&self.state.phase==='lobby') return transport.patch(roomPath('meta'),{guestUid:'',guestName:''}).catch(function(){});
+      }).then(done,done);
+  };
+  this.hash=function(){ return self.match?C.ballsHash(self.match.balls):null; };
+  this.isPlaying=function(){ return playing; };
+}
+
+/* ---------- VoicePack: vozes do anfitrião pra sala toda ---------- */
+const VP_ACTIONS=['encacapou','errou','quebrou','vitoria','derrota','tabela','branca'];
+const VP_MAX_CLIP_BYTES=2*1024*1024;      /* teto de aceitação no receptor */
+const VP_RTDB_MAX_BYTES=200*1024;         /* teto por clip no fallback RTDB */
+const VP_CHUNK_B64=16384;                 /* chars b64 por mensagem (~12KB binários) */
+function vpHash(bytes){
+  let h=0x811c9dc5;
+  for(let i=0;i<bytes.length;i++){ h^=bytes[i]; h=Math.imul(h,0x01000193)>>>0; }
+  return ('0000000'+h.toString(16)).slice(-8);
+}
+function vpB64Encode(bytes){
+  if(typeof Buffer!=='undefined') return Buffer.from(bytes).toString('base64');
+  let bin=''; const CH=0x8000;
+  for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+  return btoa(bin);
+}
+function vpB64Decode(b64){
+  if(typeof Buffer!=='undefined') return new Uint8Array(Buffer.from(String(b64||''),'base64'));
+  const bin=atob(String(b64||'')); const out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function vpClipKey(action,slot){ return action+':'+slot; }
+function vpManifest(clips){
+  return { v:1, clips:(clips||[]).map(function(c){
+    return { action:c.action, slot:c.slot, type:c.type||'audio/webm', size:c.bytes.length, hash:vpHash(c.bytes) };
+  })};
+}
+/* envia manifesto + chunks + fim pelo sendFn(string). clips: [{action,slot,type,bytes:Uint8Array}] */
+function vpSendPack(sendFn,clips,onProgress){
+  const man=vpManifest(clips);
+  const totalBytes=man.clips.reduce(function(a,c){ return a+c.size; },0)||1;
+  let sentBytes=0;
+  sendFn(JSON.stringify({t:'vp-manifest',manifest:man}));
+  (clips||[]).forEach(function(c){
+    const b64=vpB64Encode(c.bytes);
+    const n=Math.max(1,Math.ceil(b64.length/VP_CHUNK_B64));
+    for(let i=0;i<n;i++){
+      sendFn(JSON.stringify({t:'vp-chunk',action:c.action,slot:c.slot,i:i,n:n,data:b64.slice(i*VP_CHUNK_B64,(i+1)*VP_CHUNK_B64)}));
+    }
+    sentBytes+=c.bytes.length;
+    if(onProgress) try{ onProgress(sentBytes/totalBytes); }catch(e){}
+  });
+  sendFn(JSON.stringify({t:'vp-done',clips:man.clips.length}));
+  return man;
+}
+function vpSendClear(sendFn){ sendFn(JSON.stringify({t:'vp-clear'})); }
+function vpSendRequest(sendFn){ sendFn(JSON.stringify({t:'vp-request'})); }
+/* receptor: monta clips, valida tamanho+hash, rejeita inválidos */
+function VoicePackReceiver(opts){
+  opts=opts||{};
+  const onClip=opts.onClip||function(){}, onProgress=opts.onProgress||function(){},
+        onComplete=opts.onComplete||function(){}, onClear=opts.onClear||function(){},
+        onReject=opts.onReject||function(){}, onManifest=opts.onManifest||function(){};
+  let manifest=null, pending={}, receivedBytes=0, totalBytes=0, done=false, acceptedIds=[];
+  this.rejected=0; this.accepted=0;
+  this.feed=function(msg){
+    let m=msg;
+    if(typeof msg==='string'){ try{ m=JSON.parse(msg); }catch(e){ return; } }
+    if(!m||!m.t) return;
+    if(m.t==='vp-manifest'){
+      manifest=m.manifest||{clips:[]}; pending={}; receivedBytes=0; done=false; acceptedIds=[];
+      totalBytes=(manifest.clips||[]).reduce(function(a,c){ return a+(c.size||0); },0)||1;
+      (manifest.clips||[]).forEach(function(c){ pending[vpClipKey(c.action,c.slot)]={meta:c,parts:{},got:0}; });
+      /* a UI reconcilia o cache com o manifesto: clip que sumiu daqui foi
+         apagado pelo anfitrião e não pode continuar tocando */
+      try{ onManifest(manifest); }catch(e){}
+      try{ onProgress(0); }catch(e){}
+      return;
+    }
+    if(m.t==='vp-clear'){ manifest=null; pending={}; try{ onClear(); }catch(e){} return; }
+    if(m.t==='vp-chunk'){
+      if(!manifest) return;
+      const key=vpClipKey(m.action,m.slot), slot=pending[key];
+      if(!slot) return;
+      if(slot.parts[m.i]!==undefined) return;
+      slot.parts[m.i]=String(m.data||''); slot.got++;
+      if(slot.got>=(m.n||1)){
+        let b64=''; for(let i=0;i<m.n;i++) b64+=slot.parts[i]||'';
+        let bytes=null;
+        try{ bytes=vpB64Decode(b64); }catch(e){ bytes=null; }
+        const meta=slot.meta; delete pending[key];
+        if(!bytes||bytes.length>VP_MAX_CLIP_BYTES||bytes.length!==meta.size||vpHash(bytes)!==meta.hash){
+          this.rejected++; try{ onReject(meta,'integridade/tamanho'); }catch(e){}
+        }else{
+          this.accepted++; receivedBytes+=bytes.length; acceptedIds.push(key);
+          try{ onClip({action:meta.action,slot:meta.slot,type:meta.type,bytes:bytes}); }catch(e){}
+        }
+        try{ onProgress(Math.min(1,receivedBytes/totalBytes)); }catch(e){}
+      }
+      return;
+    }
+    if(m.t==='vp-done'){
+      done=true;
+      try{ onProgress(1); }catch(e){}
+      /* acceptedIds: clips que chegaram íntegros NESTE pacote — a UI descarta
+         do cache os do manifesto que falharam (não toca versão velha) */
+      try{ onComplete(manifest,acceptedIds.slice()); }catch(e){}
+    }
+  };
+  this.isDone=function(){ return done; };
+  this.manifest=function(){ return manifest; };
+}
+/* resolução pura: qual voz toca pra uma ação no online.
+   shareOn = toggle do anfitrião; hostHas = pacote do anfitrião tem clip;
+   ownHas = meu pacote tem clip. Anfitrião: hostHas===ownHas na prática. */
+function resolveVoiceSource(o){
+  o=o||{};
+  if(o.online&&o.shareOn) return o.hostHas?'host':'default';
+  if(o.ownHas) return 'own';
+  return 'default';
+}
+/* fallback RTDB: anfitrião publica clips comprimidos (≤200KB) em
+   sinucaRooms/{code}/voicepack/{action}/{slot} = {type,b64,size,hash} + meta.
+   compressFn(clip)->Promise<{bytes,type}|null> injetada pela UI. */
+function vpRtdbPublish(transport,code,clips,compressFn){
+  const base='sinucaRooms/'+code+'/voicepack';
+  const jobs=(clips||[]).map(function(c){
+    const prep=c.bytes.length<=VP_RTDB_MAX_BYTES
+      ? Promise.resolve({bytes:c.bytes,type:c.type})
+      : (compressFn?compressFn(c):Promise.resolve(null));
+    return prep.then(function(r){
+      if(!r||!r.bytes||r.bytes.length>VP_RTDB_MAX_BYTES) return {action:c.action,slot:c.slot,skipped:true};
+      const node={type:r.type||c.type||'audio/webm',b64:vpB64Encode(r.bytes),size:r.bytes.length,hash:vpHash(r.bytes)};
+      return transport.put(base+'/'+c.action+'/'+c.slot,node).then(function(){
+        return {action:c.action,slot:c.slot,size:r.bytes.length};
+      });
+    });
+  });
+  return Promise.all(jobs).then(function(results){
+    const published=results.filter(function(r){ return !r.skipped; });
+    /* apaga nós de clips que saíram do pacote (anfitrião deletou a voz):
+       sem isso o convidado baixava o clip velho de volta pelo fallback */
+    const keep={};
+    published.forEach(function(r){ keep[vpClipKey(r.action,r.slot)]=1; });
+    const removals=[];
+    VP_ACTIONS.forEach(function(action){
+      for(let slot=0;slot<3;slot++){
+        if(!keep[vpClipKey(action,slot)]) removals.push(transport.remove(base+'/'+action+'/'+slot).catch(function(){}));
+      }
+    });
+    return Promise.all(removals).then(function(){
+      return transport.put(base+'/meta',{v:1,ts:Date.now(),clips:published.length});
+    }).then(function(){ return {published:published,skipped:results.filter(function(r){ return r.skipped; })}; });
+  });
+}
+function vpRtdbFetch(transport,code){
+  return transport.get('sinucaRooms/'+code+'/voicepack').then(function(r){
+    const tree=r&&r.value;
+    /* found: existe pacote publicado (mesmo vazio) — só então a UI reconcilia
+       o cache; sem pacote/sem permissão, não mexe nos clips do canal de dados */
+    if(!tree||typeof tree!=='object') return {clips:[],denied:false,found:false};
+    const clips=[], rejected=[];
+    VP_ACTIONS.forEach(function(action){
+      const bySlot=tree[action]; if(!bySlot||typeof bySlot!=='object') return;
+      Object.keys(bySlot).forEach(function(sk){
+        const n=bySlot[sk]; if(!n||typeof n.b64!=='string') return;
+        let bytes=null; try{ bytes=vpB64Decode(n.b64); }catch(e){ bytes=null; }
+        if(!bytes||bytes.length>VP_MAX_CLIP_BYTES||bytes.length!==n.size||vpHash(bytes)!==n.hash){ rejected.push(action+':'+sk); return; }
+        clips.push({action:action,slot:+sk,type:n.type||'audio/webm',bytes:bytes});
+      });
+    });
+    return {clips:clips,rejected:rejected,denied:false,found:true};
+  }).catch(function(e){
+    if(e&&(e.status===401||e.status===403)) return {clips:[],denied:true,found:false}; /* regras v5: sem nó voicepack */
+    return {clips:[],denied:false,found:false,error:String(e&&e.message||e)};
+  });
+}
+
+return {
+  CONFIG:CONFIG, EMOTES:EMOTES, genCode:genCode, normArr:normArr,
+  makeSSEParser:makeSSEParser, makeMemoryEnv:makeMemoryEnv, browserEnv:browserEnv,
+  LocalTransport:LocalTransport, FirebaseTransport:FirebaseTransport,
+  SinucaSession:SinucaSession, VoiceChat:VoiceChat, buildIceServers:buildIceServers, buildPcConfig:buildPcConfig,
+  VP_ACTIONS:VP_ACTIONS, VP_MAX_CLIP_BYTES:VP_MAX_CLIP_BYTES, VP_RTDB_MAX_BYTES:VP_RTDB_MAX_BYTES,
+  vpHash:vpHash, vpB64Encode:vpB64Encode, vpB64Decode:vpB64Decode, vpManifest:vpManifest,
+  vpSendPack:vpSendPack, vpSendClear:vpSendClear, vpSendRequest:vpSendRequest,
+  VoicePackReceiver:VoicePackReceiver, resolveVoiceSource:resolveVoiceSource,
+  vpRtdbPublish:vpRtdbPublish, vpRtdbFetch:vpRtdbFetch,
+  _internals:{ clone:clone, contentEtag:contentEtag, getIn:getIn, setIn:setIn, mergeIn:mergeIn, pathRelated:pathRelated, illegal:illegal }
+};
 })();
 </script>
 <script>
@@ -872,6 +2489,7 @@ const TEST_UNLOCK_ALL = true;
 const SAVE_KEY='sinuca_boteco_save';
 let S={stars:new Array(24).fill(0),settings:{sound:true},records:{matchWins:0,matchPlayed:0,totalWins:0}};
 try{const raw=JSON.parse(localStorage.getItem(SAVE_KEY));if(raw&&raw.stars&&raw.stars.length===24)S=raw;}catch(e){}
+if(S.settings.shareVoices===undefined)S.settings.shareVoices=true;
 const store={save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}};
 function totalStars(){return S.stars.reduce((a,b)=>a+b,0);}
 function unlocked(i){return TEST_UNLOCK_ALL||i===0||S.stars[i]>0||S.stars[i-1]>0;}
@@ -952,6 +2570,7 @@ const VOICE_DUR={zeErrou:1.9,zeBranca:2.58,zePerdeu:2.77,
 const voiceEls={},voiceBuffers={},voiceDecoding={},voicePrimed={},voicePriming={};
 let vCur=null,vPending=null,vSeqId=0;
 const vStats={wa:0,el:0,rejected:0,fallback:0,custom:0};
+let duckFactor=1; /* parceiro falando no online: vozes do jogo abaixam p/ 0.35 */
 function vSafe(fn){try{return fn();}catch(e){return undefined;}}
 function voiceEl(key){
   if(!voiceEls[key]){
@@ -1015,7 +2634,34 @@ function stopVoice(){
   voiceCapHide();
 }
 function isCustomKey(k){return typeof k==='string'&&k.indexOf('custom:')===0;}
+function isHostPackKey(k){return typeof k==='string'&&k.indexOf('hostpack:')===0;}
+/* pacote de vozes do anfitrião (online): clips recebidos do host */
+const hostPackClips={},hostPackEls={},hostPackPickState={};
+function hostPackList(actionId){return Object.keys(hostPackClips).map(k=>hostPackClips[k]).filter(c=>c.action===actionId).sort((a,b)=>a.slot-b.slot);}
+function pickHostClip(actionId){
+  const clips=hostPackList(actionId);if(!clips.length)return null;
+  const st=hostPackPickState[actionId]||(hostPackPickState[actionId]={last:null});
+  const pool=clips.length>=2?clips.filter(c=>c.id!==st.last):clips;
+  const c=pool[Math.floor(Math.random()*pool.length)];
+  st.last=c.id;return c;
+}
+function hostPackEl(id){
+  if(!hostPackEls[id]){
+    const c=hostPackClips[id];if(!c||!c.url)return null;
+    const a=new Audio(c.url);a.preload='auto';
+    a.addEventListener('ended',()=>onHostPackElDone(id,false));
+    a.addEventListener('error',()=>onHostPackElDone(id,true));
+    hostPackEls[id]=a;
+  }
+  return hostPackEls[id];
+}
+function onHostPackElDone(id,isErr){
+  const el=hostPackEls[id];if(!el||!el._vTok)return;
+  const tok=el._vTok;el._vTok=null;
+  if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);
+}
 function durOfKey(k){
+  if(isHostPackKey(k)){const c=hostPackClips[k.slice(9)];if(c&&c.buf)return c.buf.duration;return (c&&c.dur)||2;}
   if(isCustomKey(k)){const id=k.slice(7);const b=customBuffers[id];if(b)return b.duration;const c=customClips[id];return (c&&c.dur)||2;}
   return voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2);
 }
@@ -1024,11 +2670,12 @@ function startVoiceKey(key,vol,id,idx,done){
   let finished=false;
   const finish=rejected=>{if(finished)return;finished=true;if(rejected)vStats.rejected++;done(rejected);};
   const custom=isCustomKey(key);
+  const hostpack=isHostPackKey(key);
   const cid=custom?key.slice(7):null;
-  const buf=custom?customBuffers[cid]:voiceBuffers[key];
+  const buf=hostpack?(hostPackClips[key.slice(9)]||{}).buf:(custom?customBuffers[cid]:voiceBuffers[key]);
   const playWA=()=>{
     const src=AC.createBufferSource();src.buffer=buf;
-    const g=AC.createGain();g.gain.value=vol!=null?vol:0.95;
+    const g=AC.createGain();g.gain.value=(vol!=null?vol:0.95)*duckFactor;
     src.connect(g);g.connect(masterGain||AC.destination);
     src.onended=()=>finish(false);
     if(vCur&&vCur.id===id)vCur.nodes.push(src);
@@ -1036,11 +2683,11 @@ function startVoiceKey(key,vol,id,idx,done){
   };
   if(AC&&AC.state==='running'&&buf){try{playWA();return;}catch(e){}}
   try{
-    const el=custom?customEl(cid):voiceEl(key);
+    const el=hostpack?hostPackEl(key.slice(9)):(custom?customEl(cid):voiceEl(key));
     if(!el){finish(true);return;}
     el._vTok={id,idx,done:finish};
     try{el.currentTime=0;}catch(e){}
-    try{el.volume=vol!=null?vol:0.95;}catch(e){}
+    try{el.volume=(vol!=null?vol:0.95)*duckFactor;}catch(e){}
     if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
     const p=el.play();vStats.el++;if(custom)vStats.custom++;
     if(p&&p.then){p.then(()=>{if(!custom)voicePrimed[key]=true;},()=>{
@@ -1232,6 +2879,14 @@ function pickCustomClip(actionId){
   return c;
 }
 function playActionVoice(actionId,prio,defaultFn){
+  /* online com vozes do anfitrião: o convidado ouve o pacote do host
+     (nunca os próprios customs); sem clip do host, vale o padrão */
+  if(G.mode==='online'&&G.online&&G.online.session&&G.online.session.voiceShare&&!G.online.session.isHost()){
+    const hc=pickHostClip(actionId);
+    if(hc){voiceSeq([{play:['hostpack:'+hc.id]}],prio);return true;}
+    if(defaultFn)defaultFn();
+    return false;
+  }
   const c=pickCustomClip(actionId);
   if(c){voiceSeq([{play:['custom:'+c.id]}],prio);return true;}
   if(defaultFn)defaultFn();
@@ -1749,7 +3404,8 @@ function layoutChips(){
   // TACAR na margem direita, no meio da altura (longe das bocas); maior em telas largas
   const shootW=view.marginR>=120?Math.min(124,view.marginR-12):86;
   const shootH=view.marginR>=120?60:52;
-  add(setChip('btnShoot',view.w-shootW-6,view.h/2-shootH/2,shootW,shootH));
+  if(G.mode==='online')add(setChip('btnShoot',view.w+8,view.h/2-26,76,52));
+  else add(setChip('btnShoot',view.w-shootW-6,view.h/2-shootH/2,shootW,shootH));
 }
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 /* ===== mesa da foto aprovada (warp alinhado às caçapas) + decor recortada da foto ===== */
@@ -2367,6 +4023,13 @@ function drawBallProc(b,now){
   const g=ctx.createRadialGradient(p.x-r*0.38,p.y-r*0.44,r*0.12,p.x+r*0.1,p.y+r*0.12,r*1.08);
   g.addColorStop(0,'#ffffff');g.addColorStop(0.22,col);g.addColorStop(0.72,shade(col,-18));g.addColorStop(1,shade(col,-62));
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();
+  if(b.n>8){ // listrada: faixa branca horizontal (fallback sem sprite)
+    ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,r*0.99,0,7);ctx.clip();
+    const bg=ctx.createLinearGradient(p.x,p.y-r*0.46,p.x,p.y+r*0.46);
+    bg.addColorStop(0,'#ffffff');bg.addColorStop(0.55,'#f4f1e6');bg.addColorStop(1,'#cfc9b8');
+    ctx.fillStyle=bg;ctx.fillRect(p.x-r,p.y-r*0.46,r*2,r*0.92);
+    ctx.restore();
+  }
   // superfície rolando: faixas e disco do número atravessam a face conforme a distância
   ctx.save();
   ctx.beginPath();ctx.arc(p.x,p.y,r*0.985,0,7);ctx.clip();
@@ -2402,7 +4065,7 @@ function drawBallProc(b,now){
 }
 /* ===== sprites das bolas (recortadas da foto aprovada) ===== */
 const BALL_SPR={};
-const BALL_SRC={0:__IMG["assets/bola-branca.png"],1:__IMG["assets/bola-1.png"],2:__IMG["assets/bola-2.png"],3:__IMG["assets/bola-3.png"],4:__IMG["assets/bola-4.png"],5:__IMG["assets/bola-5.png"],6:__IMG["assets/bola-6.png"],7:__IMG["assets/bola-7.png"],8:__IMG["assets/bola-8.png"]};
+const BALL_SRC={0:__IMG["assets/bola-branca.png"],1:__IMG["assets/bola-1.png"],2:__IMG["assets/bola-2.png"],3:__IMG["assets/bola-3.png"],4:__IMG["assets/bola-4.png"],5:__IMG["assets/bola-5.png"],6:__IMG["assets/bola-6.png"],7:__IMG["assets/bola-7.png"],8:__IMG["assets/bola-8.png"],9:__IMG["assets/bola-9.png"],10:__IMG["assets/bola-10.png"],11:__IMG["assets/bola-11.png"],12:__IMG["assets/bola-12.png"],13:__IMG["assets/bola-13.png"],14:__IMG["assets/bola-14.png"],15:__IMG["assets/bola-15.png"]};
 function shadeRGB(rgb,amt){
   const r=C.clamp(rgb[0]+amt,0,255),g=C.clamp(rgb[1]+amt,0,255),b=C.clamp(rgb[2]+amt,0,255);
   return 'rgb('+r+','+g+','+b+')';
@@ -2430,7 +4093,7 @@ function makeBallVariants(img,n){
 }
 function loadBallSprites(){
   if(typeof Image==='undefined')return;
-  for(let n=0;n<=8;n++){
+  for(let n=0;n<=15;n++){
     const img=new Image();
     img.onload=()=>{try{BALL_SPR[n]=makeBallVariants(img,n);}catch(e){}};
     img.src=BALL_SRC[n];
@@ -2601,6 +4264,10 @@ function drawObstacle(o){
   }
 }
 function currentTargets(){
+  if(G.mode==='online'){
+    if(!G.online||!G.online.session||!G.online.session.myTurn()||G.state!=='aim')return[];
+    return C.legalTargetsOnline(G.match);
+  }
   if(G.mode!=='solo')return[];
   const st=G.solo;
   return st.ph.ordered?(st.remaining.length?[st.remaining[0]]:[]):st.remaining.slice();
@@ -2769,7 +4436,8 @@ function drawAim(now){
 }
 function cueGeom(){
   const cue=cueBall();if(!cue||!cue.active)return null;
-  const pull=G.state==='strikeAnim'?Math.max(2,24-G.animT*240):10+G.power*30;
+  const pull=G.state==='strikeAnim'?Math.max(2,24-G.animT*240):
+    (G.state==='onlinePlay'&&typeof OU!=='undefined'&&OU.playback&&!OU.playback.struck?Math.max(2,24-(OU.playback.strikeT||0)*140):10+G.power*30);
   const dx=Math.cos(G.aim),dy=Math.sin(G.aim);
   // distância da branca até a borda externa da mesa na direção contrária à mira
   let tEdge=1e9;
@@ -2842,7 +4510,8 @@ function render(now){
     ctx.strokeStyle='rgba(255,217,77,'+(1-k)+')';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(p.x,p.y,(10+k*22)*view.s,0,7);ctx.stroke();
   }
-  if(G.state==='aim'||G.state==='strikeAnim'||G.state==='botAim')drawAim(now);
+  if(G.state==='aim'||G.state==='strikeAnim'||G.state==='botAim'||G.state==='oppWait'||
+     (G.state==='onlinePlay'&&typeof OU!=='undefined'&&OU.playback&&!OU.playback.struck))drawAim(now);
   if(G.ballInHand){
     const cue=cueBall();
     if(cue){const p=t2s(cue.x,cue.y);
@@ -2870,12 +4539,14 @@ function navPush(entry){navStack.push(entry);histPush();}
 function navReplaceTop(entry){navStack[navStack.length-1]=entry;histReplace();}
 function renderScreen(id){
   curScreen=id;
-  ['menu','levels','how','settings','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
+  ['menu','levels','how','settings','voices','game','online','lobby'].forEach(s=>$(s).classList.toggle('on',s===id));
   if(id!=='voices'){previewStop();recCancel(true);}
   if(id==='menu')refreshMenu();
   if(id==='levels')buildLevels();
   if(id==='settings')refreshSettings();
   if(id==='voices')refreshVoices();
+  if(id==='online')setupOnlineScreen();
+  if(id==='lobby')renderLobby();
   if(id==='game'){resize();requestAnimationFrame(loop);}
 }
 function applyEntry(target,prev,backward){
@@ -2890,9 +4561,10 @@ function applyEntry(target,prev,backward){
   if(backward&&prev&&prev.pop==='result'&&target.screen==='game'&&!target.pop){navHome();return;}
   /* voltar na pausa: fecha a pausa e continua o jogo */
   if(prev&&prev.pop==='pause'&&target.screen==='game'&&!target.pop){hidePop();curScreen='game';return;}
+  if(backward&&prev&&prev.screen==='lobby'&&!prev.pop){onlineLeaveRoom();renderScreen('online');return;}
   hidePop();
   renderScreen(target.screen);
-  if(target.screen==='menu'&&prev&&prev.screen==='game'){try{stopVoice();}catch(e){}}
+  if(target.screen==='menu'&&prev&&prev.screen==='game'){try{stopVoice();}catch(e){}if(G.mode==='online')onlineCleanup();}
   if(target.pop&&popRenderers[target.pop])popRenderers[target.pop]();
 }
 function navBack(){
@@ -2963,6 +4635,7 @@ function refreshMenu(){
 }
 function refreshSettings(){
   $('tglSound').classList.toggle('on',S.settings.sound);
+  const tsv=$('tglShareVoices');if(tsv)tsv.classList.toggle('on',S.settings.shareVoices!==false);
   $('setStars').textContent=totalStars()+' / 72';
   $('setWins').textContent=S.records.matchWins+' de '+S.records.matchPlayed;
 }
@@ -3019,13 +4692,14 @@ function showPop(html){$('popCard').innerHTML=html;$('pop').classList.add('on');
 function hidePop(){$('pop').classList.remove('on');}
 function defaultAim(){
   const cue=cueBall();if(!cue)return;
-  const targets=G.mode==='solo'?currentTargets():C.legalTargets(G.match);
+  const targets=G.mode==='solo'?currentTargets():(G.mode==='online'?C.legalTargetsOnline(G.match):C.legalTargets(G.match));
   const t=curBalls().find(b=>b.active&&targets.indexOf(b.n)>=0);
   if(t)setAim(Math.atan2(t.y-cue.y,t.x-cue.x)+0.38,true); // fora da solução: o jogador ajusta
   else setAim(0.4,true);
   G.power=0.5;$('power').value=50;$('powerVal').textContent='50%';
 }
 function updateHUD(){
+  if(G.mode==='online'){updateOnlineHUD();return;}
   if(G.mode==='solo'){
     const st=G.solo,ph=st.ph;
     $('hudT').textContent='Fase '+(st.idx+1)+' · '+ph.name;
@@ -3066,6 +4740,7 @@ function startMatchGame(diffKey){
   phrase('Valendo! Você sai!');
 }
 function beginShot(){
+  if(G.mode==='online'){onlineBeginShot();return;}
   if(G.state!=='aim'||G.ballInHand)return;
   if(G.mode==='match'&&G.match.turn!=='player')return;
   G.aim=G.aimTarget;
@@ -3235,6 +4910,8 @@ function loop(ts){
     if(G.breakTimer<=0)showBreakPop();
   }else if(G.state==='botWait'){
     botTurn(dt);
+  }else if(G.state==='onlinePlay'){
+    onlinePlaybackTick(now);
   }else if(G.state==='botAim'){
     const a=G.botAimAnim;a.t+=dt/0.65;
     let d=a.to-a.from;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
@@ -3243,6 +4920,7 @@ function loop(ts){
     $('power').value=Math.round(a.power*100);$('powerVal').textContent=Math.round(a.power*100)+'%';
     if(a.t>=1){G.state='strikeAnim';G.animT=0;}
   }
+  if(G.mode==='online')onlineLoopTick(now,dt);
   easeAim(dt);
   settleRolls(dt);
   updateFx(dt);
@@ -3286,6 +4964,7 @@ cv.addEventListener('pointerdown',e=>{
   audio();
   if(G.state!=='aim')return;
   if(G.mode==='match'&&G.match.turn!=='player')return;
+  if(G.mode==='online'&&(!G.online||!G.online.session.myTurn()))return;
   dragging=true;try{cv.setPointerCapture(e.pointerId);}catch(err){}
   handleDrag(e,'down');
 });
@@ -3302,8 +4981,8 @@ cv.addEventListener('pointerup',e=>{
     const cue=cueBall();
     if(cue){
       if(!G.bihValid){const s=C.findFreeSpot(curBalls(),curObs(),cue.x,cue.y);cue.x=s.x;cue.y=s.y;}
-      G.ballInHand=false;G.match.ballInHand=false;
-      defaultAim();updateHUD();
+      if(G.mode==='online'){onlineConfirmPlace(cue.x,cue.y);}
+      else{G.ballInHand=false;G.match.ballInHand=false;defaultAim();updateHUD();}
     }
   }
 });
@@ -3311,6 +4990,7 @@ cv.addEventListener('pointercancel',()=>{if(dragging)finishAimDrag();});
 function handleDrag(e,phase){
   const p=pointerTable(e),cue=cueBall();if(!cue)return;
   G.dragged=true;$('dragHint').style.display='none';
+  if(G.mode==='online'&&!G.ballInHand)OU.aimedThisTurn=true;
   if(G.ballInHand){
     cue.x=C.clamp(p.x,C.R+1,C.TW-C.R-1);cue.y=C.clamp(p.y,C.R+1,C.TH-C.R-1);
     G.bihValid=!curBalls().some(b=>b.active&&b.n!==0&&C.dist(cue.x,cue.y,b.x,b.y)<2*C.R+1)&&
@@ -3328,6 +5008,7 @@ function fineHold(dir){
     const held=Math.min(1,(performance.now()-fineStartedAt)/650);
     const stepRad=0.0015+held*0.0021; // toque ≈0,09°; segurando acelera até ≈13°/s
     setAim(G.aimTarget+dir*stepRad,false);
+    if(G.mode==='online')OU.aimedThisTurn=true;
   };
   step();fineTimer=setInterval(step,16);
 }
@@ -3340,6 +5021,7 @@ function fineStop(){if(fineTimer){clearInterval(fineTimer);fineTimer=null;}}
 $('power').addEventListener('input',e=>{
   G.power=+e.target.value/100;
   $('powerVal').textContent=e.target.value+'%';
+  if(G.mode==='online')OU.aimedThisTurn=true;
 });
 $('btnShoot').addEventListener('click',()=>{audio();beginShot();});
 async function toggleFull(){
@@ -3369,6 +5051,7 @@ if(window.visualViewport){
 $('btnFull').addEventListener('click',toggleFull);
 $('fullBtnMenu').addEventListener('click',toggleFull);
 function renderPausePop(){
+  if(G.mode==='online'){renderOnlinePausePop();return;}
   showPop('<h2>⏸ Pausa</h2><div class="popBtns">'+
     '<button class="bigbtn" id="popResume">CONTINUAR</button>'+
     '<button class="bigbtn alt" id="popRestart">Reiniciar</button>'+
@@ -3389,6 +5072,7 @@ $('btnPlay').addEventListener('click',()=>{
   startSoloGame(next===-1?0:next);
 });
 $('btnLevels').addEventListener('click',()=>show('levels'));
+$('btnOnline').addEventListener('click',()=>{audio();preloadVoices();show('online');});
 $('btnHow').addEventListener('click',()=>show('how'));
 $('btnSettings').addEventListener('click',()=>show('settings'));
 $('btnVoices').addEventListener('click',()=>{audio();show('voices');});
@@ -3427,6 +5111,13 @@ $('btnBot').addEventListener('click',()=>{
 });
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>navBackOr('menu')));
 $('tglSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();refreshSettings();});
+$('tglShareVoices').addEventListener('click',()=>{
+  S.settings.shareVoices=S.settings.shareVoices===false?true:false;store.save();refreshSettings();
+  if(G.mode==='online'&&G.online&&G.online.session.isHost()){
+    G.online.session.setVoiceShare(S.settings.shareVoices).then(()=>{vpPublishAll();renderLobby();});
+  }
+  toast(S.settings.shareVoices?'📣 Tuas vozes valem pra sala online':'📣 Sala online usa as vozes padrão');
+});
 $('btnReset').addEventListener('click',()=>{
   openPop('reset',()=>{
     showPop('<h2>Apagar progresso?</h2><p>Estrelas e vitórias serão apagadas.</p><div class="popBtns">'+
@@ -3439,6 +5130,563 @@ applyAppSize();
 loadBallSprites();
 loadMesaFoto();
 document.addEventListener('visibilitychange',()=>{G.lastTime=performance.now();});
+/* ================= ONLINE UI ================= */
+G.online=null;
+let OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,emoteTimers:{},startedSeq:-1};
+function escHtml(t){return String(t||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
+function onlineKind(){try{if(new URLSearchParams(location.search).get('local')==='1')return 'local';}catch(e){}return (SINOnline.CONFIG.firebase.apiKey&&SINOnline.CONFIG.firebase.databaseURL)?'firebase':'local';}
+function makeOnlineTransport(){return onlineKind()==='firebase'?new SINOnline.FirebaseTransport(SINOnline.CONFIG.firebase):new SINOnline.LocalTransport();}
+function saveOnlineSession(){const o=G.online;if(!o)return;
+  try{(o.transport.kind==='local'?sessionStorage:localStorage).setItem('sinuca_online_session',JSON.stringify({code:o.session.code,uid:o.session.myUid,role:o.session.myRole,name:o.session.myName,kind:o.transport.kind}));}catch(e){}}
+function loadOnlineSession(){try{return JSON.parse(sessionStorage.getItem('sinuca_online_session'))||JSON.parse(localStorage.getItem('sinuca_online_session'));}catch(e){return null;}}
+function clearOnlineSession(){try{sessionStorage.removeItem('sinuca_online_session');localStorage.removeItem('sinuca_online_session');}catch(e){}}
+function newOnlineSession(transport){
+  const session=new SINOnline.SinucaSession(transport,C,{onEvent:onSessionEvent,onPlayback:onlinePlayback,autoShot:onlineAutoShot});
+  G.online={transport:transport,session:session,voice:null,micAsked:false,dc:null,receiver:null};
+  OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,emoteTimers:{},startedSeq:-1};
+  return session;
+}
+function setupOnlineScreen(){
+  $('localBadge').hidden=onlineKind()!=='local';
+  try{const n=localStorage.getItem('sinuca_nick');if(n&&!$('nickInput').value)$('nickInput').value=n;}catch(e){}
+  const saved=loadOnlineSession();
+  $('btnRejoin').hidden=!saved;if(saved)$('rejoinCode').textContent=saved.code;
+}
+function readNick(){const n=$('nickInput').value.trim().slice(0,14);if(n){try{localStorage.setItem('sinuca_nick',n);}catch(e){}}return n;}
+function pickVal(rowId,attr,def){const b=document.querySelector('#'+rowId+' .pickBtn.on');return b?+b.dataset[attr]:def;}
+function setOnlineBusy(b){$('btnCreateRoom').disabled=b;$('btnJoinRoom').disabled=b;$('btnRejoin').disabled=b;}
+async function createRoomFlow(){
+  const nick=readNick();if(!nick){toast('Coloca teu nome aí 👤');$('nickInput').focus();return;}
+  audio();preloadVoices();setOnlineBusy(true);
+  try{
+    const session=newOnlineSession(makeOnlineTransport());
+    await session.createRoom(nick,{racksToWin:pickVal('racksPick','racks',1),timerSec:pickVal('timerPick','timer',25),voiceShare:S.settings.shareVoices!==false});
+    saveOnlineSession();enterLobby();
+  }catch(e){toast('⚠️ '+(e.message||'Não consegui criar a sala'));G.online=null;}
+  setOnlineBusy(false);
+}
+async function joinRoomFlow(code,nickOverride){
+  const nick=nickOverride||readNick();if(!nick){toast('Coloca teu nome aí 👤');$('nickInput').focus();return;}
+  code=(code||$('codeInput').value||'').toUpperCase().trim();
+  if(code.length!==4){toast('Código tem 4 letras 🔑');return;}
+  audio();preloadVoices();setOnlineBusy(true);
+  try{
+    const session=newOnlineSession(makeOnlineTransport());
+    await session.joinRoom(code,nick);
+    saveOnlineSession();enterLobby();
+  }catch(e){toast('⚠️ '+(e.message||'Não consegui entrar'));G.online=null;}
+  setOnlineBusy(false);
+}
+function enterLobby(){show('lobby');renderLobby();maybeStartVoice();vpFetchRtdb();if(G.online.session.isHost())vpPublishAll();}
+function renderLobby(){
+  const o=G.online;if(!o||curScreen!=='lobby')return;const s=o.session,meta=s.meta;
+  $('lobbyCode').textContent=s.code||'----';
+  $('lobbyLocalBadge').hidden=o.transport.kind!=='local';
+  const hostName=meta?meta.hostName:'…',guestName=meta?meta.guestName:'';
+  const dotCls=(isSelf,joined)=>isSelf?' on':(!joined?'':(s.oppPresenceState==='online'?' on':(s.oppPresenceState==='offline'?'':' wait')));
+  $('lobbyPlayers').innerHTML=
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='host',true)+'"></span>😎 '+escHtml(hostName)+(s.myRole==='host'?' (você)':'')+' · anfitrião 🎙️</div>'+
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='guest',!!guestName)+'"></span>🙂 '+(guestName?escHtml(guestName)+(s.myRole==='guest'?' (você)':''):'Aguardando amigo…')+'</div>';
+  const racksTxt=s.racksToWin===2?'Melhor de 3':'1 mesa';
+  const timerTxt=s.timerSec>0?('⏰ '+s.timerSec+'s por tacada'):'⏰ sem limite de tempo';
+  const startBtn=$('btnStartOnline');
+  if(s.isHost()){
+    startBtn.disabled=!(meta&&meta.guestUid);
+    startBtn.textContent='▶ COMEÇAR PARTIDA';
+    $('lobbyStatus').textContent=!(meta&&meta.guestUid)?'Aguardando o amigo entrar… manda o código pra ele!':
+      'Amigo entrou! '+racksTxt+' · '+timerTxt+'. Pode começar 🎉';
+  }else{
+    startBtn.disabled=true;startBtn.textContent='⏳ AGUARDANDO O ANFITRIÃO…';
+    $('lobbyStatus').textContent='Você entrou! '+racksTxt+' · '+timerTxt+'. O anfitrião começa a partida.';
+  }
+  $('voiceNoteLobby').textContent=s.voiceShare?'🎙️ Vozes do anfitrião: o som da sala é o do anfitrião ('+hostName+') — Tirulipa e vozes personalizadas dele tocam pra todo mundo.':'🔇 O anfitrião desligou as vozes dele: a sala usa as vozes padrão.';
+  renderVoiceState();
+}
+function onSessionEvent(type,data){
+  const o=G.online;if(!o)return;const s=o.session;
+  if(type==='meta'){saveOnlineSession();renderLobby();maybeStartVoice();if(curScreen==='game')updateOnlineHUD();}
+  else if(type==='state'){
+    if(data.state.phase!=='lobby'&&curScreen!=='game')enterGameOnline();
+  }
+  else if(type==='applied'){onOnlineApplied(data.state,data.outcome);}
+  else if(type==='presence'){renderLobby();if(curScreen==='game')updateOnlineHUD();}
+  else if(type==='emote'){floatEmote('opp',data.value);const mb=$('msgBtn');if(mb){mb.classList.remove('ping');void mb.offsetWidth;mb.classList.add('ping');}}
+  else if(type==='oppAim'){OU.oppAim={angle:data.angle,power:data.power,at:performance.now()};}
+  else if(type==='timer'){onTimerTick(data);}
+  else if(type==='timeout'){phrase(s.myTurn()?'⏰ Tempo esgotado! Tacada automática!':'⏰ '+(s.oppName||'O amigo')+' demorou! Tacada automática!');}
+  else if(type==='divergence'){toast('⚠️ Sincronizando a mesa…');}
+  else if(type==='error'){toast('⚠️ '+data.message);}
+  else if(type==='roomGone'){toast('A sala foi encerrada 😕');onlineCleanup();show('online');}
+}
+function enterGameOnline(){
+  const o=G.online;if(!o)return;
+  G.mode='online';G.match=o.session.match||o.session.matchFromState(o.session.state);
+  G.ballInHand=false;G.state='oppWait';G.pocketFx=[];G.fx=[];G.breakType=null;pendingPause=false;
+  $('game').classList.add('online');
+  preloadVoices();hideBankBanner();hidePop();
+  show('game');resize();
+  phrase(o.session.myTurn()?'Valendo! Você sai! 🎱':'Valendo! '+(o.session.oppName||'O amigo')+' sai! 🎱');
+  updateOnlineHUD();
+}
+function onOnlineApplied(state,outcome){
+  const o=G.online;if(!o)return;const s=o.session;
+  G.match=s.match;
+  if(state.phase==='lobby'){renderLobby();return;}
+  if(curScreen!=='game')enterGameOnline();
+  if(outcome&&outcome.shooter)onlineOutcomeFx(state,outcome);
+  if(state.phase==='over'){
+    G.state='over';G.ballInHand=false;updateOnlineHUD();
+    if(OU.resultSeq!==state.seq){OU.resultSeq=state.seq;showOnlineResult(state,outcome);}
+    return;
+  }
+  if(state.phase==='place'){
+    if(s.myTurn()){
+      G.ballInHand=true;G.state='aim';
+      const cue=cueBall();
+      if(cue&&!cue.active){const sp=C.findFreeSpot(G.match.balls,[],200,200);cue.x=sp.x;cue.y=sp.y;cue.active=true;}
+      G.bihValid=true;
+      phrase('Bola na mão! Posiciona a branca 👆');
+    }else{
+      G.ballInHand=false;G.state='oppWait';
+      phrase((s.oppName||'O amigo')+' posicionando a branca…');
+    }
+    updateOnlineHUD();maybePendingPause();return;
+  }
+  if(state.phase==='aim'){
+    G.ballInHand=false;
+    if(s.myTurn()){
+      G.state='aim';OU.aimedThisTurn=false;OU.oppAim=null;
+      defaultAimKeep();
+    }else G.state='oppWait';
+    updateOnlineHUD();maybePendingPause();
+  }
+}
+function onlineOutcomeFx(state,outcome){
+  const s=G.online.session;
+  const me=s.myRole,shooterMe=outcome.shooter===me;
+  const opp=s.oppName||'O amigo';
+  if(outcome.auto)phrase(shooterMe?'⏰ Tacada automática!':'⏰ Tacada automática do '+opp+'!');
+  if(outcome.over){
+    if(outcome.winner===me)seqWin();else seqLose();
+    return;
+  }
+  if(outcome.rackOver){
+    if(outcome.rackWinner===me)seqWin();else seqLose();
+    return;
+  }
+  if(outcome.groupsAssigned){
+    const mine=G.match.groups[me];
+    phrase('Grupos definidos! '+(mine==='solid'?'● Lisas são tuas!':'◐ Listradas são tuas!'));
+  }
+  if(outcome.foul){
+    if(shooterMe){
+      if(outcome.msgs&&outcome.msgs[0])phrase(outcome.msgs[0]);
+      if(outcome.foul==='scratch')seqBranca();else seqErrou();
+    }else{
+      phrase('Falta do '+opp+'! Bola na mão! 🎱');
+      seqErrou();
+    }
+    return;
+  }
+  if(outcome.scored>0){
+    if(shooterMe){
+      const ev=OU.lastEv;
+      const banked=ev&&ev.pocketed.some(pk=>pk.cush&&outcome.pocketed.indexOf(pk.n)>=0);
+      if(banked)seqTabela();else seqPocket();
+    }else seqTiaoMato();
+  }else{
+    if(shooterMe)seqErrou();else seqTiaoErrou();
+  }
+}
+function onlineBeginShot(){
+  const o=G.online;if(!o)return;
+  if(G.state!=='aim'||G.ballInHand||!o.session.myTurn())return;
+  G.aim=G.aimTarget;
+  o.session.shoot(G.aim,G.power,false).catch(e=>{toast('⚠️ '+(e.message||'Tacada não confirmada'));});
+}
+function onlineConfirmPlace(x,y){
+  const o=G.online;if(!o)return;
+  o.session.placeCue(x,y).then(()=>{OU.aimedThisTurn=false;}).catch(e=>{toast('⚠️ '+(e.message||'Posição não confirmada'));});
+}
+function onlineAutoShot(){
+  if(OU.aimedThisTurn)return{angle:G.aimTarget+(Math.random()*30-15)*Math.PI/180,power:G.power};
+  return{angle:Math.random()*Math.PI*2,power:0.4};
+}
+/* reprodução dos frames da tacada (os dois clientes veem a mesma coisa) */
+function onlinePlayback(sim,ctx){
+  return new Promise(resolve=>{
+    const st=G.online.session.state;
+    G.aim=st&&st.lastShot?st.lastShot.angle:G.aim;G.aimTarget=G.aim;
+    G.power=st&&st.lastShot?st.lastShot.power:G.power;
+    $('power').value=Math.round(G.power*100);$('powerVal').textContent=Math.round(G.power*100)+'%';
+    OU.playback={sim:sim,resolve:resolve,startAt:performance.now()+190,struck:false,strikeT:0,evIdx:0,byMe:ctx.byMe,auto:ctx.auto};
+    OU.lastEv=sim.ev;
+    G.state='onlinePlay';
+    updateOnlineHUD();
+  });
+}
+function onlinePlaybackTick(now){
+  const pb=OU.playback;if(!pb)return;
+  const balls=curBalls();
+  if(now<pb.startAt){pb.strikeT=Math.max(0,(now-(pb.startAt-190))/190);return;}
+  if(!pb.struck){pb.struck=true;sfxCue();}
+  const t=(now-pb.startAt)/1000;
+  const frameDur=8/480,frames=pb.sim.frames;
+  const ft=t/frameDur;
+  const k=Math.min(frames.length-1,Math.floor(ft));
+  const frac=Math.min(1,ft-k);
+  const f0=frames[k],f1=frames[Math.min(frames.length-1,k+1)];
+  for(let i=0;i<balls.length;i++){
+    const b=balls[i],p0=f0.pos[i],p1=f1.pos[i];if(!p0)continue;
+    const nx=p0[0]+(p1[0]-p0[0])*frac,ny=p0[1]+(p1[1]-p0[1])*frac;
+    C.updateRoll(b,nx-b.x,ny-b.y);
+    b.vx=(nx-b.x)*60;b.vy=(ny-b.y)*60;
+    b.x=nx;b.y=ny;b.active=!!(frac<0.5?p0[2]:p1[2]);
+  }
+  const evs=pb.sim.ev.events;
+  while(pb.evIdx<evs.length&&evs[pb.evIdx].f<=k+1){
+    const e=evs[pb.evIdx++];
+    if(e.t==='click')sfxClick(e.v);
+    else if(e.t==='cushion')sfxCushion(e.v);
+    else if(e.t==='pocket'){
+      sfxPocket();
+      const b=balls.find(bb=>bb.n===e.n);
+      const pk=C.POCKETS.reduce((best,p)=>{const d=b?C.dist(b.x,b.y,p.x,p.y):1e9;return d<best.d?{p,d}:best;},{p:C.POCKETS[0],d:1e9}).p;
+      G.pocketFx.push({x:pk.x,y:pk.y,t:performance.now()});
+    }
+  }
+  if(t>=pb.sim.time+0.14){
+    pb.sim.balls.forEach((sb,i)=>{const b=balls[i];if(b){b.x=sb.x;b.y=sb.y;b.active=sb.active;b.vx=0;b.vy=0;}});
+    OU.playback=null;
+    pb.resolve();
+  }
+}
+function onlineLoopTick(now,dt){
+  const o=G.online;if(!o)return;const s=o.session;
+  if(G.state==='oppWait'&&OU.oppAim&&now-OU.oppAim.at<2500){
+    G.aim=OU.oppAim.angle;G.aimTarget=G.aim;G.power=OU.oppAim.power;
+    $('power').value=Math.round(G.power*100);$('powerVal').textContent=Math.round(G.power*100)+'%';
+  }
+  if(G.state==='aim'&&!G.ballInHand&&s.myTurn())s.sendAim(G.aimTarget,G.power);
+}
+function onTimerTick(data){
+  OU.timer=data;
+  const bar=$('timerBar'),sec=$('timerSec');
+  if(!bar||!sec)return;
+  if(!data){bar.style.width='100%';bar.className='';sec.textContent='∞';return;}
+  const pct=Math.max(0,Math.min(100,data.remainingMs/data.totalMs*100));
+  bar.style.width=pct+'%';
+  const secs=Math.ceil(data.remainingMs/1000);
+  sec.textContent=secs+'s';
+  const low=data.remainingMs<=5000&&data.remainingMs>0;
+  bar.className=low?'low pulse':'';
+  if(low&&secs!==OU.lastTickSec){OU.lastTickSec=secs;tone(920,920,0.06,0.12,'square');}
+  if(!low)OU.lastTickSec=-1;
+}
+function groupDotsHTML(role){
+  const m=G.match;if(!m)return'';
+  const g=m.groups[role];
+  if(!g)return'';
+  const balls=m.balls.filter(b=>b.active&&C.groupOf(b.n)===g).sort((a,b)=>a.n-b.n);
+  if(!balls.length)return'<span style="color:#ffd94d">⚫ na 8!</span>';
+  return balls.map(b=>'<span class="gdot'+(b.n>8?' stripe':'')+'" style="background:'+C.COLORS[b.n]+';--gc:'+C.COLORS[b.n]+'"></span>').join('');
+}
+function updateOnlineHUD(){
+  const o=G.online;if(!o||!o.session.state)return;
+  const s=o.session,st=s.state,m=G.match||s.match;
+  const me=s.myRole,oppRole=s.oppRole();
+  $('hudT').textContent='🌐 '+(s.myName||'Você')+' × '+(s.oppName||'…');
+  let banner;
+  if(st.phase==='over')banner=st.matchOver?'Partida encerrada':'Mesa encerrada';
+  else if(st.phase==='place')banner=s.myTurn()?'Bola na mão! Posiciona a branca':'Vez de '+(s.oppName||'amigo')+'…';
+  else if(st.phase==='shot')banner='Tacada rolando… 🎱';
+  else banner=s.myTurn()?'Sua vez! 🎱':'Vez de '+(s.oppName||'amigo')+'…';
+  $('hudS').textContent=banner;
+  if(m&&m.groups[me])$('hudPts').innerHTML=groupDotsHTML(me)+' <span style="opacity:.6">×</span> '+groupDotsHTML(oppRole);
+  else $('hudPts').textContent='🎱 Mesa aberta';
+  $('hudSub').textContent='🏆 '+st.scores[me]+'×'+st.scores[oppRole]+' · Mesa '+st.rackNo+(st.racksToWin===2?' · Melhor de 3':'');
+  const dot=$('oppDot');
+  if(dot)dot.className='pDot'+(s.oppPresenceState==='online'?' on':(s.oppPresenceState==='offline'?'':' wait'));
+  const nl=$('oppNameLine');
+  if(nl)nl.textContent=(s.oppName||'Aguardando amigo…')+(s.voiceShare?' · 🎙️ vozes do anfitrião':'');
+  $('btnShoot').disabled=!(G.state==='aim'&&!G.ballInHand&&s.myTurn());
+  $('dragHint').style.display='none';
+}
+function showOnlineResult(state,outcome){
+  const s=G.online.session,me=s.myRole,opp=s.oppName||'O amigo';
+  const iWon=state.winner===me,rackWon=state.rackWinner===me;
+  let title,sub;
+  if(state.reason==='wo'){
+    title=iWon?'🏳️ '+opp+' sumiu!':'🏳️ Você saiu da partida';
+    sub=iWon?'Vitória por W.O.! 🏆':'Derrota por W.O.';
+  }else if(state.matchOver){
+    title=iWon?'🏆 Você venceu a partida!':'🎱 '+opp+' venceu a partida';
+    sub=(outcome&&outcome.early8)?'A 8 caiu cedo!':(outcome&&outcome.scratch?'A branca caiu junto com a 8!':'Encaçou a 8!');
+  }else{
+    title=rackWon?'🏆 Mesa tua!':'😅 Mesa do '+opp;
+    sub=(outcome&&outcome.early8)?'A 8 caiu cedo!':(outcome&&outcome.scratch?'A branca caiu junto com a 8!':'Mesa '+(state.rackNo+1)+' vem aí — quem perdeu sai.');
+  }
+  pendingPause=false;
+  openPop('result',()=>{
+    showPop('<h2>'+title+'</h2><p>'+sub+'</p><p>🏆 '+state.scores[me]+' × '+state.scores[s.oppRole()]+(state.racksToWin===2?' · Melhor de 3':'')+'</p><div class="popBtns">'+
+      (s.isHost()?(state.matchOver?'<button class="bigbtn" id="popRematch">REVANCHE</button>':'<button class="bigbtn" id="popNextRack">PRÓXIMA MESA ▶</button>'):'<p>Aguardando o anfitrião…</p>')+
+      '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+    const nr=$('popNextRack');if(nr)nr.addEventListener('click',()=>{hidePop();s.nextRack().catch(e=>toast('⚠️ '+e.message));});
+    const rm=$('popRematch');if(rm)rm.addEventListener('click',()=>{hidePop();OU.resultSeq=-1;s.rematch().catch(e=>toast('⚠️ '+e.message));});
+    $('popMenu').addEventListener('click',()=>{onlineLeaveToMenu();});
+  });
+}
+function renderOnlinePausePop(){
+  showPop('<h2>⏸ Pausa</h2><div class="popBtns">'+
+    '<button class="bigbtn" id="popResume">CONTINUAR</button>'+
+    '<button class="bigbtn alt" id="popSound">'+(S.settings.sound?'🔊 Som: ligado':'🔇 Som: desligado')+'</button>'+
+    '<button class="bigbtn alt" id="popLeave">Sair da partida</button></div>');
+  $('popResume').addEventListener('click',closePopUI);
+  $('popSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();renderOnlinePausePop();});
+  $('popLeave').addEventListener('click',()=>{
+    showPop('<h2>Sair da partida?</h2><p>Tem certeza? Tu perde por W.O. 🏳️</p><div class="popBtns">'+
+      '<button class="bigbtn" id="popLeaveYes">SIM, SAIR</button>'+
+      '<button class="bigbtn alt" id="popLeaveNo">Voltar</button></div>');
+    $('popLeaveYes').addEventListener('click',()=>{
+      const s=G.online.session;
+      s.resignWO().catch(()=>{}).then(()=>onlineLeaveToMenu());
+    });
+    $('popLeaveNo').addEventListener('click',renderOnlinePausePop);
+  });
+}
+function onlineLeaveRoom(){
+  const o=G.online;if(!o)return;
+  const s=o.session;
+  onlineCleanup();
+  s.leave().catch(()=>{});
+  clearOnlineSession();
+}
+function onlineLeaveToMenu(){
+  onlineLeaveRoom();
+  hidePop();show('menu');
+}
+function onlineCleanup(){
+  const o=G.online;
+  if(o&&o.voice){try{o.voice.hangup();}catch(e){}o.voice=null;}
+  duckFactor=1;if(masterGain)masterGain.gain.value=0.9;
+  hostPackReset();
+  $('game').classList.remove('online');$('game').classList.remove('onExpanded');
+  const bar=$('onBar');if(bar)bar.classList.remove('expanded');
+  G.online=null;G.ballInHand=false;
+}
+/* ----- emotes ----- */
+function buildEmoteGrid(){
+  const grid=$('emoteGrid');if(!grid||grid.children.length)return;
+  SINOnline.EMOTES.forEach(e=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='emoteBtn'+(e.kind==='phrase'?' phrase':'');b.textContent=e.value;
+    b.addEventListener('click',()=>{
+      if(G.online)G.online.session.sendEmote(e.kind,e.value);
+      floatEmote('me',e.value);
+      toggleEmotePanel(false);
+    });
+    grid.appendChild(b);
+  });
+}
+function toggleEmotePanel(force){
+  const bar=$('onBar');if(!bar)return;
+  const open=force!==undefined?force:!bar.classList.contains('expanded');
+  bar.classList.toggle('expanded',open);
+  $('game').classList.toggle('onExpanded',open);
+  scheduleResize();
+}
+function floatEmote(who,val){
+  const el=$(who==='me'?'emoteFloatMe':'emoteFloatOpp');if(!el)return;
+  el.textContent=val;el.classList.add('show');
+  clearTimeout(OU.emoteTimers[who]);
+  OU.emoteTimers[who]=setTimeout(()=>el.classList.remove('show'),2600);
+}
+/* ----- voz WebRTC (push-to-talk) ----- */
+function makeAnalyser(stream,cb){
+  if(!AC||!stream)return null;
+  try{
+    const src=AC.createMediaStreamSource(stream);
+    const an=AC.createAnalyser();an.fftSize=512;src.connect(an);
+    const data=new Float32Array(an.fftSize);
+    const iv=setInterval(()=>{
+      try{an.getFloatTimeDomainData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i]*data[i];cb(Math.sqrt(sum/data.length));}catch(e){}
+    },90);
+    return{stop(){clearInterval(iv);try{src.disconnect();}catch(e){}}};
+  }catch(e){return null;}
+}
+function maybeStartVoice(){
+  const o=G.online;if(!o||o.voice||!o.session.oppUid)return;
+  if(!o.micAsked){
+    o.micAsked=true;
+    openPop('mic',()=>{
+      showPop('<h2>🎙️ Voz na sala</h2><p>Segura o botão 🎙️ pra falar com o amigo durante a partida. Ativa o microfone?</p><div class="popBtns">'+
+        '<button class="bigbtn" id="popMicYes">🎙️ ATIVAR MICROFONE</button>'+
+        '<button class="bigbtn alt" id="popMicNo">AGORA NÃO</button></div>');
+      $('popMicYes').addEventListener('click',()=>{closePopUI();startVoiceChat(true);});
+      $('popMicNo').addEventListener('click',()=>{closePopUI();startVoiceChat(false);toast('🔇 Sem microfone — só ouvindo');});
+    });
+    return;
+  }
+  startVoiceChat(true);
+}
+function startVoiceChat(withMic){
+  const o=G.online;if(!o||o.voice)return;
+  const s=o.session;
+  const opts={code:s.code,myUid:s.myUid,oppUid:s.oppUid,polite:!s.isHost(),config:SINOnline.CONFIG,
+    rtcPath:'sinucaRooms/'+s.code+'/rtc/'+s.myUid,oppPath:'sinucaRooms/'+s.code+'/rtc/'+s.oppUid,
+    makeAnalyser:makeAnalyser,
+    onState:renderVoiceState,
+    onPartnerTalking:t=>{duckFactor=t?0.35:1;if(masterGain)masterGain.gain.value=0.9*duckFactor;},
+    onRemoteStream:stream=>{
+      let el=document.getElementById('remoteAudio');
+      if(!el){el=document.createElement('audio');el.id='remoteAudio';el.autoplay=true;el.setAttribute('playsinline','');document.body.appendChild(el);}
+      try{el.srcObject=stream;const p=el.play();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+    },
+    onDataChannel:dc=>vpWireDataChannel(dc)};
+  if(!withMic)opts.sharedStream=null;
+  o.voice=new SINOnline.VoiceChat(o.transport,opts);
+  o.voice.start();
+  renderVoiceState();
+}
+function renderVoiceState(){
+  const o=G.online;
+  const st=o&&o.voice?o.voice.state:'idle';
+  const hasMic=o&&o.voice?o.voice.hasMic:false;
+  const txt=!o||!o.voice?'':(st==='connected'?'🎙️ Voz ligada'+(hasMic?'':' (sem microfone — só ouvindo)'):
+    st==='denied'?'🔇 Sem microfone — só ouvindo':
+    st==='network-blocked'?'🎙️ Voz bloqueada pela rede — o jogo segue normal':
+    st==='partner-left'?'🎙️ O amigo saiu da voz':
+    st==='closed'?'':'🎙️ Conectando a voz…');
+  const lv=$('lobbyVoiceState');if(lv)lv.textContent=txt;
+  const ic=$('voiceStateIcon');if(ic)ic.textContent=st==='connected'?'🎙️':(st==='denied'?'🔇':'');
+  const ptt=$('pttBtn');if(ptt)ptt.disabled=!o||!o.voice||!hasMic;
+}
+/* ----- pacote de vozes do anfitrião ----- */
+function hostPackReset(){
+  Object.keys(hostPackClips).forEach(id=>{
+    const c=hostPackClips[id];if(c&&c.url)customURLRevoke(c.url);
+    const el=hostPackEls[id];if(el){try{el.pause();}catch(e){}delete hostPackEls[id];}
+  });
+  Object.keys(hostPackClips).forEach(k=>delete hostPackClips[k]);
+}
+function hostPackStore(clip){
+  const id=clip.action+':'+clip.slot;
+  const old=hostPackClips[id];if(old&&old.url)customURLRevoke(old.url);
+  const blob=new Blob([clip.bytes],{type:clip.type||'audio/webm'});
+  const rec={id:id,action:clip.action,slot:clip.slot,blob:blob,url:customURLMake(blob),buf:null,dur:0};
+  hostPackClips[id]=rec;
+  if(AC&&typeof AC.decodeAudioData==='function'){
+    try{
+      const ab=clip.bytes.buffer.slice(clip.bytes.byteOffset,clip.bytes.byteOffset+clip.bytes.byteLength);
+      const p=AC.decodeAudioData(ab.slice(0),d=>{rec.buf=d;rec.dur=d.duration;},()=>{});
+      if(p&&p.catch)p.catch(()=>{});
+    }catch(e){}
+  }
+}
+function hostPackReconcile(manifest,acceptedIds){
+  const keep={};
+  (manifest&&manifest.clips||[]).forEach(c=>{
+    const id=c.action+':'+c.slot;
+    if(!acceptedIds||acceptedIds.indexOf(id)>=0)keep[id]=1;
+  });
+  Object.keys(hostPackClips).slice().forEach(id=>{
+    if(!keep[id]){
+      const c=hostPackClips[id];if(c&&c.url)customURLRevoke(c.url);
+      const el=hostPackEls[id];if(el){try{el.pause();}catch(e){}delete hostPackEls[id];}
+      delete hostPackClips[id];
+    }
+  });
+}
+async function collectHostClips(){
+  const out=[];
+  for(const a of ACTION_VOICES){
+    for(const c of clipsOf(a.id)){
+      try{
+        const bytes=new Uint8Array(await c.blob.arrayBuffer());
+        out.push({action:a.id,slot:c.slot,type:c.blob.type||'audio/webm',bytes:bytes});
+      }catch(e){}
+    }
+  }
+  return out;
+}
+async function vpPublishAll(){
+  const o=G.online;if(!o||!o.session.isHost())return;
+  if(!o.session.voiceShare){
+    if(o.dc&&o.dc.readyState==='open'){try{SINOnline.vpSendClear(m=>o.dc.send(m));}catch(e){}}
+    SINOnline.vpRtdbPublish(o.transport,o.session.code,[],null).catch(()=>{});
+    return;
+  }
+  const clips=await collectHostClips();
+  if(o.dc&&o.dc.readyState==='open'){try{SINOnline.vpSendPack(m=>o.dc.send(m),clips);}catch(e){}}
+  SINOnline.vpRtdbPublish(o.transport,o.session.code,clips,null).catch(()=>{});
+}
+function vpWireDataChannel(dc){
+  const o=G.online;if(!o)return;
+  o.dc=dc;
+  const s=o.session;
+  if(!s.isHost()){
+    o.receiver=new SINOnline.VoicePackReceiver({
+      onClip:hostPackStore,
+      onManifest:m=>hostPackReconcile(m,null),
+      onComplete:(m,acc)=>hostPackReconcile(m,acc),
+      onClear:hostPackReset
+    });
+    dc.onmessage=ev=>{try{o.receiver.feed(typeof ev.data==='string'?ev.data:new TextDecoder().decode(ev.data));}catch(e){}};
+    dc.onopen=()=>{try{SINOnline.vpSendRequest(m=>dc.send(m));}catch(e){}};
+  }else{
+    dc.onmessage=ev=>{
+      try{
+        const m=JSON.parse(typeof ev.data==='string'?ev.data:new TextDecoder().decode(ev.data));
+        if(m&&m.t==='vp-request')vpPublishAll();
+      }catch(e){}
+    };
+    dc.onopen=()=>vpPublishAll();
+  }
+}
+function vpFetchRtdb(){
+  const o=G.online;if(!o||o.session.isHost())return;
+  SINOnline.vpRtdbFetch(o.transport,o.session.code).then(r=>{
+    if(r&&r.found){
+      hostPackReset();
+      (r.clips||[]).forEach(hostPackStore);
+    }
+  }).catch(()=>{});
+}
+/* ----- ligações da UI online ----- */
+$('btnCreateRoom').addEventListener('click',createRoomFlow);
+$('btnJoinRoom').addEventListener('click',()=>joinRoomFlow());
+$('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoomFlow();});
+$('btnRejoin').addEventListener('click',()=>{const sv=loadOnlineSession();if(sv){$('nickInput').value=sv.name||$('nickInput').value;joinRoomFlow(sv.code,sv.name);}});
+$('btnLobbyBack').addEventListener('click',()=>{onlineLeaveRoom();show('online');});
+$('btnStartOnline').addEventListener('click',()=>{const s=G.online&&G.online.session;if(s)s.startMatch().catch(e=>toast('⚠️ '+e.message));});
+$('btnShareRoom').addEventListener('click',()=>{
+  if(!G.online)return;const s=G.online.session;
+  const link=location.origin+location.pathname+'?sala='+s.code;
+  const txt='🎱 Bora jogar Sinuca do Boteco online comigo! Entra na sala '+s.code+': '+link;
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+});
+$('btnCopyCode').addEventListener('click',()=>{
+  if(!G.online)return;const code=G.online.session.code;
+  try{navigator.clipboard.writeText(code).then(()=>toast('📋 Código '+code+' copiado!'),()=>toast('Código: '+code));}
+  catch(e){toast('Código: '+code);}
+});
+document.querySelectorAll('#racksPick .pickBtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#racksPick .pickBtn').forEach(x=>x.classList.toggle('on',x===b));
+}));
+document.querySelectorAll('#timerPick .pickBtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#timerPick .pickBtn').forEach(x=>x.classList.toggle('on',x===b));
+}));
+$('msgBtn').addEventListener('click',()=>{buildEmoteGrid();toggleEmotePanel();});
+(function(){
+  const ptt=$('pttBtn');
+  const down=e=>{e.preventDefault();audio();const o=G.online;
+    if(o&&o.voice&&o.voice.hasMic){o.voice.setPTT(true);ptt.classList.add('held');}
+    else toast('🔇 Sem microfone — só ouvindo');};
+  const up=()=>{const o=G.online;if(o&&o.voice)o.voice.setPTT(false);ptt.classList.remove('held');};
+  ptt.addEventListener('pointerdown',down);
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>ptt.addEventListener(ev,up));
+})();
+
 /* API p/ testes */
 function layoutInfo(){
   const a=t2s(-MX,-MY),b=t2s(C.TW+MX,C.TH+MY);
@@ -3472,6 +5720,9 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
     store:{all:customStoreAll,put:customStorePut,del:customStoreDel,clear:customStoreClear}},
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
   nav:{stack:()=>navStack.map(e=>({screen:e.screen,pop:e.pop||null})),current:()=>({screen:curScreen,pop:navTop().pop||null,depth:navDepth()}),back:navBack,home:navHome,openPause,closePop:closePopUI},
+  online:{session:()=>G.online?G.online.session:null,OU:()=>OU,createRoomFlow,joinRoomFlow,enterLobby,renderLobby,
+    hostPack:()=>Object.keys(hostPackClips),duck:()=>duckFactor,
+    startLocalTest:async()=>{const s=newOnlineSession(new SINOnline.LocalTransport());return s;}},
   voice:{state:()=>({cur:!!vCur,pending:!!vPending}),stats:()=>({...vStats}),
     miss:()=>({lastKey:lastMissKey,plays:missVoiceState.plays,laughs:missVoiceState.laughs,
       history:[...missVoiceState.history],pool:MISS_VOICES.map(v=>v.key)}),
@@ -3483,6 +5734,10 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
       history:[...customPickState[a].history],clips:clipsOf(a).map(c=>c.id)})},TEST_UNLOCK_ALL};
 navInit();
 refreshMenu();
+try{
+  const sala=new URLSearchParams(location.search).get('sala');
+  if(sala){$('codeInput').value=sala.toUpperCase().slice(0,4);show('online');}
+}catch(e){}
 </script>
 </body>
 </html>
