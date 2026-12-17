@@ -151,8 +151,8 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #handWrap{grid-area:hand;padding:8px 6px calc(8px + max(env(safe-area-inset-bottom,0px),0px));
   background:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.72))}
 #hand{display:flex;flex-direction:column;align-items:center;gap:6px}
-.handRow{display:flex;justify-content:center;gap:6px}
-.tile{position:relative;border-radius:9px;border:2px solid #b8a888;padding:0;
+.handRow{display:flex;justify-content:center;gap:6px;flex-wrap:nowrap}
+.tile{position:relative;flex:none;touch-action:none;border-radius:9px;border:2px solid #b8a888;padding:0;
   background:linear-gradient(160deg,#fffdf4 0%,#f7efdc 55%,#e8dcc0 100%);
   box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 #fff;
   display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s,opacity .15s}
@@ -162,6 +162,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .tile.playable{box-shadow:0 0 0 3px #ffd94d,0 6px 16px rgba(255,180,0,.45),0 4px 10px rgba(0,0,0,.55)}
 .tile.dim{opacity:.55}
 .tile.sel{transform:translateY(-10px) scale(1.05);box-shadow:0 0 0 4px #69db7c,0 12px 24px rgba(0,0,0,.6);z-index:2}
+.tile.dragSrc{opacity:.3}
+.tile.dragGhost{transform:translateY(-6px) scale(1.08);box-shadow:0 0 0 4px #69db7c,0 18px 34px rgba(0,0,0,.65)}
+.tile.dragGhost.bad{box-shadow:0 0 0 4px #ff6b6b,0 18px 34px rgba(0,0,0,.65)}
 .tile.deal{animation:dealIn .22s both}
 @keyframes dealIn{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
 #toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
@@ -197,11 +200,22 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   padding:8px 12px;border-radius:14px;max-width:94%;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.55)}
 #dcBanner[hidden]{display:none}
 #btnWo{background:linear-gradient(#ff7b6b,#d63c2a);color:#fff;border-radius:10px;padding:7px 10px;font-weight:800;font-size:13px;min-height:36px;flex:none}
-#emoteBar{position:absolute;left:6px;bottom:6px;z-index:7;display:flex;flex-wrap:wrap;gap:5px;max-width:62%}
-#emoteBar[hidden]{display:none}
-.emoteBtn{min-width:42px;min-height:42px;padding:5px 8px;border-radius:12px;background:rgba(20,8,0,.66);
-  border:2px solid rgba(255,179,64,.65);font-size:19px;font-weight:800;color:#ffe9c4}
-.emoteBtn.phrase{font-size:13px}
+/* botão único de mensagens: abre o painel de emotes sobre a área da mão,
+   nunca sobre o trem nem as pontas (pedido do Kelvin) */
+#msgBtn{position:absolute;left:8px;bottom:8px;z-index:8;width:48px;height:48px;border-radius:50%;
+  background:rgba(20,8,0,.72);border:2px solid rgba(255,179,64,.75);font-size:22px;line-height:1;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+#msgBtn[hidden]{display:none}
+#msgBtn.open{background:linear-gradient(#ffd94d,#ff9d1c);border-color:#b85e00}
+#msgBtn.ping{animation:msgPing .5s ease 2}
+@keyframes msgPing{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+#emotePanel{position:fixed;left:8px;bottom:8px;z-index:30;width:min(320px,86vw);
+  background:rgba(24,10,0,.94);border:2px solid rgba(255,179,64,.7);border-radius:16px;padding:9px;
+  display:flex;flex-wrap:wrap;gap:6px;box-shadow:0 14px 34px rgba(0,0,0,.65)}
+#emotePanel[hidden]{display:none}
+.emoteBtn{flex:none;min-width:38px;min-height:38px;padding:4px 7px;border-radius:11px;background:rgba(255,220,150,.12);
+  border:2px solid rgba(255,179,64,.65);font-size:17px;font-weight:800;color:#ffe9c4}
+.emoteBtn.phrase{font-size:12px;white-space:nowrap}
 .emoteBtn:active{transform:scale(.93)}
 #pttBtn{position:absolute;right:10px;bottom:10px;z-index:8;width:76px;height:76px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#ffd94d,#ff9d1c 70%);border:3px solid #b85e00;color:#4a1e00;
@@ -217,7 +231,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   background:rgba(20,8,0,.7);border:2px solid rgba(255,179,64,.7);font-size:19px}
 #muteBtn[hidden]{display:none}
 #voiceState{position:absolute;right:8px;top:96px;z-index:7;background:rgba(20,8,0,.66);border:1.5px solid rgba(255,179,64,.55);
-  color:#ffe9c4;font-weight:800;font-size:12px;padding:5px 9px;border-radius:999px;max-width:56%;text-align:right}
+  color:#ffe9c4;font-weight:800;font-size:12px;padding:5px 9px;border-radius:999px;max-width:56%;text-align:right;pointer-events:none}
 #voiceState[hidden]{display:none}
 #ownEmote{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:7;background:rgba(255,250,235,.96);
   color:#3a2410;font-weight:800;font-size:16px;padding:7px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .18s}
@@ -228,9 +242,15 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   .menuBtns{grid-template-columns:repeat(4,1fr);width:min(96vw,760px)}
   #btnPlay,#btnOnline{grid-column:auto}
   #dcBanner{top:132px}
-  #voiceState{top:78px}
+  #voiceState{top:58px;right:92px}
   #pttBtn{width:64px;height:64px;font-size:22px}
   #muteBtn{bottom:82px}
+  /* paisagem: botão de mensagens na coluna direita, acima do PTT;
+     painel abre sobre a área da mão (canto inferior direito) */
+  #msgBtn{left:auto;right:10px;bottom:82px}
+  #emotePanel{left:auto;right:8px;bottom:8px;max-height:118px;overflow-y:auto}
+  .emoteBtn{min-width:34px;min-height:34px;font-size:15px}
+  .emoteBtn.phrase{font-size:11.5px}
   .bigbtn{padding:9px 8px}
   #game.on{grid-template-rows:auto 1fr auto auto;grid-template-columns:minmax(0,1fr)}
   #hud{padding:2px 8px}
@@ -367,7 +387,8 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <div id="phrase"></div>
     <div id="dcBanner" hidden><span id="dcText">📴 Oponente desconectou, aguardando…</span><button id="btnWo" type="button">Encerrar partida</button></div>
     <div id="voiceState" hidden></div>
-    <div id="emoteBar" hidden></div>
+    <button id="msgBtn" type="button" hidden aria-label="Mensagens e emotes">💬</button>
+    <div id="emotePanel" hidden></div>
     <div id="ownEmote"></div>
     <button id="muteBtn" type="button" hidden aria-label="Mudo">🔊</button>
     <button id="pttBtn" type="button" hidden aria-label="Segura pra falar"><span id="pttMeter"></span>🎙️<small id="pttLabel">SEGURA PRA FALAR</small></button>
@@ -788,8 +809,10 @@ function trainView(train,prW,prH,prevScale){
    (não muda ao comprar/jogar), fileiras centradas e equilibradas ---------- */
 function handGeom(wrapW,landscape,n){
   const gap=6;
-  let cols=landscape?10:7;
+  let cols=landscape?14:7;
   if(wrapW<340)cols=6;
+  // pedra nunca menor que 40px: se a fileira não couber, reduz colunas (mais fileiras)
+  while(cols>4&&cols*40+(cols-1)*gap>wrapW-12)cols--;
   let tw=Math.floor((wrapW-12-(cols-1)*gap)/cols);
   tw=Math.max(40,Math.min(landscape?40:56,tw));
   const th=tw*2;
@@ -2428,9 +2451,13 @@ function resize(){
 function computeLayout(){
   if(!G.st)return;
   // faixa superior: chip (38px) + fileira de versos das pedras do adversário
-  const chipBand=view.h>view.w?84:70;
+  const chipBand=view.h>view.w?84:54;
   view.chipBand=chipBand;
-  const pr={x:6,y:chipBand,w:view.w-12,h:view.h-chipBand-8-(G.online?(view.h>view.w?88:64):0)};
+  // online: retrato reserva 118px embaixo (faixa de emotes + PTT + raio da ponta);
+  // paisagem reserva a coluna direita de 84px (PTT + emotes em coluna).
+  // Trem e pontas nunca ficam embaixo dos botões.
+  const pr={x:6,y:chipBand,w:view.w-12,h:view.h-chipBand-8};
+  if(G.online){ if(view.h>view.w)pr.h-=118; else {pr.h-=8;pr.w-=84;} }
   view.playRect=pr;
   if(view.snap)view.minScale=Infinity;
   const tv=C.trainView(G.st.train,pr.w,pr.h,view.minScale);
@@ -2450,7 +2477,7 @@ function updateEndPos(){
   view.endPos={};
   const lay=view.layout;if(!lay)return;
   const mkEnd=e=>{if(!e)return null;
-    const r=Math.max(20,view.scale*0.75);
+    const r=Math.max(24,view.scale*0.8);
     const x=Math.max(2,Math.min(view.w-2,view.ox+e.cx*view.scale));
     const y=Math.max(2,Math.min(view.h-2,view.oy+e.cy*view.scale));
     return{x,y,r,value:e.value};};
@@ -2690,10 +2717,11 @@ function draw(){
       const pulse=0.5+0.5*Math.sin(now/180);
       ['L','R'].forEach(e=>{
         if(!ends.has(e))return;const ep=view.endPos[e];if(!ep)return;
+        const hover=dragInfo&&dragInfo.moved&&dragInfo.hoverEnd===e;
         ctx.save();
-        ctx.strokeStyle='rgba(105,219,124,'+(0.65+0.35*pulse)+')';ctx.lineWidth=4;
-        ctx.beginPath();ctx.arc(ep.x,ep.y,ep.r*(0.85+0.2*pulse),0,7);ctx.stroke();
-        ctx.fillStyle='rgba(105,219,124,0.18)';ctx.beginPath();ctx.arc(ep.x,ep.y,ep.r*(0.85+0.2*pulse),0,7);ctx.fill();
+        ctx.strokeStyle='rgba(105,219,124,'+(hover?1:(0.65+0.35*pulse))+')';ctx.lineWidth=hover?6:4;
+        ctx.beginPath();ctx.arc(ep.x,ep.y,ep.r*((hover?1.25:0.85)+0.2*pulse),0,7);ctx.stroke();
+        ctx.fillStyle='rgba(105,219,124,'+(hover?0.38:0.18)+')';ctx.beginPath();ctx.arc(ep.x,ep.y,ep.r*((hover?1.25:0.85)+0.2*pulse),0,7);ctx.fill();
         ctx.fillStyle='#d3f9d8';ctx.font='800 '+Math.round(ep.r*0.8)+'px "Baloo 2",sans-serif';
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ep.value,ep.x,ep.y+1);
         ctx.restore();
@@ -2703,8 +2731,9 @@ function draw(){
     // mesa vazia: alvo no centro da área de jogo
     const pr=view.playRect||{x:0,y:0,w:view.w,h:view.h};
     const cx=pr.x+pr.w/2,cy=pr.y+pr.h/2;
-    ctx.save();ctx.globalAlpha=0.5+0.3*Math.sin(performance.now()/250);
-    ctx.strokeStyle='#ffd94d';ctx.lineWidth=3;ctx.setLineDash([8,7]);
+    const hoverStart=dragInfo&&dragInfo.moved&&dragInfo.hoverEnd==='start';
+    ctx.save();ctx.globalAlpha=hoverStart?1:(0.5+0.3*Math.sin(performance.now()/250));
+    ctx.strokeStyle=hoverStart?'#69db7c':'#ffd94d';ctx.lineWidth=hoverStart?5:3;ctx.setLineDash([8,7]);
     rr(ctx,cx-view.scale*0.9,cy-view.scale*0.45,view.scale*1.8,view.scale*0.9,10);ctx.stroke();
     ctx.restore();
   }
@@ -2728,6 +2757,10 @@ function halfHTML(val){
 }
 function renderHand(deal){
   const handEl=$('hand');if(!G.st){handEl.innerHTML='';return;}
+  // nunca reconstrói a mão no meio de um arrasto (destruiria o elemento do gesto);
+  // a reconstrução fica pendente e roda quando o arrasto termina
+  if(dragInfo&&dragInfo.moved){G._handDirty=true;return;}
+  document.querySelectorAll('.dragGhost').forEach(g=>g.remove());
   const hand=sortedHand();
   const wrapW=$('handWrap').clientWidth||view.w||360;
   const landscape=(window.innerWidth>window.innerHeight);
@@ -2761,60 +2794,151 @@ function renderHand(deal){
 }
 function isHumanTurn(){return G.st&&G.st.roundActive&&!G.st.matchOver&&G.st.turn===0&&!G.busy&&!G.paused;}
 function selectedMoves(){if(G.selected==null)return[];return C.legalMoves(G.st,0).filter(m=>m.tile.id===G.selected);}
-/* ---------- entrada: toque + arrastar ---------- */
+/* ---------- entrada: toque + arrastar (arrastar-e-soltar robusto) ----------
+   O gesto é acompanhado por listeners na WINDOW: reconstruir a mão ou o
+   elemento sair do DOM no meio do gesto nunca perde o pointerup (era o bug
+   dos "fantasmas" de pedra acumulados e da jogada que não soltava). */
 let dragInfo=null;
 function attachTileInput(el,tileId){
   el.addEventListener('pointerdown',e=>{
     audio();
-    dragInfo={tileId,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,el};
-    try{el.setPointerCapture(e.pointerId);}catch(err){}
+    if(dragInfo)return;
+    dragInfo={tileId,x0:e.clientX,y0:e.clientY,moved:false,ghost:null,el,hoverEnd:null,pointerId:e.pointerId};
+    window.addEventListener('pointermove',dragMove,{passive:false});
+    window.addEventListener('pointerup',dragEnd);
+    window.addEventListener('pointercancel',dragCancel);
   });
-  el.addEventListener('pointermove',e=>{
-    if(!dragInfo||dragInfo.tileId!==tileId)return;
-    const dx=e.clientX-dragInfo.x0,dy=e.clientY-dragInfo.y0;
-    if(!dragInfo.moved&&Math.hypot(dx,dy)>12){
-      dragInfo.moved=true;
-      const g=el.cloneNode(true);g.classList.add('sel');
-      g.style.position='fixed';g.style.zIndex='60';g.style.pointerEvents='none';g.style.margin='0';
-      document.body.appendChild(g);dragInfo.ghost=g;
-      if(isHumanTurn()){const mv=C.legalMoves(G.st,0).filter(m=>m.tile.id===tileId);
-        if(mv.length&&G.st.train.length){G.selected=tileId;renderHand();}}
-    }
-    if(dragInfo.ghost){const g=dragInfo.ghost;
-      g.style.left=(e.clientX-g.offsetWidth/2)+'px';g.style.top=(e.clientY-g.offsetHeight/2)+'px';}
-  });
-  const finish=e=>{
-    if(!dragInfo||dragInfo.tileId!==tileId)return;
-    const wasDrag=dragInfo.moved;
-    if(dragInfo.ghost){dragInfo.ghost.remove();}
-    dragInfo=null;
-    if(wasDrag){
-      const end=endAtClient(e.clientX,e.clientY);
-      if(end&&G.selected===tileId){placeSelected(end);return;}
-      if(G.selected===tileId){/* mantém selecionada p/ toque na ponta */}
-      return;
-    }
-    onTileTap(tileId);
-  };
-  el.addEventListener('pointerup',finish);
-  el.addEventListener('pointercancel',()=>{if(dragInfo&&dragInfo.ghost)dragInfo.ghost.remove();dragInfo=null;});
 }
+function dragListenersOff(){
+  window.removeEventListener('pointermove',dragMove);
+  window.removeEventListener('pointerup',dragEnd);
+  window.removeEventListener('pointercancel',dragCancel);
+}
+function markSelectedInPlace(){
+  document.querySelectorAll('#hand .tile').forEach(t=>{
+    t.classList.toggle('sel',+t.dataset.tileId===G.selected);
+  });
+}
+function ghostPos(g,cx,cy){
+  g.style.left=(cx-g.offsetWidth/2)+'px';
+  g.style.top=(cy-g.offsetHeight/2-26)+'px';
+}
+function dragStart(e){
+  const d=dragInfo;if(!d)return;
+  d.moved=true;
+  const el=d.el;const r=el.getBoundingClientRect();
+  const g=el.cloneNode(true);
+  g.classList.remove('deal');g.classList.add('sel','dragGhost');
+  g.style.position='fixed';g.style.zIndex='80';g.style.pointerEvents='none';g.style.margin='0';
+  g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left='0px';g.style.top='0px';
+  document.body.appendChild(g);d.ghost=g;
+  el.classList.add('dragSrc');
+  if(isHumanTurn()){
+    const mv=C.legalMoves(G.st,0).filter(m=>m.tile.id===d.tileId);
+    if(mv.length){
+      G.selected=d.tileId;markSelectedInPlace();sfxSelect();
+      setTurnTxt(G.st.train.length?'Solta numa ponta que pisca! 👆':'Solta no meio da mesa! 👆');
+    }else{
+      g.classList.add('bad');
+    }
+  }
+  ghostPos(g,e.clientX,e.clientY);
+  d.hoverEnd=endAtClient(e.clientX,e.clientY);
+}
+function dragMove(e){
+  const d=dragInfo;if(!d||e.pointerId!==d.pointerId)return;
+  const dx=e.clientX-d.x0,dy=e.clientY-d.y0;
+  if(!d.moved){
+    if(Math.hypot(dx,dy)<=10)return;
+    dragStart(e);
+  }
+  e.preventDefault();
+  if(d.ghost)ghostPos(d.ghost,e.clientX,e.clientY);
+  d.hoverEnd=endAtClient(e.clientX,e.clientY);
+}
+function dragFinishCleanup(d){
+  dragListenersOff();
+  if(d.el&&d.el.classList)d.el.classList.remove('dragSrc');
+  if(G._handDirty){G._handDirty=false;renderHand();}
+}
+function dragEnd(e){
+  const d=dragInfo;if(!d||e.pointerId!==d.pointerId)return;
+  dragInfo=null;
+  if(!d.moved){dragFinishCleanup(d);onTileTap(d.tileId);return;}
+  const end=endAtClient(e.clientX,e.clientY);
+  if(end&&G.selected===d.tileId&&isHumanTurn()){
+    if(d.ghost)d.ghost.remove();
+    dragFinishCleanup(d);
+    placeSelected(end);
+    return;
+  }
+  // soltou fora: a pedra volta voando pra mão
+  const g=d.ghost;
+  const src=document.querySelector('#hand .tile[data-tile-id="'+d.tileId+'"]');
+  const bad=isHumanTurn()&&!C.legalMoves(G.st,0).some(m=>m.tile.id===d.tileId);
+  if(g&&src){
+    const r=src.getBoundingClientRect();
+    g.style.transition='left .16s ease,top .16s ease';
+    g.style.left=r.left+'px';g.style.top=r.top+'px';
+    setTimeout(()=>{g.remove();},180);
+  }else if(g)g.remove();
+  dragFinishCleanup(d);
+  if(bad){
+    sfxError();
+    if(!G.st.train.length&&G.st.forcedTileId!=null)toast('Tem que começar com a maior carroça! 🀄');
+    else toast('Essa pedra não encaixa nas pontas 😅');
+  }else if(isHumanTurn()&&G.selected===d.tileId){
+    setTurnTxt('Toca numa ponta que pisca! 👆');
+  }
+}
+function dragCancel(e){
+  const d=dragInfo;if(!d)return;
+  dragInfo=null;
+  if(d.ghost)d.ghost.remove();
+  dragFinishCleanup(d);
+}
+function endHitRadius(ep){return Math.max(34,ep.r*1.7);}
 function endAtClient(cx,cy){
   const r=cv.getBoundingClientRect();
   const x=cx-r.left,y=cy-r.top;
   const mv=selectedMoves();const ends=new Set(mv.map(m=>m.end));
+  if(ends.has('start')){
+    const pr=view.playRect||{x:0,y:0,w:view.w,h:view.h};
+    const cxp=pr.x+pr.w/2,cyp=pr.y+pr.h/2;
+    if(Math.hypot(x-cxp,y-cyp)<=Math.max(72,view.scale*1.4))return 'start';
+    return null;
+  }
+  let best=null,bestD=Infinity;
   for(const e of ['L','R']){
     if(!ends.has(e))continue;const ep=view.endPos[e];if(!ep)continue;
-    if(Math.hypot(x-ep.x,y-ep.y)<=ep.r*1.5)return e;
+    const dist=Math.hypot(x-ep.x,y-ep.y);
+    if(dist<=endHitRadius(ep)&&dist<bestD){best=e;bestD=dist;}
   }
-  return null;
+  return best;
+}
+function nearestEndClient(cx,cy){
+  const r=cv.getBoundingClientRect();
+  const x=cx-r.left,y=cy-r.top;
+  let best=null,bestD=Infinity;
+  for(const e of ['L','R']){
+    const ep=view.endPos[e];if(!ep)continue;
+    const dist=Math.hypot(x-ep.x,y-ep.y);
+    if(dist<bestD){best={end:e,ep,dist};bestD=dist;}
+  }
+  return best;
 }
 cv.addEventListener('pointerdown',e=>{
   audio();
   if(!isHumanTurn()||G.selected==null)return;
   const end=endAtClient(e.clientX,e.clientY);
-  if(end)placeSelected(end);
-  else{G.selected=null;renderHand();}
+  if(end){placeSelected(end);return;}
+  const near=nearestEndClient(e.clientX,e.clientY);
+  if(near&&near.dist<=endHitRadius(near.ep)+26){
+    sfxError();
+    toast('Essa ponta é '+near.ep.value+' — tua pedra não casa nela 😅');
+    return;
+  }
+  G.selected=null;renderHand();
 });
 function onTileTap(tileId){
   if(!isHumanTurn())return;
@@ -2834,7 +2958,10 @@ function onTileTap(tileId){
 }
 function placeSelected(end){
   const mv=selectedMoves().find(m=>m.end===end);
-  if(mv)placeMove(mv,0);
+  if(mv){placeMove(mv,0);return;}
+  sfxError();
+  const ep=view.endPos[end];
+  toast(ep?('Essa ponta é '+ep.value+' — tua pedra não casa nela 😅'):'Essa pedra não encaixa aí 😅');
 }
 /* ---------- fluxo da partida ---------- */
 function updateHUD(){
@@ -3139,7 +3266,8 @@ function onSessionEvent(type,data){
   if(type==='meta'){ o.oppName=s.oppName||''; renderLobby(); maybeStartVoice(); saveOnlineSession(); }
   else if(type==='state'){ syncOnlineGame(); }
   else if(type==='presence'){ renderLobby(); renderOnlineOverlays(); }
-  else if(type==='emote'){ bubble(1,data.value,2600); }
+  else if(type==='emote'){ bubble(1,data.value,2600);
+    const mb=$('msgBtn'); if(mb){ mb.classList.remove('ping'); void mb.offsetWidth; mb.classList.add('ping'); } }
   else if(type==='desync'){ toast('⚠️ Jogada estranha detectada — estado conferido'); }
   else if(type==='error'){ toast('⚠️ '+data.message); }
   else if(type==='roomGone'){ toast('A sala foi encerrada 😕'); onlineLeaveToMenu('online'); }
@@ -3217,13 +3345,20 @@ function syncOnlineGame(){
   const isNewAction=la.seq>OU.lastSeq;
   if(isNewAction) OU.lastSeq=la.seq;
   const isDeal=la.type==='deal'&&pub.dealNonce!==OU.lastDealNonce;
-  if(isDeal){ OU.lastDealNonce=pub.dealNonce; OU.roundShownNonce=-1; OU.matchShown=false; view.snap=true; }
+  if(isDeal){ OU.lastDealNonce=pub.dealNonce; OU.roundShownNonce=-1; OU.matchShown=false; OU.lastMyTurn=null; view.snap=true; }
   computeLayout(); updateHUD();
   if(isNewAction) onlineActionFx(la,isDeal);
   renderHand(isDeal);
   if(pub.status==='playing'){
-    if(G.st.turn===0){ G.busy=false; humanTurn(); }
-    else { showActionBtns(false,false); setTurnTxt('Vez de '+o.oppName+'...'); }
+    if(G.st.turn===0){
+      G.busy=false;
+      // humanTurn() zera a seleção: só chama na TRANSIÇÃO pra minha vez ou em ação nova,
+      // senão uma sincronização no meio do meu turno apagaria a pedra selecionada/arrastada
+      if(OU.lastMyTurn!==true||isNewAction) humanTurn();
+      else if(!(dragInfo&&dragInfo.moved)) renderHand();
+      OU.lastMyTurn=true;
+    }
+    else { OU.lastMyTurn=false; showActionBtns(false,false); setTurnTxt('Vez de '+o.oppName+'...'); }
   }else if(pub.status==='roundEnd'&&pub.roundEnd&&pub.roundEnd.result){
     if(OU.roundShownNonce!==pub.dealNonce){ OU.roundShownNonce=pub.dealNonce; onlineRoundEndFx(pub.roundEnd.result); later(function(){showOnlineRoundPop(pub.roundEnd.result);},1500); }
     updateReadyNote();
@@ -3387,12 +3522,14 @@ function onlineLeaveToMenu(target){
   showScreen(target||'menu');
 }
 function hideOnlineOverlays(){
-  $('dcBanner').hidden=true; $('emoteBar').hidden=true; $('pttBtn').hidden=true; $('muteBtn').hidden=true; $('voiceState').hidden=true;
+  $('dcBanner').hidden=true; $('msgBtn').hidden=true; $('emotePanel').hidden=true; $('msgBtn').classList.remove('open');
+  $('pttBtn').hidden=true; $('muteBtn').hidden=true; $('voiceState').hidden=true;
 }
 function renderOnlineOverlays(){
   const o=G.online; const inGame=$('game').classList.contains('on');
   const show=!!o&&inGame;
-  $('emoteBar').hidden=!show;
+  $('msgBtn').hidden=!show;
+  if(!show){ $('emotePanel').hidden=true; $('msgBtn').classList.remove('open'); }
   $('pttBtn').hidden=!show||!o.voice; $('muteBtn').hidden=!show||!o.voice; $('voiceState').hidden=!show||!o.voice;
   if(!show){ $('dcBanner').hidden=true; return; }
   const s=o.session, pub=s.pub;
@@ -3463,15 +3600,31 @@ function renderVoiceState(){
   $('pttLabel').textContent=st==='denied'?'ATIVAR MIC':(st==='network-blocked'?'TENTAR VOZ DE NOVO':(o.voice.openMic?'MIC ABERTO':'SEGURA PRA FALAR'));
   $('muteBtn').textContent=o.voice.muted?'🔇':'🔊';
 }
-/* ---------- emotes ---------- */
+/* ---------- emotes: botão 💬 abre painel compacto sobre a área da mão ---------- */
+function setEmotePanel(open){
+  const p=$('emotePanel'), b=$('msgBtn');
+  p.hidden=!open; b.classList.toggle('open',!!open);
+}
+function emotePanelOpen(){ return !$('emotePanel').hidden; }
 function buildEmoteBar(){
-  const bar=$('emoteBar'); bar.innerHTML='';
+  const bar=$('emotePanel'); bar.innerHTML='';
   DOMOnline.EMOTES.forEach(function(em){
     const b=document.createElement('button'); b.type='button';
     b.className='emoteBtn'+(em.kind==='phrase'?' phrase':''); b.textContent=em.value;
-    b.addEventListener('click',function(){ if(!G.online)return; audio(); G.online.session.sendEmote(em.kind,em.value); showOwnEmote(em.value); });
+    b.addEventListener('click',function(){
+      if(!G.online)return; audio();
+      G.online.session.sendEmote(em.kind,em.value); showOwnEmote(em.value);
+      setEmotePanel(false);
+    });
     bar.appendChild(b);
   });
+  $('msgBtn').addEventListener('click',function(){ audio(); setEmotePanel(!emotePanelOpen()); });
+  // tocar fora do painel (na mesa) fecha — o toque na ponta continua valendo
+  document.addEventListener('pointerdown',function(e){
+    if(!emotePanelOpen())return;
+    if(e.target.closest&&e.target.closest('#emotePanel,#msgBtn'))return;
+    setEmotePanel(false);
+  },true);
 }
 function showOwnEmote(v){ const el=$('ownEmote'); el.textContent=v; el.classList.add('show'); clearTimeout(el._h); el._h=setTimeout(function(){ el.classList.remove('show'); },1700); }
 /* ---------- fiação ---------- */
