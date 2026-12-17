@@ -77,6 +77,50 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .howCard{width:min(94vw,480px);background:rgba(0,0,0,.4);border:2px solid rgba(255,179,64,.55);border-radius:18px;
   padding:16px 18px;font-size:clamp(15px,4.2vmin,18px);font-weight:700;line-height:1.45}
 .howCard b{color:#ffd94d}
+
+/* vozes das ações */
+.voicesIntro{width:min(94vw,560px);font-weight:700;font-size:15px;color:#ffcf87;text-align:center;line-height:1.35;margin:0}
+.voicesScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;width:min(94vw,560px);padding:2px 2px 10px}
+.actCard{background:rgba(0,0,0,.38);border:2px solid rgba(255,179,64,.55);border-radius:18px;padding:12px;margin:0 0 10px}
+.actTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actName{font-size:19px;font-weight:800;color:#ffd94d;flex:1;min-width:140px;line-height:1.15}
+.actChip{font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);color:#ffe9c4}
+.actChip.custom{background:rgba(46,125,50,.55);border-color:#8ef0b2;color:#e6ffe9}
+.actDef{font-size:14px;font-weight:700;color:#ffcf87;margin:4px 0 9px;line-height:1.3}
+.clipRow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:7px 8px;margin:0 0 8px}
+.clipInfo{flex:1;min-width:0;font-weight:800;font-size:14.5px;color:#fff3d6;line-height:1.2}
+.clipName{display:block;font-size:12px;font-weight:700;color:#ffcf87;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lineBtns{display:flex;gap:8px;flex-wrap:wrap}
+.vbtn{flex:1 1 100px;min-height:48px;border:2px solid rgba(255,179,64,.65);border-radius:14px;font-family:inherit;font-size:15.5px;font-weight:800;color:#ffe9c4;background:rgba(20,8,0,.55);padding:8px 6px}
+.vbtn:active{transform:translateY(2px)}
+.vbtn:disabled{opacity:.4}
+.vbtn.rec{background:linear-gradient(#ff7b6b,#d63c2a);color:#fff;border-color:#ffc9c0}
+.vbtn.gold{background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;border-color:#ffe082}
+.vbtn.green{background:linear-gradient(#69db7c,#2b8a3e);color:#fff;border-color:#b2f2bb}
+.vbtn.small{flex:none;min-height:44px;padding:6px 12px;font-size:14.5px}
+.vbtn.danger{background:linear-gradient(#ff7b6b,#d63c2a);color:#fff;border-color:#ffc9c0}
+.vbtn.wide{width:100%;margin-top:8px}
+.actNote{font-size:13px;font-weight:700;color:#ffcf87;margin-top:7px}
+.recPanel{display:none;width:min(94vw,560px);background:linear-gradient(#2b1608,#1a0d04);border:3px solid #ff8fab;border-radius:20px;padding:14px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.55)}
+.recPanel.on{display:block}
+.recTitle{font-size:18px;font-weight:800;color:#ffd94d;line-height:1.2}
+.recHint{font-size:13.5px;font-weight:700;color:#ffe9c4;margin:4px 0 10px;line-height:1.3}
+.recTime{font-size:30px;font-weight:800;color:#fff;line-height:1;margin:6px 0}
+.recDot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff1744;margin-right:8px;vertical-align:middle;animation:recBlink .6s infinite alternate}
+@keyframes recBlink{from{opacity:1}to{opacity:.25}}
+.recMsg{font-size:14px;font-weight:700;color:#ffd94d;min-height:20px;margin:8px 0 0;line-height:1.3}
+.voicesFoot{width:min(94vw,560px);padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+.voicesResetAll{width:100%;min-height:48px}
+#btnVoices{min-height:48px;padding:10px 14px;flex:none}
+.setRow>span:first-child{flex:1;min-width:0}
+#btnVoicesBack{min-height:48px}
+@media (orientation:landscape){
+  .voicesScroll{width:min(96vw,880px);display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+  .actCard{margin:0}
+  .voicesIntro,.recPanel,.voicesFoot{width:min(96vw,880px)}
+  #voices{gap:8px;padding:10px 14px}
+  .voicesIntro{font-size:13px}
+}
 #game{display:none;height:100%}
 #game.on{display:grid;grid-template-rows:auto 1fr auto;grid-template-areas:"hud" "stage" "ctrl"}
 #hud{grid-area:hud;display:flex;align-items:center;gap:8px;padding:3px 8px;
@@ -225,9 +269,26 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="backRow"><button class="backBtn" data-back type="button">← Voltar</button></div>
   <h2>Ajustes</h2>
   <div class="setRow"><span>🔊 Som e vozes</span><button id="tglSound" class="tgl on" type="button" aria-label="Som"></button></div>
+  <div class="setRow"><span>🎙️ Vozes das ações</span><button id="btnVoices" class="setBtn" type="button">Personalizar</button></div>
   <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">0 / 72</span></div>
   <div class="setRow"><span>🏆 Vitórias contra o Tião</span><span id="setWins">0</span></div>
   <div class="setRow"><span>Apagar progresso</span><button id="btnReset" class="setBtn danger" type="button">Apagar</button></div>
+</div>
+
+<div id="voices" class="screen sub">
+  <div class="backRow"><button class="backBtn" id="btnVoicesBack" type="button">← Voltar</button></div>
+  <h2>🎙️ Vozes das ações</h2>
+  <p class="voicesIntro">Grava com a tua voz ou envia um áudio curto pra cada ação do jogo (até 3 por ação — toca um deles, sorteado). Sem personalizar, vale a voz padrão.</p>
+  <div id="recPanel" class="recPanel">
+    <div class="recTitle" id="recTitle">🎙️ Gravar áudio</div>
+    <div class="recHint" id="recHint"></div>
+    <div class="recTime" id="recTime" style="display:none"><span class="recDot"></span>0,0s</div>
+    <div class="lineBtns" id="recBtns"></div>
+    <div class="recMsg" id="recMsg"></div>
+  </div>
+  <div id="voicesList" class="voicesScroll"></div>
+  <div class="voicesFoot"><button id="btnVoicesResetAll" class="setBtn danger voicesResetAll" type="button">↩ Restaurar todas as vozes</button></div>
+  <input type="file" id="voiceFile" accept="audio/*" style="display:none">
 </div>
 
 <div id="game" class="screen">
@@ -883,7 +944,7 @@ const VOICE_DUR={zeErrou:1.9,zeBranca:2.58,zePerdeu:2.77,
   tirulipa1:3.79,tirulipa2:5.24};
 const voiceEls={},voiceBuffers={},voiceDecoding={},voicePrimed={},voicePriming={};
 let vCur=null,vPending=null,vSeqId=0;
-const vStats={wa:0,el:0,rejected:0,fallback:0};
+const vStats={wa:0,el:0,rejected:0,fallback:0,custom:0};
 function vSafe(fn){try{return fn();}catch(e){return undefined;}}
 function voiceEl(key){
   if(!voiceEls[key]){
@@ -946,29 +1007,38 @@ function stopVoice(){
     vCur=null;}
   voiceCapHide();
 }
-function itemDur(keys){return keys.length?Math.max.apply(null,keys.map((k,i)=>((voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2))+i*0.15))):1.2;}
+function isCustomKey(k){return typeof k==='string'&&k.indexOf('custom:')===0;}
+function durOfKey(k){
+  if(isCustomKey(k)){const id=k.slice(7);const b=customBuffers[id];if(b)return b.duration;const c=customClips[id];return (c&&c.dur)||2;}
+  return voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2);
+}
+function itemDur(keys){return keys.length?Math.max.apply(null,keys.map((k,i)=>durOfKey(k)+i*0.15)):1.2;}
 function startVoiceKey(key,vol,id,idx,done){
   let finished=false;
   const finish=rejected=>{if(finished)return;finished=true;if(rejected)vStats.rejected++;done(rejected);};
+  const custom=isCustomKey(key);
+  const cid=custom?key.slice(7):null;
+  const buf=custom?customBuffers[cid]:voiceBuffers[key];
   const playWA=()=>{
-    const src=AC.createBufferSource();src.buffer=voiceBuffers[key];
+    const src=AC.createBufferSource();src.buffer=buf;
     const g=AC.createGain();g.gain.value=vol!=null?vol:0.95;
     src.connect(g);g.connect(masterGain||AC.destination);
     src.onended=()=>finish(false);
     if(vCur&&vCur.id===id)vCur.nodes.push(src);
-    src.start();vStats.wa++;
+    src.start();vStats.wa++;if(custom)vStats.custom++;
   };
-  if(AC&&AC.state==='running'&&voiceBuffers[key]){try{playWA();return;}catch(e){}}
+  if(AC&&AC.state==='running'&&buf){try{playWA();return;}catch(e){}}
   try{
-    const el=voiceEl(key);
+    const el=custom?customEl(cid):voiceEl(key);
+    if(!el){finish(true);return;}
     el._vTok={id,idx,done:finish};
     try{el.currentTime=0;}catch(e){}
     try{el.volume=vol!=null?vol:0.95;}catch(e){}
     if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
-    const p=el.play();vStats.el++;
-    if(p&&p.then){p.then(()=>{voicePrimed[key]=true;},()=>{
+    const p=el.play();vStats.el++;if(custom)vStats.custom++;
+    if(p&&p.then){p.then(()=>{if(!custom)voicePrimed[key]=true;},()=>{
       el._vTok=null;
-      if(AC&&voiceBuffers[key]){
+      if(AC&&buf){
         vSafe(()=>{const rp=AC.resume();if(rp&&rp.catch)rp.catch(()=>{});});
         if(AC.state==='running'){try{playWA();return;}catch(e){}}
       }
@@ -1021,16 +1091,402 @@ function voiceSeq(items,prio){
     playVoiceSeq(items,prio);
   });
 }
-function unlockAudio(){vSafe(()=>{audio();ensureVoiceBuffers();primeVoices();});}
+function unlockAudio(){vSafe(()=>{audio();ensureVoiceBuffers();decodeCustoms();primeVoices();});}
 if(document.addEventListener){
   ['pointerdown','touchstart','keydown','click'].forEach(ev=>{
     document.addEventListener(ev,unlockAudio,{capture:true,passive:true});
   });
 }
+/* ---------- vozes personalizadas das ações (IndexedDB) ----------
+   Cada ação (encaçapou, errou, quebrou o vidro, vitória, derrota, pela
+   tabela, branca) aceita até 3 áudios do jogador. Com áudio personalizado,
+   a ação toca um deles (sorteado, nunca o mesmo em seguida); sem, toca o
+   padrão exatamente como antes. Os blobs ficam no IndexedDB
+   "sinuca-boteco-voices" (chave "acao:slot"); sem IndexedDB, memória. */
+const ACTION_VOICES=[
+  {id:'encacapou',emoji:'🎱',label:'Encaçapou',desc:'Quando você encaçapa uma bola',def:'Padrão: Tirulipa (2 cortes)'},
+  {id:'errou',emoji:'😅',label:'Errou',desc:'Quando a tacada não encaçapa nada',def:'Padrão: amigos zoando (4 falas)'},
+  {id:'quebrou',emoji:'💥',label:'Quebrou o vidro',desc:'Quando uma bola quebra o copo ou a garrafa',def:'Padrão: grito do Zé + risada'},
+  {id:'vitoria',emoji:'🏆',label:'Vitória',desc:'Quando você completa a fase ou vence o Tião',def:'Padrão: Tirulipa (2 cortes)'},
+  {id:'derrota',emoji:'😢',label:'Derrota',desc:'Quando acabam as tacadas ou o Tião vence',def:'Padrão: Zé lamentando + risada'},
+  {id:'tabela',emoji:'🏓',label:'Pela Tabela',desc:'Quando a bola alvo cai pela tabela',def:'Padrão: Tirulipa (2 cortes)'},
+  {id:'branca',emoji:'⚪',label:'Branca',desc:'Quando a bola branca cai na caçapa',def:'Padrão: Zé reclamando + risada'}];
+const ACTION_BY_ID={};ACTION_VOICES.forEach(a=>{ACTION_BY_ID[a.id]=a;});
+const MAX_CUSTOM_CLIPS=3,REC_MAX_S=6,UPLOAD_MAX_S=10,UPLOAD_MAX_BYTES=2*1024*1024;
+const customClips={},customBuffers={},customEls={},customDecoding={},customMemStore={};
+const customPickState={};ACTION_VOICES.forEach(a=>{customPickState[a.id]={last:null,plays:0,history:[]};});
+let idbPromise=null;
+function idbOpen(){
+  if(idbPromise)return idbPromise;
+  idbPromise=new Promise(resolve=>{
+    try{
+      if(typeof indexedDB==='undefined'||!indexedDB){resolve(null);return;}
+      const req=indexedDB.open('sinuca-boteco-voices',1);
+      req.onupgradeneeded=()=>{try{req.result.createObjectStore('voices',{keyPath:'id'});}catch(e){}};
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>resolve(null);
+      req.onblocked=()=>resolve(null);
+    }catch(e){resolve(null);}
+  });
+  return idbPromise;
+}
+function idbReq(mode,fn){
+  return idbOpen().then(db=>{
+    if(!db)return null;
+    return new Promise(resolve=>{
+      try{
+        const tx=db.transaction('voices',mode),st=tx.objectStore('voices');
+        const r=fn(st);
+        tx.oncomplete=()=>resolve(r&&'result' in r?r.result:true);
+        tx.onerror=()=>resolve(null);
+        tx.onabort=()=>resolve(null);
+      }catch(e){resolve(null);}
+    });
+  });
+}
+function customStorePut(rec){customMemStore[rec.id]=rec;return idbReq('readwrite',st=>st.put(rec));}
+function customStoreDel(id){delete customMemStore[id];return idbReq('readwrite',st=>st.delete(id));}
+function customStoreClear(){Object.keys(customMemStore).forEach(k=>delete customMemStore[k]);return idbReq('readwrite',st=>st.clear());}
+function customStoreAll(){
+  return idbReq('readonly',st=>st.getAll()).then(rows=>{
+    if(rows&&rows.length)return rows;
+    return Object.keys(customMemStore).map(k=>customMemStore[k]);
+  });
+}
+function clipsOf(actionId){return Object.keys(customClips).map(k=>customClips[k]).filter(c=>c.action===actionId).sort((a,b)=>a.slot-b.slot);}
+function customCountAction(actionId){return clipsOf(actionId).length;}
+function customTotal(){return Object.keys(customClips).length;}
+function customURLMake(blob){try{return URL.createObjectURL(blob);}catch(e){return null;}}
+function customURLRevoke(url){try{if(url)URL.revokeObjectURL(url);}catch(e){}}
+function customApply(rec){
+  const old=customClips[rec.id];if(old)customURLRevoke(old.url);
+  customClips[rec.id]={id:rec.id,action:rec.action,slot:rec.slot,blob:rec.blob,dur:rec.dur||0,name:rec.name||'',url:customURLMake(rec.blob)};
+  customDecodeOne(rec.id);
+}
+function customRemoveLocal(id){
+  const c=customClips[id];if(!c)return;
+  customURLRevoke(c.url);
+  delete customClips[id];delete customBuffers[id];delete customDecoding[id];
+  const el=customEls[id];if(el){try{el._vTok=null;el.pause();}catch(e){}delete customEls[id];}
+}
+function customDecodeOne(id){
+  const c=customClips[id];if(!c||!c.blob)return;
+  if(!AC||typeof AC.decodeAudioData!=='function')return;
+  if(customBuffers[id]||customDecoding[id])return;
+  if(typeof c.blob.arrayBuffer!=='function')return;
+  customDecoding[id]=true;
+  c.blob.arrayBuffer().then(ab=>{
+    try{const p=AC.decodeAudioData(ab.slice(0),d=>{customBuffers[id]=d;if(customClips[id])customClips[id].dur=d.duration;customDecoding[id]=false;},()=>{customDecoding[id]=false;});
+      if(p&&p.catch)p.catch(()=>{customDecoding[id]=false;});}catch(e){customDecoding[id]=false;}
+  }).catch(()=>{customDecoding[id]=false;});
+}
+function decodeCustoms(){Object.keys(customClips).forEach(customDecodeOne);}
+function customLoad(){
+  return customStoreAll().then(rows=>{
+    (rows||[]).forEach(r=>{
+      if(r&&r.id&&r.blob&&ACTION_BY_ID[r.action]&&r.slot>=0&&r.slot<MAX_CUSTOM_CLIPS&&r.id===r.action+':'+r.slot){
+        customMemStore[r.id]=r;customApply(r);
+      }
+    });
+    decodeCustoms();
+    return customTotal();
+  }).catch(()=>0);
+}
+function freeSlot(actionId){
+  const used=clipsOf(actionId).map(c=>c.slot);
+  for(let s=0;s<MAX_CUSTOM_CLIPS;s++)if(used.indexOf(s)<0)return s;
+  return -1;
+}
+function addCustomClip(actionId,blob,dur,name){
+  if(!ACTION_BY_ID[actionId])return Promise.resolve({ok:false,msg:'Ação desconhecida.'});
+  const slot=freeSlot(actionId);
+  if(slot<0)return Promise.resolve({ok:false,msg:'Máximo de '+MAX_CUSTOM_CLIPS+' áudios nessa ação 😕 Apaga um pra adicionar outro.'});
+  const rec={id:actionId+':'+slot,action:actionId,slot:slot,blob:blob,dur:dur||0,name:name||'',ts:Date.now()};
+  return customStorePut(rec).then(()=>{customApply(rec);return{ok:true,id:rec.id,slot:slot};});
+}
+function deleteCustomClip(id){
+  if(!customClips[id])return Promise.resolve(false);
+  return customStoreDel(id).then(()=>{customRemoveLocal(id);return true;});
+}
+function resetActionVoices(actionId){
+  const ids=clipsOf(actionId).map(c=>c.id);
+  return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);return ids.length;});
+}
+function resetAllVoices(){
+  return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);return true;});
+}
+function pickCustomClip(actionId){
+  const clips=clipsOf(actionId);if(!clips.length)return null;
+  const st=customPickState[actionId];
+  const pool=clips.length>=2?clips.filter(c=>c.id!==st.last):clips;
+  const c=pool[Math.floor(Math.random()*pool.length)];
+  st.last=c.id;st.plays++;st.history.push(c.id);
+  if(st.history.length>60)st.history.shift();
+  return c;
+}
+function playActionVoice(actionId,prio,defaultFn){
+  const c=pickCustomClip(actionId);
+  if(c){voiceSeq([{play:['custom:'+c.id]}],prio);return true;}
+  if(defaultFn)defaultFn();
+  return false;
+}
+function customEl(cid){
+  if(!customEls[cid]){
+    const c=customClips[cid];if(!c||!c.url)return null;
+    const a=new Audio(c.url);a.preload='auto';
+    a.addEventListener('ended',()=>onCustomElDone(cid,false));
+    a.addEventListener('error',()=>onCustomElDone(cid,true));
+    customEls[cid]=a;
+  }
+  return customEls[cid];
+}
+function onCustomElDone(cid,isErr){
+  const el=customEls[cid];if(!el||!el._vTok)return;
+  const tok=el._vTok;el._vTok=null;
+  if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);
+}
+/* prévias da tela de vozes (toque explícito do jogador) */
+let previewEl=null,previewSrc=null;
+function previewStop(){
+  if(previewEl){try{previewEl.pause();}catch(e){}previewEl=null;}
+  if(previewSrc){try{previewSrc.onended=null;previewSrc.stop();}catch(e){}previewSrc=null;}
+}
+function previewBuffer(buf){
+  previewStop();audio();
+  if(AC&&buf){
+    try{
+      const src=AC.createBufferSource();src.buffer=buf;
+      const g=AC.createGain();g.gain.value=0.95;
+      src.connect(g);g.connect(masterGain||AC.destination);
+      previewSrc=src;
+      src.onended=()=>{if(previewSrc===src)previewSrc=null;};
+      src.start();return true;
+    }catch(e){}
+  }
+  return false;
+}
+function previewURL(url){
+  previewStop();
+  if(!url)return false;
+  try{
+    const a=new Audio(url);a.volume=0.95;previewEl=a;
+    a.onended=()=>{if(previewEl===a)previewEl=null;};
+    const p=a.play();if(p&&p.catch)p.catch(()=>{});
+    return true;
+  }catch(e){return false;}
+}
+function previewClip(id){
+  const c=customClips[id];if(!c)return false;
+  stopVoice();
+  if(customBuffers[id]&&previewBuffer(customBuffers[id]))return true;
+  decodeCustoms();
+  return previewURL(c.url);
+}
+const DEFAULT_PREVIEW_KEY={encacapou:'tirulipa1',errou:'amigoErrou1',quebrou:'zeErrou',vitoria:'tirulipa2',derrota:'zePerdeu',tabela:'tirulipa1',branca:'zeBranca'};
+function previewDefault(actionId){
+  const key=DEFAULT_PREVIEW_KEY[actionId];if(!key)return false;
+  stopVoice();
+  if(voiceBuffers[key]&&previewBuffer(voiceBuffers[key]))return true;
+  ensureVoiceBuffers();
+  return previewURL(VOICE_FILES[key]);
+}
+/* gravação / envio: idle → open → recording → review → salvar */
+const recState={mode:'idle',action:null,stream:null,recorder:null,chunks:[],timer:null,t0:0,pending:null};
+function fmtDur(s){return (Math.round((s||0)*10)/10).toFixed(1).replace('.',',')+'s';}
+function decodeBlobDur(blob){
+  return new Promise(resolve=>{
+    const ac=audio();
+    if(!ac||!blob||typeof blob.arrayBuffer!=='function'){resolve(-1);return;}
+    blob.arrayBuffer().then(ab=>{
+      try{const p=ac.decodeAudioData(ab.slice(0),b=>resolve(b.duration||0),()=>resolve(-1));
+        if(p&&p.catch)p.catch(()=>resolve(-1));}catch(e){resolve(-1);}
+    }).catch(()=>resolve(-1));
+  });
+}
+function uploadValidate(file){
+  if(!file)return Promise.resolve({ok:false,msg:'Nenhum arquivo escolhido.'});
+  if(file.size>UPLOAD_MAX_BYTES)return Promise.resolve({ok:false,msg:'Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto.'});
+  if(file.type&&file.type.indexOf('audio/')!==0&&!/\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||''))
+    return Promise.resolve({ok:false,msg:'Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav.'});
+  return decodeBlobDur(file).then(dur=>{
+    if(dur<0)return{ok:false,msg:'Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…).'};
+    if(dur>UPLOAD_MAX_S)return{ok:false,msg:'Áudio muito longo ('+fmtDur(dur)+') 😕 Máximo '+UPLOAD_MAX_S+'s — recorta a parte engraçada!'};
+    return{ok:true,dur:dur};
+  });
+}
+function recMsg(txt){const m=$('recMsg');if(m)m.textContent=txt||'';}
+function recOpen(actionId){
+  recCancel(true);
+  recState.action=actionId;recState.mode='open';recState.pending=null;
+  recRender();
+  const p=$('recPanel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'nearest'});
+}
+function recCancel(silent){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.recorder){try{recState.recorder.onstop=null;recState.recorder.stop();}catch(e){}recState.recorder=null;}
+  if(recState.stream){try{recState.stream.getTracks().forEach(t=>t.stop());}catch(e){}recState.stream=null;}
+  if(recState.pending&&recState.pending.url)customURLRevoke(recState.pending.url);
+  recState.pending=null;recState.mode='idle';recState.action=null;recState.chunks=[];
+  previewStop();
+  if(!silent)recRender();
+}
+function recRender(){
+  const panel=$('recPanel');if(!panel)return;
+  const on=recState.mode!=='idle';
+  panel.classList.toggle('on',on);
+  if(!on)return;
+  const a=ACTION_BY_ID[recState.action]||{};
+  const title=$('recTitle'),hint=$('recHint'),time=$('recTime'),btns=$('recBtns');
+  btns.innerHTML='';
+  const mkBtn=(txt,cls,fn)=>{const b=document.createElement('button');b.type='button';b.className='vbtn '+(cls||'');b.textContent=txt;
+    b.addEventListener('click',()=>{audio();fn();});btns.appendChild(b);return b;};
+  if(recState.mode==='open'){
+    title.textContent='🎙️ '+(a.label||'Gravar áudio');
+    hint.textContent=(a.def||'')+' — grava a tua versão (máx. '+REC_MAX_S+'s) ou envia um arquivo.';
+    time.style.display='none';
+    mkBtn('🔴 Começar a gravar','rec',recStart);
+    mkBtn('📁 Enviar arquivo','',()=>uploadOpen(recState.action));
+    mkBtn('Cancelar','',()=>recCancel(false));
+  }else if(recState.mode==='recording'){
+    title.textContent='🔴 Gravando… '+(a.label||'');
+    hint.textContent='Fala aí! Para sozinho em '+REC_MAX_S+'s.';
+    time.style.display='block';
+    mkBtn('⏹ Parar','gold',recStop);
+    mkBtn('Cancelar','',()=>recCancel(false));
+  }else if(recState.mode==='review'){
+    title.textContent='🎧 Ficou bom?';
+    hint.textContent='Ouve a prévia: '+fmtDur(recState.pending?recState.pending.dur:0)+' — salva pra usar no jogo.';
+    time.style.display='none';
+    mkBtn('▶ Ouvir prévia','',()=>{if(recState.pending)previewURL(recState.pending.url);});
+    mkBtn('💾 Salvar','green',recSave);
+    mkBtn('↻ Gravar de novo','rec',()=>{recState.pending=null;recState.mode='open';recRender();recStart();});
+    mkBtn('Cancelar','',()=>recCancel(false));
+  }
+}
+function recPickMime(){
+  try{
+    if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported){
+      const opts=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+      for(let i=0;i<opts.length;i++)if(MediaRecorder.isTypeSupported(opts[i]))return opts[i];
+    }
+  }catch(e){}
+  return '';
+}
+function recStart(){
+  recMsg('');
+  if(typeof MediaRecorder==='undefined'||typeof navigator==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    recMsg('Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    recState.stream=stream;recState.chunks=[];
+    const mime=recPickMime();
+    let mr;try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}
+    catch(e){mr=new MediaRecorder(stream);}
+    recState.recorder=mr;
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)recState.chunks.push(e.data);};
+    mr.onstop=()=>recFinish();
+    recState.mode='recording';recState.t0=performance.now();
+    mr.start(200);
+    recRender();
+    if(recState.timer)clearInterval(recState.timer);
+    recState.timer=setInterval(()=>{
+      const el=(performance.now()-recState.t0)/1000;
+      const t=$('recTime');
+      if(t)t.innerHTML='<span class="recDot"></span>'+fmtDur(Math.min(el,REC_MAX_S));
+      if(el>=REC_MAX_S)recStop();
+    },100);
+  }).catch(()=>{
+    recMsg('Sem permissão do microfone 🎙️ Libera o microfone nas configurações do navegador — ou envia um arquivo 📁');
+  });
+}
+function recStop(){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.recorder){try{recState.recorder.stop();}catch(e){recFinish();}}
+}
+function recFinish(){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.stream){try{recState.stream.getTracks().forEach(t=>t.stop());}catch(e){}recState.stream=null;}
+  recState.recorder=null;
+  const type=(recState.chunks[0]&&recState.chunks[0].type)||'audio/webm';
+  const blob=new Blob(recState.chunks,{type:type});recState.chunks=[];
+  if(!blob.size){recState.mode='open';recRender();recMsg('Não captou nada 😕 Tenta de novo, falando perto do microfone.');return;}
+  setPending(blob,'');
+}
+function setPending(blob,name){
+  decodeBlobDur(blob).then(dur=>{
+    if(dur<0){recState.mode='open';recRender();recMsg('Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…).');return;}
+    recState.pending={action:recState.action,blob:blob,dur:dur,name:name||'',url:customURLMake(blob)};
+    recState.mode='review';recRender();
+    previewURL(recState.pending.url);
+  });
+}
+function recSave(){
+  const p=recState.pending;if(!p)return;
+  addCustomClip(p.action,p.blob,p.dur,p.name).then(r=>{
+    if(!r.ok){recMsg(r.msg);return;}
+    recState.pending=null;
+    recCancel(true);
+    toast('🎙️ Áudio salvo! Já tá valendo no jogo');
+    refreshVoices();
+    setTimeout(()=>previewClip(r.id),250);
+  });
+}
+function uploadOpen(actionId){
+  recState.action=actionId;
+  if(recState.mode==='idle'){recState.mode='open';recRender();}
+  const inp=$('voiceFile');if(inp){inp.value='';inp.click();}
+}
+/* tela de vozes */
+function refreshVoices(){
+  const box=$('voicesList');if(!box)return;
+  box.innerHTML='';
+  ACTION_VOICES.forEach(a=>{
+    const clips=clipsOf(a.id);
+    const card=document.createElement('div');card.className='actCard';
+    const top=document.createElement('div');top.className='actTop';
+    const name=document.createElement('span');name.className='actName';name.textContent=a.emoji+' '+a.label;
+    const chip=document.createElement('span');chip.className='actChip'+(clips.length?' custom':'');
+    chip.textContent=clips.length?('🎙️ '+clips.length+'/'+MAX_CUSTOM_CLIPS+' personalizada'+(clips.length>1?'s':'')):'Padrão';
+    top.appendChild(name);top.appendChild(chip);card.appendChild(top);
+    const def=document.createElement('div');def.className='actDef';def.textContent=a.def+' · '+a.desc;card.appendChild(def);
+    clips.forEach((c,i)=>{
+      const row=document.createElement('div');row.className='clipRow';
+      const info=document.createElement('span');info.className='clipInfo';
+      info.textContent='🎙️ Áudio '+(i+1)+(c.dur?' · '+fmtDur(c.dur):'');
+      if(c.name){const nm=document.createElement('span');nm.className='clipName';nm.textContent=c.name;info.appendChild(nm);}
+      const play=document.createElement('button');play.type='button';play.className='vbtn small';play.textContent='▶ Ouvir';
+      play.addEventListener('click',()=>{audio();previewClip(c.id);});
+      const del=document.createElement('button');del.type='button';del.className='vbtn small danger';del.textContent='🗑 Apagar';
+      del.addEventListener('click',()=>{audio();deleteCustomClip(c.id).then(()=>{toast('🗑 Áudio apagado');refreshVoices();});});
+      row.appendChild(info);row.appendChild(play);row.appendChild(del);card.appendChild(row);
+    });
+    const btns=document.createElement('div');btns.className='lineBtns';
+    const full=clips.length>=MAX_CUSTOM_CLIPS;
+    const bRec=document.createElement('button');bRec.type='button';bRec.className='vbtn rec';bRec.textContent='🎙️ Gravar';bRec.disabled=full;
+    bRec.addEventListener('click',()=>{audio();recOpen(a.id);});
+    const bFile=document.createElement('button');bFile.type='button';bFile.className='vbtn';bFile.textContent='📁 Arquivo';bFile.disabled=full;
+    bFile.addEventListener('click',()=>{audio();uploadOpen(a.id);});
+    const bDef=document.createElement('button');bDef.type='button';bDef.className='vbtn gold';bDef.textContent='▶ Padrão';
+    bDef.addEventListener('click',()=>{audio();previewDefault(a.id);});
+    btns.appendChild(bRec);btns.appendChild(bFile);btns.appendChild(bDef);card.appendChild(btns);
+    if(full){const note=document.createElement('div');note.className='actNote';note.textContent='Máximo de '+MAX_CUSTOM_CLIPS+' áudios — apaga um pra trocar.';card.appendChild(note);}
+    if(clips.length){
+      const rst=document.createElement('button');rst.type='button';rst.className='vbtn wide';rst.textContent='↩ Restaurar padrão';
+      rst.addEventListener('click',()=>{audio();resetActionVoices(a.id).then(()=>{toast('↩ Voz padrão restaurada');refreshVoices();});});
+      card.appendChild(rst);
+    }
+    box.appendChild(card);
+  });
+  const rb=$('btnVoicesResetAll');
+  if(rb)rb.textContent=customTotal()?('↩ Restaurar todas as vozes ('+customTotal()+')'):'↩ Restaurar todas as vozes';
+  recRender();
+}
+customLoad();
 /* sequências de voz */
-const seqOito=()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],5);};
-const seqTabela=()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],4);};
-const seqBranca=()=>voiceSeq([{play:['zeBranca']},{play:['risada1','risada2']}],3);
+const seqOito=()=>playActionVoice('encacapou',5,()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],5);});
+const seqTabela=()=>playActionVoice('tabela',4,()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],4);});
+const seqBranca=()=>playActionVoice('branca',3,()=>voiceSeq([{play:['zeBranca']},{play:['risada1','risada2']}],3));
 /* erro: amigos bêbados zoando — sorteio ponderado sem repetir a fala anterior */
 const MISS_VOICES=[
   {key:'amigoErrou1',text:'Errou de novo, Zé!',speaker:'amigo',weight:3},
@@ -1063,7 +1519,7 @@ function pickMissLaugh(){
   if(!missLaughBag.length)missLaughBag=shuffleArr([true,false]);
   return missLaughBag.pop();
 }
-const seqErrou=()=>{
+const seqErrou=()=>playActionVoice('errou',2,()=>{
   const v=pickMissVoice();
   const laugh=pickMissLaugh();
   missVoiceState.plays++;
@@ -1075,7 +1531,7 @@ const seqErrou=()=>{
     items.push({play:missVoiceState.plays%2?['risada1','risada2']:['risada2','risada1'],vol:0.8});
   }
   voiceSeq(items,2);
-};
+});
 /* comemoração: SÓ os dois cortes do Tirulipa, alternando (encaçapar + vitória) */
 const POCKET_VOICES=[
   {key:'tirulipa1',keys:['tirulipa1']},
@@ -1104,24 +1560,24 @@ function pickFromBag(st){
   if(st.history.length>60)st.history.shift();
   return st.pool.find(v=>v.key===key)||st.pool[0];
 }
-const seqPocket=()=>{
+const seqPocket=()=>playActionVoice('encacapou',3,()=>{
   const v=pickFromBag(pocketBag);
   voiceSeq([{play:v.keys}],3);
-};
-const seqWin=()=>{
+});
+const seqWin=()=>playActionVoice('vitoria',5,()=>{
   const v=pickFromBag(winBag);
   voiceSeq([{play:v.keys}],5);
-};
-const seqLose=()=>voiceSeq([{play:['zePerdeu']},{play:['risada1'],vol:0.45}],5);
-const seqQuebrou=()=>voiceSeq([{play:['zeErrou']},{play:['risada1','risada2']}],5);
+});
+const seqLose=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['zePerdeu']},{play:['risada1'],vol:0.45}],5));
+const seqQuebrou=()=>playActionVoice('quebrou',5,()=>voiceSeq([{play:['zeErrou']},{play:['risada1','risada2']}],5));
 const seqTiaoVez=()=>voiceSeq([{play:['tiaoVez']}],1);
 const seqTiaoErrou=()=>voiceSeq([{play:['tiaoErrou']}],2);
 const seqTiaoMato=()=>voiceSeq([{play:['tiaoMato']}],2);
-const seqPlayerBeatsBot=()=>{
+const seqPlayerBeatsBot=()=>playActionVoice('vitoria',5,()=>{
   const v=pickFromBag(winBag);
   voiceSeq([{play:v.keys}],5);
-};
-const seqBotWins=()=>voiceSeq([{play:['zePerdeu']},{play:['aeee2','aeee1']}],5);
+});
+const seqBotWins=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['zePerdeu']},{play:['aeee2','aeee1']}],5));
 </script>
 <script>
 /* ================= JOGO ================= */
@@ -2389,10 +2845,12 @@ function render(now){
 }
 /* ---------- fluxo ---------- */
 function show(id){
-  ['menu','levels','how','settings','game'].forEach(s=>$(s).classList.toggle('on',s===id));
+  ['menu','levels','how','settings','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
+  if(id!=='voices'){previewStop();recCancel(true);}
   if(id==='menu')refreshMenu();
   if(id==='levels')buildLevels();
   if(id==='settings')refreshSettings();
+  if(id==='voices')refreshVoices();
   if(id==='game'){resize();requestAnimationFrame(loop);}
 }
 function refreshMenu(){
@@ -2819,6 +3277,28 @@ $('btnPlay').addEventListener('click',()=>{
 $('btnLevels').addEventListener('click',()=>show('levels'));
 $('btnHow').addEventListener('click',()=>show('how'));
 $('btnSettings').addEventListener('click',()=>show('settings'));
+$('btnVoices').addEventListener('click',()=>{audio();show('voices');});
+$('btnVoicesBack').addEventListener('click',()=>{previewStop();recCancel(true);show('settings');});
+$('voiceFile').addEventListener('change',e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(recState.mode==='idle'){recState.mode='open';}
+  recRender();recMsg('Lendo o arquivo…');
+  uploadValidate(f).then(v=>{
+    if(!v.ok){recState.mode='open';recRender();recMsg(v.msg);return;}
+    recState.pending={action:recState.action,blob:f,dur:v.dur,name:f.name||'',url:customURLMake(f)};
+    recState.mode='review';recRender();recMsg('');
+    previewURL(recState.pending.url);
+  });
+});
+let voicesResetArm=false,voicesResetTimer=null;
+$('btnVoicesResetAll').addEventListener('click',()=>{
+  const b=$('btnVoicesResetAll');
+  if(!customTotal()){toast('Já tá tudo padrão 👍');return;}
+  if(!voicesResetArm){voicesResetArm=true;b.textContent='⚠️ Apagar todas as tuas vozes? Toca de novo';
+    voicesResetTimer=setTimeout(()=>{voicesResetArm=false;refreshVoices();},3000);return;}
+  clearTimeout(voicesResetTimer);voicesResetArm=false;
+  resetAllVoices().then(()=>{toast('↩ Vozes restauradas');refreshVoices();});
+});
 $('btnBot').addEventListener('click',()=>{
   audio();preloadVoices();
   showPop('<h2>🎱 Desafio do Tião</h2><p>Escolhe o Tião:</p><div class="diffBtns">'+
@@ -2862,7 +3342,16 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
   view,t2s,s2t,resize,scheduleResize,appViewport,toggleFull,aimFromTablePoint,aimFromScreenPoint,finishAimDrag,easeAim,settleRolls,setAim,
   aimGeom:{rayCushion,reflectDir,pathEnd,contactPoint},
   MX,MY,DECOR_ITEMS,DECOR_LANDSCAPE,DECOR_PORTRAIT,currentDecor,DECOR_SPR,decorBBox,decorVisible,railRectScreen,cueGeom,layoutChips,layoutInfo,spawnBreakFx,drawObstacle,showBreakPop,
-  seqErrou,seqPocket,seqWin,
+  seqErrou,seqPocket,seqWin,seqTabela,seqBranca,seqLose,seqQuebrou,seqOito,seqBotWins,seqPlayerBeatsBot,show,
+  voices:{ACTIONS:ACTION_VOICES,MAX:MAX_CUSTOM_CLIPS,
+    list:a=>clipsOf(a).map(c=>({id:c.id,slot:c.slot,dur:c.dur,name:c.name,hasBuf:!!customBuffers[c.id]})),
+    count:customCountAction,total:customTotal,add:addCustomClip,remove:deleteCustomClip,
+    resetAction:resetActionVoices,resetAll:resetAllVoices,load:customLoad,validate:uploadValidate,
+    playAction:playActionVoice,pick:a=>({last:customPickState[a].last,plays:customPickState[a].plays,history:[...customPickState[a].history]}),
+    previewClip,previewDefault,refresh:refreshVoices,
+    rec:{open:recOpen,start:recStart,stop:recStop,save:recSave,cancel:recCancel,
+      state:()=>({mode:recState.mode,action:recState.action,hasPending:!!recState.pending})},
+    store:{all:customStoreAll,put:customStorePut,del:customStoreDel,clear:customStoreClear}},
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
   voice:{state:()=>({cur:!!vCur,pending:!!vPending}),stats:()=>({...vStats}),
     miss:()=>({lastKey:lastMissKey,plays:missVoiceState.plays,laughs:missVoiceState.laughs,
@@ -2870,8 +3359,11 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
     pocket:()=>({lastKey:pocketBag.last,plays:pocketBag.plays,
       history:[...pocketBag.history],pool:POCKET_VOICES.map(v=>v.key)}),
     win:()=>({lastKey:winBag.last,plays:winBag.plays,
-      history:[...winBag.history],pool:WIN_VOICES.map(v=>v.key)})},TEST_UNLOCK_ALL};
+      history:[...winBag.history],pool:WIN_VOICES.map(v=>v.key)}),
+    custom:a=>({last:customPickState[a].last,plays:customPickState[a].plays,
+      history:[...customPickState[a].history],clips:clipsOf(a).map(c=>c.id)})},TEST_UNLOCK_ALL};
 refreshMenu();
+try{if(typeof location!=='undefined'&&location.hash&&location.hash.indexOf('vozes')>=0)show('voices');}catch(e){}
 </script>
 </body>
 </html>

@@ -189,6 +189,34 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   color:#ffd94d;font-size:19px;text-align:center}
 .tourneyMedal{font-size:64px;line-height:1.1}
 .recVal{color:#ffd94d;font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:23px;white-space:nowrap}
+/* ---------- vozes das ações (personalização) ---------- */
+.voicesSub{text-align:center;color:#ffcf87;font-weight:700;margin:0 10px;font-size:14.5px;line-height:1.35;max-width:560px}
+.voicesScroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;width:min(560px,96vw);min-height:0;padding:4px 2px 10px}
+.vCard{background:rgba(0,0,0,.35);border:2px solid rgba(255,179,64,.5);border-radius:18px;padding:11px 12px;margin:0 0 10px}
+.vTop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vLabel{font-size:18px;font-weight:800;color:#fff7e8;flex:1;min-width:140px;line-height:1.15}
+.vChip{font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.35);color:#ffe9c4}
+.vChip.custom{background:rgba(55,178,77,.35);border-color:#8ce99a;color:#d3f9d8}
+.vPhrase{font-size:13.5px;font-weight:700;color:#ffcf87;margin:3px 0 9px;line-height:1.3}
+.vBtns{display:flex;gap:8px;flex-wrap:wrap}
+.vbtn{flex:1 1 100px;min-height:48px;border:2px solid rgba(255,179,64,.7);border-radius:14px;font-family:inherit;font-size:15.5px;font-weight:800;cursor:pointer;color:#ffe9c4;background:rgba(60,32,8,.9);box-shadow:0 4px 0 rgba(0,0,0,.4);padding:8px 6px}
+.vbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+.vbtn.rec{background:linear-gradient(180deg,#ef5350,#c62828);border-color:#ffcdd2;color:#fff}
+.vbtn.gold{background:linear-gradient(180deg,#ffd94d,#ff9d1c);color:#4a1e00;border-color:#ffe082}
+.vbtn.green{background:linear-gradient(180deg,#51cf66,#2b8a3e);border-color:#b2f2bb;color:#fff}
+.recPanel{background:linear-gradient(180deg,#5a1430,#2a0a18);border:3px solid #ff80ab;border-radius:20px;padding:14px;margin:0 0 12px;text-align:center;display:none}
+.recPanel.on{display:block}
+.recTitle{font-size:18px;font-weight:800;color:#ffd94d;line-height:1.2}
+.recHint{font-size:13.5px;font-weight:700;color:#f8bbd0;margin:4px 0 10px;line-height:1.3}
+.recTime{font-size:30px;font-weight:800;color:#fff;line-height:1;margin:6px 0}
+.recDot{display:inline-block;width:14px;height:14px;border-radius:50%;background:#ff1744;margin-right:8px;vertical-align:middle;animation:recBlink .6s infinite alternate}
+@keyframes recBlink{from{opacity:1}to{opacity:.25}}
+.recMsg{font-size:14px;font-weight:700;color:#ffe082;min-height:20px;margin:8px 0 0;line-height:1.3}
+.voicesFoot{width:min(560px,96vw);padding:0 2px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.voicesFoot .setBtn{width:100%;min-height:48px}
+#voices .backBtn{min-height:48px}
+#btnVoices{min-height:48px}
+@media (orientation:landscape){.voicesScroll{width:min(880px,97vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.vCard{margin:0}.recPanel{grid-column:1/-1;margin:0}.voicesSub{display:none}}
 </style>
 </head>
 <body>
@@ -228,7 +256,18 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="setRow">Vibração <button class="tgl" id="tglVib" aria-label="Vibração"></button></div>
   <div class="setRow">Prévia da mira <button class="tgl" id="tglAim" aria-label="Prévia da mira"></button></div>
   <div class="setRow">Tela cheia <button class="setBtn" id="btnFull">Abrir</button></div>
+  <div class="setRow">🎙️ Vozes das ações <button class="setBtn" id="btnVoices">Abrir</button></div>
   <div class="setRow">Zerar progresso <button class="setBtn danger" id="btnReset">Zerar</button></div>
+</section>
+<section id="voices" class="screen sub">
+  <div class="backRow"><button class="backBtn" id="btnVoicesBack">← Voltar</button></div>
+  <h2>🎙️ VOZES DAS AÇÕES</h2>
+  <p class="voicesSub">Grava com a tua voz ou envia um áudio curto pra cada ação do jogo.<br>Sem personalizar, vale a voz padrão do Zé e da galera.</p>
+  <div class="voicesScroll" id="voicesList"></div>
+  <div class="voicesFoot">
+    <button class="setBtn danger" id="btnVoicesResetAll">↩ Restaurar todas</button>
+  </div>
+  <input type="file" id="voiceFile" accept="audio/*" style="display:none">
 </section>
 <section id="game">
   <div id="hud">
@@ -626,8 +665,12 @@ function buzz(ms){if(S.settings.vib&&navigator.vibrate)navigator.vibrate(ms);}
    Falas gravadas em mp3. Uma fala por vez: sequências tocam em ordem,
    risadas/comemorações podem sobrepor 2 arquivos com 150ms de atraso
    (efeito galera), mas nunca por cima de uma fala. Prioridades:
-   vitória/derrota/strike (5) > dourada (4) > erro/valeta (3) > caixa (2)
-   > pressão da última bola (1, entra na fila se algo estiver tocando).
+   vitória/derrota (6) > strike (5) > dourada/quebra de garrafa (4)
+   > erro/valeta (3) > caixa (2) > pressão da última bola (1, fila).
+   Cada ação personalizável (strike, quebra, canaleta, vitória, derrota,
+   dourada) dispara por playActionVoice() num único ponto; se o jogador
+   gravou/enviou um áudio pra ação, ele substitui a sequência padrão
+   inteira (mesma prioridade, mesma legenda, mudo continua silencioso).
    A legenda aparece mesmo com o som desligado.
    Reprodução (correção do bug "só falou a valeta"): as falas disparam
    segundos depois do toque em ROLAR, fora da janela de ativação do
@@ -651,13 +694,115 @@ const VOICE_DUR={zeErrou:2.8,zeValeta:2.25,zeStrike:2.35,zeDourada:2.65,zeCaixa:
   risada1:1.55,risada2:1.35,risada3:2.45,aeee1:1.3,aeee2:1.25};
 const CAP_ZE=t=>'🗣 Zé: "'+t+'"';
 const CAP_GAL=t=>'🍻 Galera: "'+t+'"';
+/* ---------- vozes personalizadas das ações (IndexedDB) ----------
+   O jogador pode gravar/enviar um áudio pra cada ação (strike, quebra,
+   canaleta, vitória, derrota, dourada). Os blobs ficam no IndexedDB
+   "boliche-boteco-voices" (chave = id da ação); ao carregar, viram
+   buffers e playActionVoice usa o personalizado no lugar da sequência
+   padrão inteira. Sem IndexedDB, cai pra memória (vale só na sessão). */
+const customBuf={},customURL={},customDur={},customMeta={},customEls={};
+const customMemStore={};
+let idbPromise=null;
+function idbOpen(){
+  if(idbPromise)return idbPromise;
+  idbPromise=new Promise(resolve=>{
+    try{
+      if(typeof indexedDB==='undefined'||!indexedDB){resolve(null);return;}
+      const req=indexedDB.open('boliche-boteco-voices',1);
+      req.onupgradeneeded=()=>{try{req.result.createObjectStore('voices',{keyPath:'id'});}catch(e){}};
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>resolve(null);
+      req.onblocked=()=>resolve(null);
+    }catch(e){resolve(null);}
+  });
+  return idbPromise;
+}
+function idbReq(mode,fn){
+  return idbOpen().then(db=>{
+    if(!db)return null;
+    return new Promise(resolve=>{
+      try{
+        const tx=db.transaction('voices',mode),st=tx.objectStore('voices');
+        const r=fn(st);
+        tx.oncomplete=()=>resolve(r&&'result' in r?r.result:true);
+        tx.onerror=()=>resolve(null);
+        tx.onabort=()=>resolve(null);
+      }catch(e){resolve(null);}
+    });
+  });
+}
+function customStorePut(id,blob,dur){
+  customMemStore[id]={id,blob,dur,ts:Date.now()};
+  return idbReq('readwrite',st=>st.put(customMemStore[id]));
+}
+function customStoreDel(id){
+  delete customMemStore[id];
+  return idbReq('readwrite',st=>st.delete(id));
+}
+function customStoreClear(){
+  Object.keys(customMemStore).forEach(k=>delete customMemStore[k]);
+  return idbReq('readwrite',st=>st.clear());
+}
+function customStoreAll(){
+  return idbReq('readonly',st=>st.getAll()).then(rows=>{
+    if(rows&&rows.length)return rows;
+    return Object.keys(customMemStore).map(k=>customMemStore[k]);
+  });
+}
+function customApply(id,blob,dur){
+  customMeta[id]={dur:dur||0,ts:Date.now()};
+  if(dur)customDur[id]=dur;
+  try{if(customURL[id])URL.revokeObjectURL(customURL[id]);}catch(e){}
+  try{customURL[id]=URL.createObjectURL(blob);}catch(e){customURL[id]=null;}
+  customDecodeOne(id,blob);
+}
+function customRemove(id){
+  delete customBuf[id];delete customDur[id];delete customMeta[id];
+  try{if(customURL[id])URL.revokeObjectURL(customURL[id]);}catch(e){}
+  delete customURL[id];
+  if(customEls[id]){try{customEls[id]._vTok=null;customEls[id].pause();}catch(e){}}
+}
+function customDecodeOne(id,blob){
+  const ac=AC||audio(); // decodificar funciona mesmo com o contexto suspenso
+  if(!ac||!blob||typeof blob.arrayBuffer!=='function')return;
+  blob.arrayBuffer().then(ab=>{
+    try{
+      const p=ac.decodeAudioData(ab.slice(0),b=>{customBuf[id]=b;customDur[id]=b.duration;},()=>{});
+      if(p&&p.catch)p.catch(()=>{});
+    }catch(e){}
+  }).catch(()=>{});
+}
+function decodeCustoms(){
+  if(!AC)return;
+  Object.keys(customMeta).forEach(id=>{
+    if(customBuf[id])return;
+    const rec=customMemStore[id];
+    if(rec&&rec.blob)customDecodeOne(id,rec.blob);
+  });
+}
+function customLoad(){
+  return customStoreAll().then(rows=>{
+    (rows||[]).forEach(r=>{
+      if(r&&r.id&&ACTION_DEFS[r.id]&&r.blob){
+        customMemStore[r.id]=r;
+        customApply(r.id,r.blob,r.dur);
+      }
+    });
+    decodeCustoms();
+    return rows?rows.length:0;
+  }).catch(()=>0);
+}
+function customHas(id){return !!customMeta[id];}
+function customCount(){return Object.keys(customMeta).length;}
+function fmtDur(s){return (Math.round((s||0)*10)/10).toFixed(1).replace('.',',')+'s';}
 const voiceEls={};
 const voiceBuffers={};   // mp3s decodificados p/ WebAudio (caminho principal)
 const voiceDecoding={};
 const voicePrimed={};    // elementos <audio> já desbloqueados num gesto (fallback)
 const voicePriming={};   // prime em andamento (evita play() duplicado em gestos em rajada)
 let vCur=null,vPending=null,vSeqId=0;
-const vState={miss:0,pressure:false,crateBall:false};
+let voicePreviewForce=false; // prévia na tela de vozes toca mesmo com som desligado
+const vState={miss:0,pressure:false,crateBall:false,breakBall:false,goldenBall:false};
 const vStats={wa:0,el:0,rejected:0,fallback:0};
 function vSafe(fn){try{return fn();}catch(e){return undefined;}}
 function voiceEl(key){
@@ -692,6 +837,7 @@ function voiceBytes(key,cb){
 }
 function ensureVoiceBuffers(){
   if(!AC||typeof AC.decodeAudioData!=='function')return;
+  decodeCustoms();
   Object.keys(VOICE_FILES).forEach(key=>{
     if(voiceBuffers[key]||voiceDecoding[key])return;
     voiceDecoding[key]=true;
@@ -736,6 +882,7 @@ function voiceCapShow(txt){
 function voiceCapHide(){try{const el=$('voiceCap');if(el)el.classList.remove('show');}catch(e){}}
 function stopVoice(){
   vSeqId++; // invalida qualquer callback da sequência atual
+  voicePreviewForce=false;
   if(vCur){
     vCur.timers.forEach(clearTimeout);
     vCur.nodes.forEach(n=>{try{n.onended=null;n.stop();}catch(e){}});
@@ -744,12 +891,17 @@ function stopVoice(){
   }
   voiceCapHide();
 }
+function keyDur(k){
+  if(k.indexOf('custom:')===0){const id=k.slice(7);return customBuf[id]?customBuf[id].duration:(customDur[id]||2);}
+  return voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2);
+}
 function itemDur(keys){
-  return keys.length?Math.max.apply(null,keys.map((k,i)=>((voiceBuffers[k]?voiceBuffers[k].duration:(VOICE_DUR[k]||2))+i*0.15))):1.2;
+  return keys.length?Math.max.apply(null,keys.map((k,i)=>(keyDur(k)+i*0.15))):1.2;
 }
 function startVoiceKey(key,vol,id,idx,done){
   let finished=false;
   const finish=rejected=>{if(finished)return;finished=true;if(rejected)vStats.rejected++;done(rejected);};
+  if(key.indexOf('custom:')===0){startCustomKey(key.slice(7),vol,id,idx,finish);return;}
   const playWA=()=>{
     const src=AC.createBufferSource();src.buffer=voiceBuffers[key];
     const g=AC.createGain();g.gain.value=vol!=null?vol:0.95;
@@ -784,6 +936,54 @@ function startVoiceKey(key,vol,id,idx,done){
     }
   }catch(e){finish(true);}
 }
+function customEl(actionId){
+  if(!customEls[actionId]){
+    const a=new Audio();a.preload='auto';
+    a.addEventListener('ended',()=>onCustomElDone(actionId,false));
+    a.addEventListener('error',()=>onCustomElDone(actionId,true));
+    customEls[actionId]=a;
+  }
+  return customEls[actionId];
+}
+function onCustomElDone(actionId,isErr){
+  const el=customEls[actionId];if(!el||!el._vTok)return;
+  const tok=el._vTok;el._vTok=null;
+  if(vCur&&vCur.id===tok.id&&vCur.idx===tok.idx)tok.done(isErr);
+}
+function startCustomKey(actionId,vol,id,idx,finish){
+  const playBuf=()=>{
+    const src=AC.createBufferSource();src.buffer=customBuf[actionId];
+    const g=AC.createGain();g.gain.value=vol!=null?vol:0.95;
+    src.connect(g);g.connect(AC.destination);
+    src.onended=()=>finish(false);
+    if(vCur&&vCur.id===id)vCur.nodes.push(src);
+    src.start();vStats.wa++;
+  };
+  if(AC&&AC.state==='running'&&customBuf[actionId]){
+    try{playBuf();return;}catch(e){/* cai pro elemento */}
+  }
+  if(customURL[actionId]){
+    try{
+      const el=customEl(actionId);
+      el._vTok={id,idx,done:finish};
+      try{el.src=customURL[actionId];}catch(e){}
+      try{el.currentTime=0;}catch(e){}
+      try{el.volume=vol!=null?vol:0.95;}catch(e){}
+      if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
+      const p=el.play();vStats.el++;
+      if(p&&p.then)p.then(()=>{},()=>{
+        el._vTok=null;
+        if(AC&&customBuf[actionId]){
+          vSafe(()=>{const rp=AC.resume();if(rp&&rp.catch)rp.catch(()=>{});});
+          if(AC.state==='running'){try{playBuf();return;}catch(e){}}
+        }
+        finish(true);
+      });
+      return;
+    }catch(e){finish(true);return;}
+  }
+  decodeCustoms();finish(true); // decode ainda pendente: libera o slot, nunca trava
+}
 function playVoiceItem(id,idx,items){
   if(!vCur||vCur.id!==id)return;
   if(idx>=items.length){endVoiceSeq(id);return;}
@@ -798,7 +998,7 @@ function playVoiceItem(id,idx,items){
   // liberação por timeout de segurança: se o 'ended' nunca vier (play rejeitado,
   // elemento travado), a fila anda mesmo assim — nunca trava.
   vCur.timers.push(setTimeout(()=>{if(stillCurrent()){vStats.fallback++;advance();}},durMs+450));
-  if(!S.settings.sound||!keys.length){
+  if((!S.settings.sound&&!voicePreviewForce)||!keys.length){
     vCur.timers.push(setTimeout(()=>{if(stillCurrent())advance();},durMs));
     return;
   }
@@ -823,7 +1023,7 @@ function playVoiceItem(id,idx,items){
 function endVoiceSeq(id){
   if(!vCur||vCur.id!==id)return;
   vCur.timers.forEach(clearTimeout);
-  vCur=null;
+  vCur=null;voicePreviewForce=false;
   voiceCapHide();
   if(vPending){const p=vPending;vPending=null;playVoiceSeq(p.items,p.prio);}
 }
@@ -859,30 +1059,55 @@ function seqMiss(){
     {play:['galeraErrou'],cap:CAP_GAL('Errou feio, Zé!')},
     {play:['risada2','risada1'],cap:'🍻 Galera: Kkkkk! 😂'}],3);
 }
-function seqGutter(){
-  voiceSeq([
-    {play:['zeValeta'],cap:CAP_ZE('Eita... foi pra valeta!')},
-    {play:['galeraValeta'],cap:CAP_GAL('Tá vendo dobrado, Zé?')},
-    {play:['risada1'],cap:'🍻 Galera: Kkkkk! 😂',vol:0.75}],3);
+/* ---------- ações personalizáveis ----------
+   Cada ação tem UM ponto de disparo (playActionVoice). Sem personalização,
+   toca a sequência padrão de sempre; com áudio do jogador, o clipe dele
+   substitui a sequência inteira (mesma prioridade e mesma legenda da
+   ação; 'break' nunca teve legenda nem fala — só o SFX do vidro). */
+const ACTION_DEFS={
+  strike:{label:'🎳 Strike!',prio:5,cap:CAP_ZE('Strike! O rei do balcão!'),
+    phrase:'Padrão: Zé: "Strike! O rei do balcão!" + galera comemorando',
+    items:[{play:['zeStrike'],cap:CAP_ZE('Strike! O rei do balcão!')},
+           {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}]},
+  break:{label:'🍾 Quebrou garrafa!',prio:4,cap:null,
+    phrase:'Padrão: só o som do vidro quebrando (sem fala) — grava a tua!',
+    items:[]},
+  gutter:{label:'🕳️ Canaleta...',prio:3,cap:CAP_ZE('Eita... foi pra valeta!'),
+    phrase:'Padrão: Zé: "Eita... foi pra valeta!" + galera rindo',
+    items:[{play:['zeValeta'],cap:CAP_ZE('Eita... foi pra valeta!')},
+           {play:['galeraValeta'],cap:CAP_GAL('Tá vendo dobrado, Zé?')},
+           {play:['risada1'],cap:'🍻 Galera: Kkkkk! 😂',vol:0.75}]},
+  win:{label:'🏆 Vitória!',prio:6,cap:CAP_ZE('Limpei a mesa! Bora comemorar!'),
+    phrase:'Padrão: Zé: "Limpei a mesa! Bora comemorar!" + galera',
+    items:[{play:['zeVenceu'],cap:CAP_ZE('Limpei a mesa! Bora comemorar!')},
+           {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}]},
+  lose:{label:'😢 Derrota',prio:6,cap:CAP_ZE('Amanhã eu volto... sóbrio.'),
+    phrase:'Padrão: Zé: "Amanhã eu volto... sóbrio." + risadinha da galera',
+    items:[{play:['zePerdeu'],cap:CAP_ZE('Amanhã eu volto... sóbrio.')},
+           {play:['risada3'],cap:'🍻 Galera: He he he...',vol:0.45}]},
+  golden:{label:'✨ Bola Dourada!',prio:4,cap:CAP_ZE('A dourada! Essa vale ouro!'),
+    phrase:'Padrão: Zé: "A dourada! Essa vale ouro!"',
+    items:[{play:['zeDourada'],cap:CAP_ZE('A dourada! Essa vale ouro!')}]},
+};
+const ACTION_ORDER=['strike','break','gutter','win','lose','golden'];
+function playActionVoice(id){
+  vSafe(()=>{
+    const a=ACTION_DEFS[id];if(!a)return;
+    if(customHas(id)){
+      const it={play:['custom:'+id]};if(a.cap)it.cap=a.cap;
+      voiceSeq([it],a.prio);
+    }else if(a.items&&a.items.length){
+      voiceSeq(a.items,a.prio);
+    }
+    // 'break' sem personalização: nenhuma fala (só o SFX do vidro, como sempre)
+  });
 }
-function seqStrike(){
-  voiceSeq([
-    {play:['zeStrike'],cap:CAP_ZE('Strike! O rei do balcão!')},
-    {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}],5);
-}
-function seqWin(){
-  voiceSeq([
-    {play:['zeVenceu'],cap:CAP_ZE('Limpei a mesa! Bora comemorar!')},
-    {play:['aeee1','aeee2'],cap:'🍻 Galera: Aêêê! 🎉'}],5);
-}
-function seqLose(){
-  voiceSeq([
-    {play:['zePerdeu'],cap:CAP_ZE('Amanhã eu volto... sóbrio.')},
-    {play:['risada3'],cap:'🍻 Galera: He he he...',vol:0.45}],5);
-}
-function seqGolden(){
-  voiceSeq([{play:['zeDourada'],cap:CAP_ZE('A dourada! Essa vale ouro!')}],4);
-}
+function seqGutter(){playActionVoice('gutter');}
+function seqStrike(){playActionVoice('strike');}
+function seqWin(){playActionVoice('win');}
+function seqLose(){playActionVoice('lose');}
+function seqGolden(){playActionVoice('golden');}
+customLoad(); /* vozes personalizadas salvas (IndexedDB) */
 function seqCrate(){
   voiceSeq([{play:['zeCaixa'],cap:CAP_ZE('Ai! Minha bola!')}],2);
 }
@@ -910,10 +1135,10 @@ function syncSharedStats(isWin){
     }
     let xixi=(sh.xixiStars!=null)?+sh.xixiStars:null;
     if(xixi==null&&sh.totalStars!=null&&sh.bolicheStars!=null)
-      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0));
+      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0));
     sh.bolicheStars=totalStars();
     if(xixi!=null)sh.xixiStars=xixi;
-    sh.totalStars=(xixi||0)+sh.bolicheStars;
+    sh.totalStars=(+sh.xixiStars||0)+sh.bolicheStars+(+sh.correStars||0)+(+sh.sinucaStars||0);
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
 }
@@ -926,10 +1151,11 @@ function registerWin(){
 
 /* ================= SCREENS ================= */
 function show(id){
-  ['menu','levels','settings','records','game'].forEach(s=>$(s).classList.toggle('on',s===id));
+  ['menu','levels','settings','records','voices','game'].forEach(s=>$(s).classList.toggle('on',s===id));
   if(id==='menu')refreshMenu();
   if(id==='levels')buildLevels();
   if(id==='records')buildRecords();
+  if(id==='voices')refreshVoices();
   if(id==='game')resize();
 }
 function totalStars(){return S.stars.reduce((a,b)=>a+b,0);}
@@ -976,7 +1202,7 @@ function startLevel(i,keepTourney){
   G.countedWin=false;G.tourneyCounted=false;
   G.points=0;G.phase='aim';G.confetti=[];G.strikeBall=false;G.paused=false;$('pause').classList.remove('on');
   G.sim=makeSim(LEVELS[i],G.down,G.goldenDown); G.parts=[];
-  vState.miss=0;vState.pressure=false;vState.crateBall=false;vPending=null;stopVoice();preloadVoices();
+  vState.miss=0;vState.pressure=false;vState.crateBall=false;vState.breakBall=false;vState.goldenBall=false;vPending=null;stopVoice();preloadVoices();
   $('pop').classList.remove('on');$('tourney').classList.remove('on');
   show('game');
   const inT=G.mode==='tournament'&&G.tourney;
@@ -1057,7 +1283,7 @@ function showPhrase(txt,ms){
 }
 function roll(){
   if(G.phase!=='aim')return;
-  audio();clickSnd();buzz(25);vState.crateBall=false;
+  audio();clickSnd();buzz(25);vState.crateBall=false;vState.breakBall=false;vState.goldenBall=false;
   G.phase='rolling';G.prevPoints=G.points;G.dragging=false;refreshDragHint();
   const golden=G.goldenArmed&&G.goldenLeft>0;
   if(golden){G.goldenLeft=0;G.goldenArmed=false;}
@@ -1269,6 +1495,259 @@ document.addEventListener('keydown',e=>{
   else if(e.key===' '){e.preventDefault();if(!G.paused)roll();}
   else if(e.key==='Escape'||e.key==='p'||e.key==='P')setPaused(!G.paused);
 });
+/* ---------- tela de vozes das ações ---------- */
+const recState={mode:'idle',key:null,stream:null,recorder:null,chunks:[],timer:null,t0:0,pending:null,previewEl:null};
+const REC_MAX_S=6,UPLOAD_MAX_S=10,UPLOAD_MAX_BYTES=2*1024*1024;
+function paintResetAll(){
+  const b=$('btnVoicesResetAll');if(!b)return;
+  b.textContent=voicesResetArm?'⚠️ Apagar todas as tuas vozes? Toca de novo'
+    :(customCount()?('↩ Restaurar todas ('+customCount()+' personalizada(s))'):'↩ Restaurar todas');
+}
+function refreshVoices(){
+  const box=$('voicesList');if(!box)return;
+  box.innerHTML='';
+  const panel=document.createElement('div');panel.className='recPanel';panel.id='recPanel';
+  panel.innerHTML=
+    '<div class="recTitle" id="recTitle">🎙️ Gravar ação</div>'+
+    '<div class="recHint" id="recHint"></div>'+
+    '<div class="recTime" id="recTime" style="display:none"><span class="recDot"></span>0,0s</div>'+
+    '<div class="vBtns" id="recBtns"></div>'+
+    '<div class="recMsg" id="recMsg"></div>';
+  box.appendChild(panel);
+  ACTION_ORDER.forEach(id=>{
+    const a=ACTION_DEFS[id],custom=customHas(id);
+    const card=document.createElement('div');card.className='vCard';
+    card.innerHTML=
+      '<div class="vTop"><span class="vLabel">'+a.label+'</span>'+
+      '<span class="vChip'+(custom?' custom':'')+'">'+(custom?('🎙️ Tua voz • '+fmtDur(customDur[id])):'Padrão')+'</span></div>'+
+      '<div class="vPhrase">'+a.phrase+'</div>'+
+      '<div class="vBtns">'+
+        '<button class="vbtn" data-act="play">▶ Ouvir</button>'+
+        '<button class="vbtn rec" data-act="rec">🎙️ Gravar</button>'+
+        '<button class="vbtn" data-act="file">📁 Arquivo</button>'+
+        (custom?'<button class="vbtn gold" data-act="reset">↩ Padrão</button>':'')+
+      '</div>';
+    card.querySelectorAll('[data-act]').forEach(btn=>{
+      btn.onclick=()=>{
+        clickSnd();audio();
+        const act=btn.getAttribute('data-act');
+        if(act==='play')previewAction(id);
+        else if(act==='rec')recOpen(id);
+        else if(act==='file')uploadOpen(id);
+        else if(act==='reset')resetAction(id);
+      };
+    });
+    box.appendChild(card);
+  });
+  paintResetAll();
+  recRender();
+}
+/* prévia: toca o áudio atual da ação (personalizado ou padrão) fora do jogo,
+   mesmo com o som desligado nas configurações */
+function previewStop(){
+  if(recState.previewEl){try{recState.previewEl.pause();}catch(e){}recState.previewEl=null;}
+  stopVoice();
+}
+function previewURL(url){
+  previewStop();
+  try{
+    const a=new Audio(url);a.volume=0.95;recState.previewEl=a;
+    a.addEventListener('ended',()=>{if(recState.previewEl===a)recState.previewEl=null;});
+    const p=a.play();if(p&&p.catch)p.catch(()=>{});
+  }catch(e){}
+}
+function previewAction(id){
+  audio();
+  if(id==='break'&&!customHas(id)){
+    previewStop();
+    const was=S.settings.sound;S.settings.sound=true;
+    breakSound(false);setTimeout(()=>breakSound(true),200);
+    S.settings.sound=was;
+    return;
+  }
+  stopVoice();
+  voicePreviewForce=true;
+  playActionVoice(id);
+}
+/* ----- gravação / envio: idle → open → recording → review → salvar/cancelar ----- */
+function recOpen(id){
+  recCancel(true);
+  recState.key=id;recState.mode='open';recState.pending=null;
+  recRender();
+  const p=$('recPanel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'nearest'});
+}
+function recCancel(silent){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.recorder){try{recState.recorder.onstop=null;recState.recorder.stop();}catch(e){}recState.recorder=null;}
+  if(recState.stream){try{recState.stream.getTracks().forEach(t=>t.stop());}catch(e){}recState.stream=null;}
+  if(recState.pending&&recState.pending.url){try{URL.revokeObjectURL(recState.pending.url);}catch(e){}}
+  recState.pending=null;recState.mode='idle';recState.key=null;recState.chunks=[];
+  previewStop();
+  if(!silent)recRender();
+}
+function recMsg(txt){const m=$('recMsg');if(m)m.textContent=txt||'';}
+function recRender(){
+  const panel=$('recPanel');if(!panel)return;
+  const on=recState.mode!=='idle';
+  panel.classList.toggle('on',on);
+  if(!on)return;
+  const a=ACTION_DEFS[recState.key]||{};
+  const title=$('recTitle'),hint=$('recHint'),time=$('recTime'),btns=$('recBtns');
+  btns.innerHTML='';
+  const mkBtn=(txt,cls,fn)=>{const b=document.createElement('button');b.className='vbtn '+(cls||'');b.textContent=txt;
+    b.onclick=()=>{audio();fn();};btns.appendChild(b);return b;};
+  if(recState.mode==='open'){
+    title.textContent='🎙️ '+(a.label||'Gravar ação');
+    hint.textContent=(a.phrase||'')+' — grava a tua versão (máx. '+REC_MAX_S+'s) ou envia um arquivo.';
+    time.style.display='none';
+    mkBtn('🔴 Começar a gravar','rec',recStart);
+    mkBtn('📁 Enviar arquivo','',()=>uploadOpen(recState.key));
+    mkBtn('Cancelar','',()=>{clickSnd();recCancel(false);});
+  }else if(recState.mode==='recording'){
+    title.textContent='🔴 Gravando… '+(a.label||'');
+    hint.textContent='Fala aí! Para sozinho em '+REC_MAX_S+'s.';
+    time.style.display='block';
+    mkBtn('⏹ Parar','gold',recStop);
+    mkBtn('Cancelar','',()=>{clickSnd();recCancel(false);});
+  }else if(recState.mode==='review'){
+    title.textContent='🎧 Ficou bom?';
+    hint.textContent='Ouve a prévia: '+fmtDur(recState.pending?recState.pending.dur:0)+' — salva pra usar no jogo.';
+    time.style.display='none';
+    mkBtn('▶ Ouvir prévia','',()=>{if(recState.pending)previewURL(recState.pending.url);});
+    mkBtn('💾 Salvar','green',recSave);
+    mkBtn('↻ Gravar de novo','rec',()=>{recState.pending=null;recState.mode='open';recRender();recStart();});
+    mkBtn('Cancelar','',()=>{clickSnd();recCancel(false);});
+  }
+}
+function recPickMime(){
+  try{
+    if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported){
+      const opts=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+      for(let i=0;i<opts.length;i++)if(MediaRecorder.isTypeSupported(opts[i]))return opts[i];
+    }
+  }catch(e){}
+  return '';
+}
+function recStart(){
+  recMsg('');
+  if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    recMsg('Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    recState.stream=stream;recState.chunks=[];
+    const mime=recPickMime();
+    let mr;try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}
+    catch(e){mr=new MediaRecorder(stream);}
+    recState.recorder=mr;
+    mr.ondataavailable=e=>{if(e.data&&e.data.size)recState.chunks.push(e.data);};
+    mr.onstop=()=>recFinish();
+    recState.mode='recording';recState.t0=performance.now();
+    mr.start(200);
+    recRender();
+    if(recState.timer)clearInterval(recState.timer);
+    recState.timer=setInterval(()=>{
+      const el=(performance.now()-recState.t0)/1000;
+      const t=$('recTime');
+      if(t)t.innerHTML='<span class="recDot"></span>'+fmtDur(Math.min(el,REC_MAX_S));
+      if(el>=REC_MAX_S)recStop();
+    },100);
+  }).catch(()=>{
+    recMsg('Sem permissão do microfone 🎙️ Libera o microfone nas configurações do navegador — ou envia um arquivo 📁');
+  });
+}
+function recStop(){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.recorder){try{recState.recorder.stop();}catch(e){recFinish();}}
+}
+function recFinish(){
+  if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
+  if(recState.stream){try{recState.stream.getTracks().forEach(t=>t.stop());}catch(e){}recState.stream=null;}
+  recState.recorder=null;
+  const type=(recState.chunks[0]&&recState.chunks[0].type)||'audio/webm';
+  const blob=new Blob(recState.chunks,{type});recState.chunks=[];
+  if(!blob.size){recState.mode='open';recRender();recMsg('Não captou nada 😕 Tenta de novo, falando perto do microfone.');return;}
+  setPending(blob);
+}
+function decodeBlobDur(blob){
+  return new Promise(resolve=>{
+    const ac=audio();if(!ac){resolve(0);return;}
+    blob.arrayBuffer().then(ab=>{
+      try{
+        const p=ac.decodeAudioData(ab.slice(0),b=>resolve(b.duration||0),()=>resolve(-1));
+        if(p&&p.catch)p.catch(()=>resolve(-1));
+      }catch(e){resolve(-1);}
+    }).catch(()=>resolve(-1));
+  });
+}
+function setPending(blob){
+  decodeBlobDur(blob).then(dur=>{
+    if(dur<0){recState.mode='open';recRender();recMsg('Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…).');return;}
+    recState.pending={key:recState.key,blob,dur,url:URL.createObjectURL(blob)};
+    recState.mode='review';recRender();
+    previewURL(recState.pending.url);
+  });
+}
+function recSave(){
+  const p=recState.pending;if(!p)return;
+  customStorePut(p.key,p.blob,p.dur).then(()=>{
+    customApply(p.key,p.blob,p.dur);
+    const key=p.key;recState.pending=null;
+    toast('🎙️ Voz salva! Já tá valendo no jogo');
+    recCancel(true);refreshVoices();
+    setTimeout(()=>previewAction(key),250);
+  });
+}
+function uploadOpen(id){
+  recState.key=id;
+  if(recState.mode==='idle'){recState.mode='open';recRender();}
+  const inp=$('voiceFile');inp.value='';inp.click();
+}
+function uploadValidate(file){
+  if(!file)return Promise.resolve({ok:false,msg:'Nenhum arquivo escolhido.'});
+  if(file.size>UPLOAD_MAX_BYTES)return Promise.resolve({ok:false,msg:'Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto.'});
+  if(file.type&&file.type.indexOf('audio/')!==0&&!/\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||''))
+    return Promise.resolve({ok:false,msg:'Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav.'});
+  return decodeBlobDur(file).then(dur=>{
+    if(dur<0)return{ok:false,msg:'Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…).'};
+    if(dur>UPLOAD_MAX_S)return{ok:false,msg:'Áudio muito longo ('+fmtDur(dur)+') 😕 Máximo '+UPLOAD_MAX_S+'s — recorta a parte engraçada!'};
+    return{ok:true,dur};
+  });
+}
+function resetAction(id){
+  customStoreDel(id).then(()=>{
+    customRemove(id);
+    toast('↩ Voz padrão restaurada');
+    refreshVoices();
+  });
+}
+let voicesResetArm=false,voicesResetTimer=null;
+$('btnVoices').onclick=()=>{clickSnd();show('voices');};
+$('btnVoicesBack').onclick=()=>{clickSnd();recCancel(true);show('settings');};
+$('btnVoicesResetAll').onclick=()=>{
+  clickSnd();
+  if(!customCount()){toast('Já tá tudo padrão 👍 Nenhuma voz personalizada');return;}
+  if(!voicesResetArm){voicesResetArm=true;paintResetAll();
+    voicesResetTimer=setTimeout(()=>{voicesResetArm=false;paintResetAll();},3000);return;}
+  clearTimeout(voicesResetTimer);voicesResetArm=false;
+  customStoreClear().then(()=>{
+    Object.keys(customMeta).slice().forEach(customRemove);
+    toast('↩ Vozes restauradas! Voltou tudo pro padrão');
+    recCancel(true);refreshVoices();
+  });
+};
+$('voiceFile').addEventListener('change',function(){
+  const f=this.files&&this.files[0];if(!f)return;
+  if(recState.mode==='idle')recState.mode='open';
+  recRender();recMsg('Lendo o arquivo…');
+  uploadValidate(f).then(v=>{
+    if(!v.ok){recState.mode='open';recRender();recMsg(v.msg);return;}
+    recState.pending={key:recState.key,blob:f,dur:v.dur,url:URL.createObjectURL(f)};
+    recState.mode='review';recRender();recMsg('');
+    previewURL(recState.pending.url);
+  });
+});
+
 /* settings */
 function bindToggle(id,key){
   const el=$(id);
@@ -1934,8 +2413,8 @@ function loop(now){
     while(acc>=step&&guard<40){
       stepSim(G.sim,step);acc-=step;guard++;
       for(const ev of G.sim.events){
-        if(ev==='pin'||ev==='chain'){breakSound(false);buzz(30);}
-        else if(ev==='gold'){breakSound(true);clink(true);seqGolden();buzz(60);}
+        if(ev==='pin'||ev==='chain'){breakSound(false);buzz(30);if(!vState.breakBall){vState.breakBall=true;playActionVoice('break');}}
+        else if(ev==='gold'){breakSound(true);clink(true);buzz(60);vState.breakBall=true;if(!vState.goldenBall){vState.goldenBall=true;seqGolden();}}
         else if(ev==='crate'){thud();buzz(45);if(!vState.crateBall){vState.crateBall=true;seqCrate();}}
         else if(ev==='smash'){thud();clink(false);buzz(70);showPhrase('Atropelou a caixa!',1200);}
         else if(ev==='land'){thud();}
@@ -1960,9 +2439,18 @@ window.BB={LEVELS,simulate,makeSim,launch,stepSim,G,S,startLevel,startTournament
   setAim:(d,f)=>{G.dir=d;G.force=f;updateControls();},
   randomAim,proj:()=>({W,H}),
   voice:{seqMiss,seqGutter,seqStrike,seqWin,seqLose,seqGolden,seqCrate,seqPressure,seqCheers,
-    stopVoice,finishBall,endLevel,
-    state:()=>({busy:!!vCur,prio:vCur?vCur.prio:null,pending:!!vPending,
-      vState:{miss:vState.miss,pressure:vState.pressure,crateBall:vState.crateBall}}),
+    playActionVoice,previewAction,stopVoice,finishBall,endLevel,
+    actions:()=>ACTION_ORDER.map(id=>({id,label:ACTION_DEFS[id].label,prio:ACTION_DEFS[id].prio,custom:customHas(id)})),
+    custom:{has:customHas,count:customCount,
+      set:(id,blob,dur)=>customStorePut(id,blob,dur).then(()=>{customApply(id,blob,dur);}),
+      remove:id=>customStoreDel(id).then(()=>customRemove(id)),
+      clear:()=>customStoreClear().then(()=>{Object.keys(customMeta).slice().forEach(customRemove);}),
+      load:customLoad,buf:id=>!!customBuf[id],dur:id=>customDur[id]||0},
+    uploadValidate,decodeBlobDur,
+    rec:{open:recOpen,start:recStart,stop:recStop,cancel:()=>recCancel(false),save:recSave,
+      state:()=>({mode:recState.mode,key:recState.key,pending:!!recState.pending})},
+    state:()=>({busy:!!vCur,prio:vCur?vCur.prio:null,pending:!!vPending,previewForce:voicePreviewForce,
+      vState:{miss:vState.miss,pressure:vState.pressure,crateBall:vState.crateBall,breakBall:vState.breakBall,goldenBall:vState.goldenBall}}),
     stats:()=>({wa:vStats.wa,el:vStats.el,rejected:vStats.rejected,fallback:vStats.fallback,
       buffers:Object.keys(voiceBuffers).length,
       primed:Object.keys(voicePrimed).filter(k=>voicePrimed[k]).length}),

@@ -946,7 +946,7 @@ function syncSharedStats(isWin){
     if(isWin){ var k=todayKey(); sh.winsByDate[k]=(+sh.winsByDate[k]||0)+1; sh.totalWins=(+sh.totalWins||0)+1; }
     sh.correStars=totalStars();
     sh.correRecord=Math.max(+sh.correRecord||0, S.record||0);
-    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars;
+    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0);
     localStorage.setItem("resenha_games_stats",JSON.stringify(sh));
   }catch(e){}
 }
