@@ -158,7 +158,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   box-shadow:0 16px 42px rgba(0,0,0,.65),0 0 0 3px rgba(122,60,0,.65);opacity:0;transition:opacity .18s,transform .18s}
 #bankBanner.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1);pointer-events:auto;cursor:pointer}
 /* online é mesa clássica: UI de "pela tabela" (solo) nunca aparece */
-#game.online #bankBanner{display:none!important}
+#game.online #bankBanner,#game:not(.solo) #bankBanner{display:none!important}
 #game.online .bankBadge{display:none!important}
 #bankBanner .bbTitle{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(25px,7vw,42px);line-height:1.05;color:#ffd94d;
   text-shadow:0 3px 0 #b85e00,0 6px 16px rgba(0,0,0,.65)}
@@ -203,17 +203,17 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 /* mesa em tela cheia: palco absoluto, HUD/controles como chips sobre as bordas.
    Vale p/ paisagem e p/ retrato curto (classe .overlay posta pelo resize) */
 #game.on.overlay{display:block;position:relative}
-#game.overlay #stage{position:absolute;inset:0}
-#game.overlay #hud{position:absolute;inset:0;pointer-events:none;background:none;padding:0}
+#game.overlay #stage{position:absolute;inset:0;z-index:0}
+#game.overlay #hud{position:absolute;inset:0;z-index:10;pointer-events:none;background:none;padding:0}
 #game.overlay #hud>*{position:absolute;pointer-events:auto}
-#game.overlay #hud .iconBtn{width:42px;height:42px;border-radius:12px;font-size:18px;background:rgba(20,8,0,.55)}
-#game.overlay #hudTitle{background:rgba(20,8,0,.55);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:3px 10px;overflow:hidden}
+#game.overlay #hud .iconBtn{width:42px;height:42px;border-radius:12px;font-size:18px;background:rgba(20,8,0,.78)}
+#game.overlay #hudTitle{background:rgba(20,8,0,.78);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:3px 10px;overflow:hidden}
 #game.overlay #hudTitle .t{font-size:15px;line-height:1.15;padding:0}
 #game.overlay #hudTitle .s{font-size:11px;line-height:1.15}
-#game.overlay #hudScore{background:rgba(20,8,0,.55);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:3px 10px;overflow:hidden}
+#game.overlay #hudScore{background:rgba(20,8,0,.78);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:3px 10px;overflow:hidden}
 #game.overlay #hudScore .pts{font-size:16px}
 #game.overlay #hudScore .sub2{font-size:11.5px}
-#game.overlay #ctrl{position:absolute;inset:0;pointer-events:none;background:none;padding:0}
+#game.overlay #ctrl{position:absolute;inset:0;z-index:10;pointer-events:none;background:none;padding:0}
 #game.overlay #ctrl>*{position:absolute;pointer-events:auto}
 #game.overlay .fineBtn{width:44px;height:44px;font-size:20px;background:rgba(20,8,0,.55)}
 #game.overlay #powerWrap{background:rgba(20,8,0,.55);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:4px 10px 6px}
@@ -826,8 +826,8 @@ const BOT=(x,y,kind)=>({type:'bottle',x,y,r:14,kind:kind||'verde'});
 const GLS=(x,y)=>({type:'glass',x,y,r:16});
 const CRT=(x,y)=>({type:'crate',x,y,w:46,h:46});
 const PHASES=[
- {name:'Primeira Tacada',tip:'Encaçapa a bola 3!',cue:[200,200],balls:[B(3,520,200)],targets:[3],shots:3,s3:1,s2:2,obs:[]},
- {name:'Direto pra Caçapa',tip:'Mira, força e vai!',cue:[180,300],balls:[B(1,450,150)],targets:[1],shots:3,s3:1,s2:2,obs:[]},
+ {name:'Primeira Tacada',tip:'Encaçapa a bola 3!',cue:[200,200],balls:[B(3,520,200)],targets:[3],shots:5,s3:2,s2:4,obs:[]},
+ {name:'Direto pra Caçapa',tip:'Mira, força e vai!',cue:[180,300],balls:[B(1,450,150)],targets:[1],shots:4,s3:1,s2:3,obs:[]},
  {name:'Quase na Boca',tip:'Ela tá pedindo pra cair!',cue:[220,200],balls:[B(5,690,325)],targets:[5],shots:3,s3:1,s2:2,obs:[]},
  {name:'Dois Alvos',tip:'Encaçapa as duas!',cue:[200,200],balls:[B(2,480,140),B(6,560,280)],targets:[2,6],shots:5,s3:2,s2:3,obs:[]},
  {name:'Garrafa no Meio',tip:'⚠️ Vidro quebra! Desvia da garrafa ou perde!',cue:[180,200],balls:[B(3,560,200)],targets:[3],shots:4,s3:2,s2:3,obs:[BOT(380,222,'verde')]},
@@ -4870,6 +4870,7 @@ function updateHUD(){
 function startSoloGame(idx){
   pendingPause=false;
   G.mode='solo';G.solo=C.startSolo(idx);G.countedWin=false;G.missStreak=0;
+  $('game').classList.add('solo');
   G.ballInHand=false;G.state='aim';G.pocketFx=[];G.fx=[];G.breakType=null;
   preloadVoices();
   hidePop();show('game');defaultAim();updateHUD();
@@ -4879,6 +4880,7 @@ function startSoloGame(idx){
 function startMatchGame(diffKey){
   pendingPause=false;
   G.mode='match';G.match=C.startMatch(diffKey);G.countedWin=false;G.tiaoVezCount=0;
+  $('game').classList.remove('solo');
   G.ballInHand=false;G.state='aim';G.pocketFx=[];G.fx=[];G.breakType=null;
   S.records.matchPlayed++;store.save();syncSharedStats(false);
   preloadVoices();hideBankBanner();
@@ -5380,7 +5382,7 @@ function enterGameOnline(){
   const o=G.online;if(!o)return;
   G.mode='online';G.match=o.session.match||o.session.matchFromState(o.session.state);
   G.ballInHand=false;G.state='oppWait';G.pocketFx=[];G.fx=[];G.breakType=null;pendingPause=false;
-  $('game').classList.add('online');
+  $('game').classList.add('online');$('game').classList.remove('solo');
   preloadVoices();hideBankBanner();hidePop();
   show('game');resize();
   phrase(o.session.myTurn()?'Valendo! Você sai! 🎱':'Valendo! '+(o.session.oppName||'O amigo')+' sai! 🎱');
@@ -5912,6 +5914,11 @@ try{
   const sala=new URLSearchParams(location.search).get('sala');
   if(sala){$('codeInput').value=sala.toUpperCase().slice(0,4);show('online');}
 }catch(e){}
+</script>
+<script>
+/* Conquista do hub "Jogou os cinco jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouSinuca){sh.jogouSinuca=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
 </script>
 </body>
 </html>

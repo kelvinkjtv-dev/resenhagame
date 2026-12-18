@@ -322,7 +322,7 @@
       }
       .topbar { position: absolute; inset: 0 0 auto 0; display: flex; align-items: flex-start; gap: .45rem; padding: calc(env(safe-area-inset-top, 0px) + .45rem) .6rem 0; pointer-events: none; z-index: 10; }
       .topbar > * { pointer-events: auto; }
-      .hud-pill { border-radius: 14px; padding: .32rem .7rem; display: flex; align-items: center; gap: .45rem; font-weight: 800; font-size: 15px; white-space: nowrap; }
+      .hud-pill { border-radius: 14px; padding: .38rem .8rem; display: flex; align-items: center; gap: .45rem; font-weight: 800; font-size: 16.5px; white-space: nowrap; }
       .hud-pill .wind { color: #c75b28; }
       .scoreboard { flex: 1; min-width: 0; max-width: 470px; margin: 0 auto; border-radius: 14px; padding: .34rem .8rem .3rem; }
       .meter-row { display: flex; align-items: center; gap: .5rem; }
@@ -408,7 +408,7 @@
         #btn-mijar .word { font-size: 19px; }
         .top-btn { width: 2.75rem; height: 2.75rem; font-size: 1.05rem; border-radius: 12px; }
         .topbar { padding-top: calc(env(safe-area-inset-top, 0px) + .3rem); }
-        .hud-pill { font-size: 13.5px; padding: .26rem .55rem; }
+        .hud-pill { font-size: 14.5px; padding: .3rem .6rem; }
         .scoreboard { padding: .18rem .65rem .14rem; }
         .meter-row + .meter-row { margin-top: .14rem; }
         .meter-row .ico { font-size: 12px; }
@@ -456,7 +456,7 @@
         #btn-mijar .drop { font-size: 24px; }
         #btn-mijar .word { font-size: 15px; }
         .topbar { padding: calc(env(safe-area-inset-top, 0px) + .3rem) .45rem 0; gap: .35rem; }
-        .hud-pill { font-size: 12.5px; padding: .22rem .5rem; }
+        .hud-pill { font-size: 13.5px; padding: .26rem .55rem; }
         .scoreboard { padding: .14rem .55rem .1rem; }
         .meter-row + .meter-row { margin-top: .12rem; }
         .meter-row .ico { font-size: 11.5px; }
@@ -1095,8 +1095,8 @@ const LEVELS = [
     // ---------------- Terra (9,8 m/s²) ----------------
     {
         id: 1, order: 1, planet: "terra", name: "Primeiro xixi", hint: "Vaso pertinho!",
-        target: "vaso", cx: 750, openingY: 560, halfW: 34, baseY: GROUND_Y,
-        goal: 45, bladder: 210, wind: 0, beers: 3, obstacles: [],
+        target: "vaso", cx: 700, openingY: 560, halfW: 42, baseY: GROUND_Y,
+        goal: 35, bladder: 210, wind: 0, beers: 3, obstacles: [],
     },
     {
         id: 2, order: 2, planet: "terra", name: "Vaso longe", hint: "Vaso longe!",
@@ -5419,13 +5419,18 @@ function draw() {
     preview = [];
     const a = (e.effAngle * Math.PI) / 180;
     const v = speedForPower(power);
-    for (let i = 1; i <= 7; i++) {
-      const t = i * 0.05;
-      const org = originOf(e.level);
-      preview.push({
-        x: org.x + Math.cos(a) * v * t + 0.5 * e.level.wind * t * t,
-        y: org.y - Math.sin(a) * v * t + 0.5 * gravity * t * t,
-      });
+    const org = originOf(e.level);
+    /* Nas primeiras fases a prévia vai até o ponto de queda, pra aprender
+       a mira; depois volta a mostrar só o comecinho do arco. */
+    const longa = (e.level.order || 99) <= 4;
+    const passos = longa ? 40 : 7;
+    const dtP = longa ? 0.06 : 0.05;
+    for (let i = 1; i <= passos; i++) {
+      const t = i * dtP;
+      const px = org.x + Math.cos(a) * v * t + 0.5 * e.level.wind * t * t;
+      const py = org.y - Math.sin(a) * v * t + 0.5 * gravity * t * t;
+      preview.push({ x: px, y: py });
+      if (longa && py > terrainYAt(e.level, px)) break;
     }
   }
   drawFrame(ctx, {
@@ -5514,10 +5519,24 @@ powerEl.addEventListener("keydown", (ev) => {
   if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { setPower(power - 1); ev.preventDefault(); }
 });
 
-$("btn-angle-minus").addEventListener("click", () => setAngle(angle - 1));
-$("btn-angle-plus").addEventListener("click", () => setAngle(angle + 1));
-$("btn-power-minus").addEventListener("click", () => setPower(power - 1));
-$("btn-power-plus").addEventListener("click", () => setPower(power + 1));
+/* Toque: 1 por vez. Segurar: repete acelerando. */
+function holdFine(id, fn) {
+  const el = $(id);
+  let timer = null, repetiu = false;
+  const parar = () => { clearTimeout(timer); timer = null; };
+  el.addEventListener("pointerdown", () => {
+    repetiu = false;
+    let delay = 120;
+    const tick = () => { repetiu = true; fn(); delay = Math.max(35, delay - 14); timer = setTimeout(tick, delay); };
+    timer = setTimeout(tick, 380);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, parar));
+  el.addEventListener("click", () => { if (!repetiu) fn(); repetiu = false; });
+}
+holdFine("btn-angle-minus", () => setAngle(angle - 1));
+holdFine("btn-angle-plus", () => setAngle(angle + 1));
+holdFine("btn-power-minus", () => setPower(power - 1));
+holdFine("btn-power-plus", () => setPower(power + 1));
 $("btn-mijar").addEventListener("click", toggleStream);
 $("btn-help").addEventListener("click", () => { if (screen === "game") navPush(gameEntry("tutorial")); });
 $("btn-pause").addEventListener("click", openPause);
@@ -5717,5 +5736,10 @@ window.XIXI = {
 };
 
     </script>
-  </body>
+  <script>
+/* Conquista do hub "Jogou os cinco jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouXixi){sh.jogouXixi=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
+</script>
+</body>
 </html>
