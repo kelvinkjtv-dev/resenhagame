@@ -648,7 +648,7 @@
           <p class="tagline">Jogos pra rir e jogar 🎮</p>
         </div>
         <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos seis jogos">★ …/402</div>
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos sete jogos">★ …/411</div>
           <button class="profile-chip" id="profile-chip" type="button" aria-label="Meu perfil"><span class="p-ava" id="profile-ava"></span><span class="p-name" id="profile-name">Jogador</span></button>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
         </div>
@@ -732,6 +732,7 @@
 <script defer src="assets/sinuca-boteco-3.js"></script>
 <script defer src="assets/uno-boteco-0.js"></script>
 <script defer src="assets/uno-boteco-1.js"></script>
+<script defer src="assets/defende-boteco-0.js"></script>
 <script defer src="assets/xixi-certeiro-0.js"></script>
 <script defer src="assets/xixi-certeiro-1.js"></script>
 <script defer src="assets/xixi-certeiro-2.js"></script>
@@ -788,17 +789,19 @@
         sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
         dominoStars: statsBrutos ? limitar(statsBrutos.dominoStars, 36) : 0,
         unoStars: statsBrutos ? limitar(statsBrutos.unoStars, 36) : 0,
+        defendeStars: statsBrutos ? limitar(statsBrutos.defendeStars, 9) : 0,
         jogouXixi: !!(statsBrutos && statsBrutos.jogouXixi),
         jogouBoliche: !!(statsBrutos && statsBrutos.jogouBoliche),
         jogouCorre: !!(statsBrutos && statsBrutos.jogouCorre),
         jogouSinuca: !!(statsBrutos && statsBrutos.jogouSinuca),
         jogouDomino: !!(statsBrutos && statsBrutos.jogouDomino),
         jogouUno: !!(statsBrutos && statsBrutos.jogouUno),
+        jogouDefende: !!(statsBrutos && statsBrutos.jogouDefende),
         totalStars: 0
       };
-      // Total do hub: soma das estrelas dos seis jogos (96 + 72 + 90 + 72 + 36 + 36).
+      // Total do hub: soma das estrelas dos sete jogos (96 + 72 + 90 + 72 + 36 + 36 + 9).
       stats.totalStars = limitar(
-        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars + stats.unoStars, 402);
+        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars + stats.unoStars + stats.defendeStars, 411);
 
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
@@ -807,7 +810,7 @@
         { meta: 2, titulo: "Dobradinha da resenha", dica: "Vença 2 fases hoje, no jogo que quiser." },
         { meta: 4, titulo: "Maratona do boteco", dica: "Vença 4 fases hoje pra fechar a conta." },
         { meta: 1, titulo: "Primeira vitória do dia", dica: "Vença 1 fase hoje pra abrir a resenha." },
-        { meta: 3, titulo: "Sexteto campeão", dica: "Vença 3 fases hoje entre os seis jogos." },
+        { meta: 3, titulo: "Sete da resenha", dica: "Vença 3 fases hoje entre os sete jogos." },
         { meta: 2, titulo: "Duas pra esquentar", dica: "Vença 2 fases hoje e mantém o ritmo." }
       ];
 
@@ -881,7 +884,7 @@
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
-      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/402";
+      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/411";
 
       // ── Lista de jogos do hub ─────────────────────────────────────────────
       // Pra adicionar um jogo novo: copia um bloco, troca nome/capa/descrição,
@@ -973,6 +976,20 @@
           emBreve: false,
           selo: "🌐 ONLINE",
           seloClasse: "online"
+        },
+        {
+          nome: "Defende o Boteco",
+          capa: "assets/defende-boteco.webp",
+          capaAlt: "Capa do Defende o Boteco: torres improvisadas defendendo o Bar do Zé dos clientes que querem beber fiado",
+          descricao: "Tower defense: não deixa ninguém beber fiado!",
+          fases: 3,
+          estrelas: stats.defendeStars,
+          maxEstrelas: 9,
+          link: "defende-o-boteco/",
+          cor: "verde",
+          emBreve: false,
+          selo: "🆕 NOVO",
+          seloClasse: "online"
         }
       ];
 
@@ -1055,14 +1072,14 @@
       container.appendChild(cardsFrag);
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsSeis = ((stats.jogouXixi || stats.xixiStars > 0) ? 1 : 0) + ((stats.jogouBoliche || stats.bolicheStars > 0) ? 1 : 0) + ((stats.jogouCorre || stats.correStars > 0) ? 1 : 0) + ((stats.jogouSinuca || stats.sinucaStars > 0) ? 1 : 0) + ((stats.jogouDomino || stats.dominoStars > 0) ? 1 : 0) + ((stats.jogouUno || stats.unoStars > 0) ? 1 : 0);
+      var jogouOsSete = ((stats.jogouXixi || stats.xixiStars > 0) ? 1 : 0) + ((stats.jogouBoliche || stats.bolicheStars > 0) ? 1 : 0) + ((stats.jogouCorre || stats.correStars > 0) ? 1 : 0) + ((stats.jogouSinuca || stats.sinucaStars > 0) ? 1 : 0) + ((stats.jogouDomino || stats.dominoStars > 0) ? 1 : 0) + ((stats.jogouUno || stats.unoStars > 0) ? 1 : 0) + ((stats.jogouDefende || stats.defendeStars > 0) ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
         { nome: "30 vitórias", icone: "30", atual: Math.min(stats.totalWins, 30), meta: 30 },
         { nome: "25 estrelas", icone: "★", atual: Math.min(stats.totalStars, 25), meta: 25 },
         { nome: "60 estrelas", icone: "★★", atual: Math.min(stats.totalStars, 60), meta: 60 },
-        { nome: "Jogou os seis jogos", icone: "6", atual: jogouOsSeis, meta: 6 },
+        { nome: "Jogou os sete jogos", icone: "7", atual: jogouOsSete, meta: 7 },
         {
           nome: "Missão cumprida",
           icone: "◎",

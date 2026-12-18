@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Tower defense do boteco: monte as torres, segure os bêbados, o fiscal e a esposa brava, e não deixa ninguém beber fiado no Bar do Zé!">
+<meta name="theme-color" content="#17102b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Defende o Boteco — Resenha Games">
+<meta property="og:description" content="Monte as torres, segure as ondas e não deixa ninguém beber fiado no Bar do Zé!">
+<meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
+<link rel="icon" type="image/png" href="/api/img?g=favicon">
+<meta name="color-scheme" content="dark">
+<title>Defende o Boteco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Baloo 2",system-ui,sans-serif;color:#fff7e8;
+  background:radial-gradient(120% 90% at 50% 0%,#3a1c5e 0%,#241040 55%,#120826 100%);
+  user-select:none;-webkit-user-select:none;touch-action:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block;margin:0 auto}
+#fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="fallback">🍺 Carregando o boteco...<br>Se não abrir, confere a internet e recarrega a página.</div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<script>
+"use strict";
+if (typeof Phaser === "undefined") {
+  document.getElementById("fallback").style.display = "flex";
+  throw new Error("Phaser nao carregou");
+}
+
+// ── Defende o Boteco (tower defense) ─────────────────────────────────────
+// Ondas de clientes querem beber FIADO no Bar do Zé. Monte as torres no
+// caminho, ganhe tampinhas e proteja o estoque de garrafas!
+const TEST_UNLOCK_ALL = true; // fases abertas pra teste (padrão do hub)
+const W = 1280, H = 720, TILE = 64, COLS = 14, ROWS = 10, TOP = 64;
+const BOARD_W = COLS * TILE; // 896, painel lateral ocupa o resto
+
+const SAVE_KEY = "defende_boteco_save";
+const STATS_KEY = "resenha_games_stats";
+
+function lerSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {};
+    return { stars: Array.isArray(s.stars) ? s.stars : [0, 0, 0], muted: !!s.muted };
+  } catch (e) { return { stars: [0, 0, 0], muted: false }; }
+}
+function gravarSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
+function totalEstrelas(save) { return save.stars.reduce((a, b) => a + (b || 0), 0); }
+
+// Estatísticas compartilhadas do hub (mesmo padrão dos outros jogos).
+function gravarStatsCompartilhadas(save, venceu) {
+  try {
+    const sh = JSON.parse(localStorage.getItem(STATS_KEY)) || {};
+    if (!sh.winsByDate || typeof sh.winsByDate !== "object") sh.winsByDate = {};
+    if (venceu) {
+      const d = new Date();
+      const k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      sh.winsByDate[k] = (+sh.winsByDate[k] || 0) + 1;
+      sh.totalWins = (+sh.totalWins || 0) + 1;
+    }
+    sh.defendeStars = totalEstrelas(save);
+    sh.totalStars = (+sh.xixiStars || 0) + (+sh.bolicheStars || 0) + (+sh.correStars || 0) +
+      (+sh.sinucaStars || 0) + (+sh.dominoStars || 0) + (+sh.unoStars || 0) + sh.defendeStars;
+    localStorage.setItem(STATS_KEY, JSON.stringify(sh));
+  } catch (e) {}
+}
+(function marcarJogou() {
+  let feito = false;
+  function marcar() {
+    if (feito) return; feito = true;
+    try {
+      const sh = JSON.parse(localStorage.getItem(STATS_KEY)) || {};
+      if (!sh.jogouDefende) { sh.jogouDefende = 1; localStorage.setItem(STATS_KEY, JSON.stringify(sh)); }
+    } catch (e) {}
+  }
+  window.addEventListener("pointerdown", marcar, { once: true });
+  window.addEventListener("keydown", marcar, { once: true });
+})();
+
+// ── Som sintetizado (WebAudio), só depois de gesto do usuário ───────────
+const Som = {
+  ctx: null, muted: lerSave().muted,
+  init() {
+    if (!this.ctx) {
+      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+  },
+  tom(freq, dur, tipo, vol, desliza) {
+    if (this.muted || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = tipo || "square"; o.frequency.setValueAtTime(freq, t);
+    if (desliza) o.frequency.exponentialRampToValueAtTime(Math.max(30, desliza), t + dur);
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur);
+  },
+  tiro() { this.tom(880, 0.07, "square", 0.02, 440); },
+  acerto() { this.tom(220, 0.06, "triangle", 0.035, 140); },
+  moeda() { this.tom(1320, 0.09, "sine", 0.045, 1760); },
+  construir() { this.tom(330, 0.12, "triangle", 0.06, 520); },
+  onda() { this.tom(523, 0.16, "square", 0.05); setTimeout(() => this.tom(784, 0.2, "square", 0.05), 130); },
+  vazou() { this.tom(392, 0.25, "sawtooth", 0.05, 196); },
+  vitoria() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.tom(f, 0.22, "square", 0.055), i * 140)); },
+  derrota() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => this.tom(f, 0.3, "triangle", 0.06), i * 180)); }
+};
+
+// ── Dados do jogo ────────────────────────────────────────────────────────
+const TORRES = {
+  tiao:     { nome: "Tião da Baladeira", icone: "🪃", custo: 50,  alcance: 150, dano: 14, cadencia: 0.55, projVel: 520, cor: 0xf2c14e, desc: "Pedrada certeira, alcance médio." },
+  tampinha: { nome: "Torre de Tampinhas", icone: "🥫", custo: 80, alcance: 125, dano: 6,  cadencia: 0.16, projVel: 640, cor: 0xe74c3c, desc: "Rajadas rápidas de tampinha." },
+  ventilador:{ nome: "Ventilador", icone: "🌀", custo: 70,  alcance: 135, dano: 3,  cadencia: 0.5,  projVel: 0,   cor: 0x5dade2, desc: "Vento forte: deixa todo mundo lento.", lento: 0.45 },
+  som:      { nome: "Caixa de Som", icone: "🔊", custo: 140, alcance: 165, dano: 26, cadencia: 1.15, projVel: 430, cor: 0x9b59b6, desc: "Somzão em área: acerta a turma toda.", splash: 95 }
+};
+const INIMIGOS = {
+  bebado:  { nome: "Cliente Bêbado", hp: 42,  vel: 52,  premio: 7,  dano: 1, escala: 1,    falas: ["põe na conta!", "só uma saideira!", "fiado é tradição!"] },
+  apressado:{ nome: "Apressado",     hp: 28,  vel: 98,  premio: 8,  dano: 1, escala: 0.92, falas: ["tô com pressa!", "rapidinho, Zé!", "só uma gelada!"] },
+  fiscal:  { nome: "Fiscal",         hp: 260, vel: 34,  premio: 22, dano: 3, escala: 1.08, falas: ["cadê o alvará?", "vou multar!", "isso aqui tá irregular!"] },
+  esposa:  { nome: "Esposa Brava",   hp: 190, vel: 74,  premio: 26, dano: 2, escala: 1.05, falas: ["volta pra casa!", "de novo no bar?!", "hoje tu dorme no sofá!"] },
+  chefe:   { nome: "Fiscal Chefe",   hp: 1200,vel: 30,  premio: 160,dano: 10,escala: 1.45, falas: ["VOU FECHAR ESSE BAR!", "multa máxima!", "ninguém bebe fiado!"] }
+};
+// Caminhos em coordenadas de tile (col, lin); o bar fica no fim do caminho.
+const FASES = [
+  { nome: "Pracinha do Boteco", tampinhas: 170, vidas: 20, multHp: 1,
+    caminho: [[-1,2],[4,2],[4,7],[9,7],[9,3],[14,3]],
+    ceu: 0x87b5d6, chao: 0x7fae4c, chao2: 0x74a344, caminhoCor: 0xd9b380 },
+  { nome: "Rua do Boteco", tampinhas: 180, vidas: 20, multHp: 1.45,
+    caminho: [[-1,8],[3,8],[3,2],[7,2],[7,8],[11,8],[11,4],[14,4]],
+    ceu: 0xf0a868, chao: 0x8aa653, chao2: 0x7d984a, caminhoCor: 0xc9a06b },
+  { nome: "Festa Junina", tampinhas: 200, vidas: 25, multHp: 1.8,
+    caminho: [[-1,1],[11,1],[11,4],[2,4],[2,7],[11,7],[11,9],[14,9]],
+    ceu: 0x2c3e70, chao: 0x5d8a4a, chao2: 0x527c40, caminhoCor: 0xb98d5f }
+];
+function composicaoOnda(fase, onda) { // onda 1..10
+  const lista = [];
+  const n = 5 + onda * 2;
+  for (let i = 0; i < n; i++) lista.push("bebado");
+  if (onda >= 2) for (let i = 0; i < onda; i++) lista.push("apressado");
+  if (onda >= 3) for (let i = 0; i < Math.floor(onda / 2); i++) lista.push("fiscal");
+  if (onda >= 6) for (let i = 0; i < Math.floor((onda - 4) / 2); i++) lista.push("esposa");
+  if (onda === 5 || onda === 10) lista.push("chefe");
+  // embaralha mantendo o chefão por último
+  const chefes = lista.filter(t => t === "chefe");
+  const resto = lista.filter(t => t !== "chefe");
+  for (let i = resto.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [resto[i], resto[j]] = [resto[j], resto[i]];
+  }
+  return resto.concat(chefes);
+}
+
+// ── Texturas desenhadas por código ───────────────────────────────────────
+function gerarTexturas(scene) {
+  if (scene.textures.exists("bebado")) return;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  function personagem(chave, camisa, pele, chapeu, extra) {
+    g.clear();
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(24, 52, 34, 10);          // sombra
+    g.fillStyle(0x3b5bdb); g.fillRect(15, 38, 7, 13); g.fillRect(26, 38, 7, 13); // pernas
+    g.fillStyle(camisa); g.fillRoundedRect(11, 22, 26, 20, 7);           // corpo
+    g.fillStyle(pele); g.fillCircle(24, 15, 11);                          // cabeça
+    g.fillStyle(0x2b2b2b); g.fillCircle(20, 14, 1.8); g.fillCircle(28, 14, 1.8); // olhos
+    g.lineStyle(2, 0x8a4b2a); g.beginPath(); g.arc(24, 18, 5, 0.15 * Math.PI, 0.85 * Math.PI); g.strokePath();
+    if (chapeu === "palha") { g.fillStyle(0xe8c96a); g.fillEllipse(24, 7, 34, 9); g.fillRect(15, 0, 18, 8); }
+    if (chapeu === "bone") { g.fillStyle(0xc0392b); g.fillEllipse(24, 7, 26, 10); g.fillRect(24, 5, 16, 5); }
+    if (chapeu === "cabelo") { g.fillStyle(0x4a2c14); g.fillEllipse(24, 7, 25, 12); }
+    if (extra) extra(g);
+    g.generateTexture(chave, 48, 56);
+  }
+  personagem("bebado", 0xe67e22, 0xf1c27d, "palha", gg => { gg.fillStyle(0x27ae60); gg.fillRect(37, 26, 6, 13); gg.fillRect(38.5, 22, 3, 5); });
+  personagem("apressado", 0x2980b9, 0xe0ac69, "bone");
+  personagem("fiscal", 0x2c3e50, 0xf1c27d, "cabelo", gg => { gg.fillStyle(0xffffff); gg.fillRect(20, 22, 8, 16); gg.fillStyle(0xc0392b); gg.fillTriangle(24, 23, 21, 30, 27, 30); gg.fillStyle(0xf5eeda); gg.fillRect(36, 28, 10, 13); });
+  personagem("esposa", 0xd6336c, 0xf1c27d, "cabelo", gg => { gg.fillStyle(0x4a2c14); gg.fillRect(11, 4, 5, 20); gg.fillRect(32, 4, 5, 20); gg.fillStyle(0x8e44ad); gg.fillRect(37, 30, 9, 11); });
+  personagem("chefe", 0x1a1a2e, 0xe0ac69, "cabelo", gg => { gg.fillStyle(0xffffff); gg.fillRect(19, 22, 10, 16); gg.fillStyle(0xf1c40f); gg.fillRect(14, 34, 20, 4); gg.fillStyle(0xf5eeda); gg.fillRect(36, 26, 11, 15); });
+
+  function base(chave, desenha) {
+    g.clear();
+    g.fillStyle(0x000000, 0.22); g.fillEllipse(32, 58, 46, 12);
+    g.fillStyle(0x8d5a2b); g.fillRoundedRect(8, 44, 48, 14, 3);          // engradado
+    g.lineStyle(2, 0x5d3a17); g.strokeRoundedRect(8, 44, 48, 14, 3);
+    desenha(g);
+    g.generateTexture(chave, 64, 64);
+  }
+  base("torre-tiao", gg => { // Tião em cima do engradado
+    gg.fillStyle(0x3b5bdb); gg.fillRect(24, 34, 6, 11); gg.fillRect(34, 34, 6, 11);
+    gg.fillStyle(0xf2e3c6); gg.fillRoundedRect(21, 20, 22, 17, 6);
+    gg.fillStyle(0xc68642); gg.fillCircle(32, 13, 10);
+    gg.fillStyle(0xe8c96a); gg.fillEllipse(32, 6, 32, 8); gg.fillRect(23, 0, 18, 7);
+    gg.lineStyle(4, 0x7a4a21); gg.lineBetween(42, 26, 52, 14); gg.lineBetween(52, 14, 47, 8); gg.lineBetween(52, 14, 57, 9);
+  });
+  base("torre-tampinha", gg => { // pilha de tampinhas com canhão
+    const cores = [0xe74c3c, 0xf1c40f, 0x3498db, 0x2ecc71];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5 - i; j++) {
+      gg.fillStyle(cores[(i + j) % 4]); gg.fillCircle(20 + j * 7 + i * 3.5, 42 - i * 6, 4);
+    }
+    gg.fillStyle(0x555555); gg.fillRoundedRect(38, 8, 20, 9, 4);
+  });
+  base("torre-ventilador", gg => {
+    gg.fillStyle(0x7f8c8d); gg.fillRect(29, 30, 6, 16);
+    gg.lineStyle(3, 0xbdc3c7); gg.strokeCircle(32, 20, 17);
+    gg.fillStyle(0xdfe6e9);
+    for (let i = 0; i < 3; i++) {
+      const a = i * (Math.PI * 2 / 3);
+      gg.fillEllipse(32 + Math.cos(a) * 8, 20 + Math.sin(a) * 8, 15, 8);
+    }
+    gg.fillStyle(0x5dade2); gg.fillCircle(32, 20, 4);
+  });
+  base("torre-som", gg => {
+    gg.fillStyle(0x222222); gg.fillRoundedRect(16, 4, 32, 42, 4);
+    gg.lineStyle(2, 0x9b59b6); gg.strokeRoundedRect(16, 4, 32, 42, 4);
+    gg.fillStyle(0x444444); gg.fillCircle(32, 16, 8); gg.fillCircle(32, 34, 11);
+    gg.fillStyle(0x9b59b6); gg.fillCircle(32, 16, 3.5); gg.fillCircle(32, 34, 5);
+  });
+  g.clear(); g.fillStyle(0x8a8d91); g.fillCircle(6, 6, 5); g.fillStyle(0xd5d8dc); g.fillCircle(4, 4, 2);
+  g.generateTexture("pedra", 12, 12);
+  g.clear(); g.fillStyle(0xf1c40f); g.fillCircle(7, 7, 6); g.lineStyle(2, 0xb7950b); g.strokeCircle(7, 7, 5);
+  g.generateTexture("tampinha-proj", 14, 14);
+  g.clear(); g.fillStyle(0xffffff); g.fillCircle(5, 5, 4);
+  g.generateTexture("particula", 10, 10);
+  g.destroy();
+}
+
+const FONTE = '"Baloo 2", sans-serif';
+const FONTE_TITULO = '"Luckiest Guy", "Baloo 2", sans-serif';
+function texto(scene, x, y, str, tamanho, cor, fonte) {
+  return scene.add.text(x, y, str, {
+    fontFamily: fonte || FONTE, fontSize: tamanho + "px", color: cor || "#fff7e8",
+    fontStyle: "800", stroke: "#2a1408", strokeThickness: Math.max(2, tamanho / 9)
+  }).setOrigin(0.5);
+}
+function botao(scene, x, y, rotulo, cor, aoClicar, largura) {
+  const c = scene.add.container(x, y);
+  const fundo = scene.add.graphics();
+  const w = largura || 340, h = 64;
+  fundo.fillStyle(0x000000, 0.35); fundo.fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 18);
+  fundo.fillStyle(cor); fundo.fillRoundedRect(-w / 2, -h / 2, w, h, 18);
+  fundo.lineStyle(3, 0xffffff, 0.35); fundo.strokeRoundedRect(-w / 2, -h / 2, w, h, 18);
+  const t = texto(scene, 0, 0, rotulo, 30);
+  c.add([fundo, t]);
+  c.setSize(w, h).setInteractive({ useHandCursor: true });
+  c.on("pointerover", () => c.setScale(1.04));
+  c.on("pointerout", () => c.setScale(1));
+  c.on("pointerdown", () => { Som.init(); c.setScale(0.97); });
+  c.on("pointerup", () => { c.setScale(1); aoClicar(); });
+  return c;
+}
+function fundoMenu(scene) {
+  const g = scene.add.graphics();
+  g.fillGradientStyle(0xf6a04d, 0xf6a04d, 0x7a3c8c, 0x3a1c5e, 1);
+  g.fillRect(0, 0, W, H);
+  g.fillStyle(0xffd98a); g.fillCircle(1120, 110, 52);                    // sol
+  const casas = [0x4ecdc4, 0xff6b6b, 0xf7d154, 0x95d5b2, 0xf4a6c0, 0x74c0fc];
+  for (let i = 0; i < 9; i++) {                                          // casinhas
+    const x = i * 150 - 30, h = 90 + (i % 3) * 36;
+    g.fillStyle(casas[i % casas.length]); g.fillRect(x, H - 130 - h, 130, h + 60);
+    g.fillStyle(0xa8442a); g.fillTriangle(x - 8, H - 130 - h, x + 138, H - 130 - h, x + 65, H - 175 - h);
+    g.fillStyle(0xfff3b0); g.fillRect(x + 22, H - 105 - h, 26, 32); g.fillRect(x + 78, H - 105 - h, 26, 32);
+  }
+  g.fillStyle(0x5d8a4a); g.fillRect(0, H - 70, W, 70);
+  g.fillStyle(0xd9b380); g.fillRect(0, H - 46, W, 46);
+}
+
+// ── Menu ─────────────────────────────────────────────────────────────────
+class MenuScene extends Phaser.Scene {
+  constructor() { super("menu"); }
+  create() {
+    gerarTexturas(this);
+    fundoMenu(this);
+    const save = lerSave();
+    texto(this, W / 2, 92, "DEFENDE O BOTECO", 84, "#ffd23f", FONTE_TITULO);
+    texto(this, W / 2, 152, "Não deixa ninguém beber fiado no Bar do Zé! 🍺", 30);
+    texto(this, W / 2, 196, "⭐ " + totalEstrelas(save) + " / 9 estrelas" + (TEST_UNLOCK_ALL ? "  ·  🧪 TESTE: fases liberadas" : ""), 26, "#ffe9a8");
+
+    FASES.forEach((fase, i) => {
+      const x = 300 + i * 340, y = 360;
+      const cartao = this.add.graphics();
+      cartao.fillStyle(0x000000, 0.35); cartao.fillRoundedRect(x - 150, y - 105, 300, 220, 22);
+      cartao.fillStyle(0x2a1408, 0.92); cartao.fillRoundedRect(x - 150, y - 112, 300, 220, 22);
+      cartao.lineStyle(4, 0xffb340); cartao.strokeRoundedRect(x - 150, y - 112, 300, 220, 22);
+      texto(this, x, y - 72, "FASE " + (i + 1), 26, "#ffb340");
+      texto(this, x, y - 34, fase.nome, 30).setWordWrapWidth(280).setAlign("center");
+      texto(this, x, y + 16, "🌊 10 ondas", 24, "#a8dadc");
+      const estrelas = save.stars[i] || 0;
+      texto(this, x, y + 56, "★".repeat(estrelas) + "☆".repeat(3 - estrelas), 38, "#ffd23f");
+      const zona = this.add.zone(x, y, 300, 220).setInteractive({ useHandCursor: true });
+      zona.on("pointerup", () => { Som.init(); Som.construir(); this.scene.start("jogo", { fase: i }); });
+    });
+
+    botao(this, W / 2 - 190, 580, "❓ COMO JOGAR", 0x0e7c86, () => this.scene.start("ajuda"));
+    botao(this, W / 2 + 190, 580, "🏠 VOLTAR AO HUB", 0x8d5a2b, () => { window.location.href = "../"; });
+    const mudo = botao(this, W - 70, 56, Som.muted ? "🔇" : "🔊", 0x2a1408, () => {
+      Som.muted = !Som.muted;
+      const s = lerSave(); s.muted = Som.muted; gravarSave(s);
+      this.scene.restart();
+    }, 84);
+    mudo.setScale(0.85);
+  }
+}
+
+// ── Como jogar ───────────────────────────────────────────────────────────
+class AjudaScene extends Phaser.Scene {
+  constructor() { super("ajuda"); }
+  create() {
+    gerarTexturas(this);
+    fundoMenu(this);
+    const painel = this.add.graphics();
+    painel.fillStyle(0x1d0f2e, 0.94); painel.fillRoundedRect(140, 40, W - 280, H - 150, 26);
+    painel.lineStyle(4, 0xffb340); painel.strokeRoundedRect(140, 40, W - 280, H - 150, 26);
+    texto(this, W / 2, 92, "COMO JOGAR", 52, "#ffd23f", FONTE_TITULO);
+    const linhas = [
+      "🍺 Os clientes marcham pelo caminho pra beber FIADO no Bar do Zé.",
+      "🏗️ Escolhe uma torre no painel e toca num quadrado livre pra construir.",
+      "🪃 Tião: pedrada certeira.  🥫 Tampinhas: rajada rápida.",
+      "🌀 Ventilador: vento que deixa a turma lenta.  🔊 Som: acerta em área.",
+      "⬆️ Toca numa torre pronta pra melhorar ou vender.",
+      "🪙 Cada cliente barrado rende tampinhas pra construir mais.",
+      "🍾 Se alguém passar, tu perde garrafas do estoque. Zerou, fechou o bar!",
+      "👑 Nas ondas 5 e 10 vem o Fiscal Chefe. Segura ele, rapaz!"
+    ];
+    linhas.forEach((l, i) => {
+      this.add.text(210, 150 + i * 52, l, {
+        fontFamily: FONTE, fontSize: "27px", color: "#fff7e8", fontStyle: "700",
+        wordWrap: { width: W - 420 }
+      });
+    });
+    botao(this, W / 2, H - 62, "⬅ VOLTAR", 0x8d5a2b, () => this.scene.start("menu"));
+  }
+}
+
+// ── Jogo ─────────────────────────────────────────────────────────────────
+class JogoScene extends Phaser.Scene {
+  constructor() { super("jogo"); }
+  init(dados) { this.faseIdx = dados.fase || 0; }
+  create() {
+    gerarTexturas(this);
+    const fase = FASES[this.faseIdx];
+    this.fase = fase;
+    this.tampinhas = fase.tampinhas;
+    this.vidas = fase.vidas;
+    this.vidasMax = fase.vidas;
+    this.onda = 0;
+    this.ondaAtiva = false;
+    this.filaSpawn = [];
+    this.inimigos = [];
+    this.torres = [];
+    this.projeteis = [];
+    this.selecionada = null;      // tipo de torre escolhido pra construir
+    this.torreFocada = null;      // torre existente selecionada
+    this.velocidade = 1;
+    this.pausado = false;
+    this.fimDeJogo = false;
+    this.tempoSpawn = 0;
+
+    // caminho em pixels + conjunto de tiles do caminho
+    this.pontos = fase.caminho.map(([c, l]) => ({
+      x: c * TILE + TILE / 2, y: TOP + l * TILE + TILE / 2
+    }));
+    this.tilesCaminho = new Set();
+    for (let i = 0; i < fase.caminho.length - 1; i++) {
+      let [c1, l1] = fase.caminho[i]; const [c2, l2] = fase.caminho[i + 1];
+      const dc = Math.sign(c2 - c1), dl = Math.sign(l2 - l1);
+      let c = c1, l = l1;
+      while (c !== c2 || l !== l2) { this.tilesCaminho.add(c + "," + l); c += dc; l += dl; }
+      this.tilesCaminho.add(c2 + "," + l2);
+    }
+
+    this.desenharMapa();
+    this.desenharHud();
+    this.desenharPainel();
+    this.graficoAlcance = this.add.graphics().setDepth(40);
+    this.graficoHp = this.add.graphics().setDepth(35);
+
+    this.input.on("pointerdown", p => { Som.init(); this.aoTocar(p); });
+    this.input.on("pointermove", p => this.atualizarPreview(p));
+    this.mostrarAviso("Fase " + (this.faseIdx + 1) + ": " + fase.nome + "\nMonta as torres e aperta ▶ ONDA!", 2600);
+  }
+
+  desenharMapa() {
+    const fase = this.fase, g = this.add.graphics().setDepth(0);
+    g.fillStyle(fase.ceu); g.fillRect(0, 0, BOARD_W, TOP);
+    for (let l = 0; l < ROWS; l++) for (let c = 0; c < COLS; c++) {
+      g.fillStyle((c + l) % 2 ? fase.chao : fase.chao2);
+      g.fillRect(c * TILE, TOP + l * TILE, TILE, TILE);
+    }
+    // caminho
+    g.lineStyle(TILE - 6, fase.caminhoCor, 1);
+    g.beginPath(); g.moveTo(this.pontos[0].x, this.pontos[0].y);
+    this.pontos.slice(1).forEach(p => g.lineTo(p.x, p.y));
+    g.strokePath();
+    g.lineStyle(3, 0xffffff, 0.35);
+    g.beginPath(); g.moveTo(this.pontos[0].x, this.pontos[0].y);
+    this.pontos.slice(1).forEach(p => g.lineTo(p.x, p.y));
+    g.strokePath();
+    // decorações determinísticas fora do caminho
+    let semente = 42 + this.faseIdx * 17;
+    const rand = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; };
+    for (let l = 0; l < ROWS; l++) for (let c = 0; c < COLS; c++) {
+      if (this.tilesCaminho.has(c + "," + l)) continue;
+      const r = rand(), x = c * TILE + 12 + rand() * 40, y = TOP + l * TILE + 14 + rand() * 36;
+      if (r < 0.16) { g.fillStyle(0x2d6a2d); g.fillCircle(x, y, 13); g.fillStyle(0x3f9142); g.fillCircle(x - 4, y - 4, 9); }
+      else if (r < 0.24) { g.fillStyle(0xff8fab); g.fillCircle(x, y, 4); g.fillStyle(0xffd23f); g.fillCircle(x, y, 2); }
+      else if (r < 0.3) { g.fillStyle(0x9c6644); g.fillRoundedRect(x - 9, y - 7, 18, 14, 3); }
+    }
+    // bar no fim do caminho
+    const fim = this.pontos[this.pontos.length - 1];
+    const bx = Math.min(fim.x, BOARD_W - 46), by = fim.y;
+    const bar = this.add.graphics().setDepth(6);
+    bar.fillStyle(0x000000, 0.25); bar.fillEllipse(bx, by + 40, 110, 20);
+    bar.fillStyle(0xffe8c2); bar.fillRoundedRect(bx - 52, by - 38, 104, 78, 6);
+    bar.fillStyle(0xc0392b); bar.fillTriangle(bx - 60, by - 36, bx + 60, by - 36, bx, by - 72);
+    bar.fillStyle(0x0e7c86); bar.fillRoundedRect(bx - 52, by + 8, 104, 32, 4);   // balcão
+    bar.fillStyle(0x8d5a2b); bar.fillRect(bx - 52, by + 2, 104, 8);
+    [0x27ae60, 0xf1c40f, 0xe74c3c, 0x3498db].forEach((cor, i) => {
+      bar.fillStyle(cor); bar.fillRect(bx - 40 + i * 22, by - 22, 9, 24);
+    });
+    texto(this, bx, by - 52, "BAR DO ZÉ", 21, "#ffd23f", FONTE_TITULO).setDepth(7);
+    // entrada
+    const ini = this.pontos[0];
+    texto(this, 44, ini.y - 44, "🚶 entram aqui", 19, "#ffffff").setDepth(7);
+  }
+
+  desenharHud() {
+    const g = this.add.graphics().setDepth(50);
+    g.fillStyle(0x1d0f2e, 0.96); g.fillRect(0, 0, W, TOP);
+    g.fillStyle(0xffb340); g.fillRect(0, TOP - 3, W, 3);
+    this.hudTampinhas = texto(this, 130, TOP / 2, "", 30, "#ffd23f").setDepth(51);
+    this.hudVidas = texto(this, 330, TOP / 2, "", 30, "#ff8fab").setDepth(51);
+    this.hudOnda = texto(this, 540, TOP / 2, "", 30, "#a8dadc").setDepth(51);
+    texto(this, 740, TOP / 2, "FASE " + (this.faseIdx + 1) + " · " + this.fase.nome, 24, "#ffe9a8").setDepth(51);
+    this.btnPausa = botao(this, 1052, TOP / 2, "⏸", 0x3a2a5e, () => this.alternarPausa(), 64).setDepth(51);
+    this.btnVelocidade = botao(this, 1132, TOP / 2, "×1", 0x3a2a5e, () => {
+      this.velocidade = this.velocidade === 1 ? 2 : 1;
+      this.btnVelocidade.list[1].setText("×" + this.velocidade);
+    }, 64).setDepth(51);
+    botao(this, 1212, TOP / 2, Som.muted ? "🔇" : "🔊", 0x3a2a5e, () => {
+      Som.muted = !Som.muted;
+      const s = lerSave(); s.muted = Som.muted; gravarSave(s);
+      this.scene.restart({ fase: this.faseIdx });
+    }, 64).setDepth(51);
+    this.atualizarHud();
+  }
+  atualizarHud() {
+    this.hudTampinhas.setText("🪙 " + this.tampinhas);
+    this.hudVidas.setText("🍾 " + this.vidas);
+    this.hudOnda.setText("🌊 Onda " + Math.max(1, this.onda) + "/10");
+  }
+  alternarPausa() {
+    if (this.fimDeJogo) return;
+    this.pausado = !this.pausado;
+    this.btnPausa.list[1].setText(this.pausado ? "▶" : "⏸");
+    if (this.pausado) this.mostrarPainelPausa(); else this.fecharPainelPausa();
+  }
+  mostrarPainelPausa() {
+    this.painelPausa = this.add.container(0, 0).setDepth(90);
+    const fundo = this.add.graphics();
+    fundo.fillStyle(0x120826, 0.82); fundo.fillRect(0, 0, W, H);
+    this.painelPausa.add(fundo);
+    this.painelPausa.add(texto(this, W / 2, 210, "⏸ PAUSA PRA GELADA", 56, "#ffd23f", FONTE_TITULO));
+    this.painelPausa.add(botao(this, W / 2, 330, "▶ CONTINUAR", 0x2e9e4f, () => this.alternarPausa()));
+    this.painelPausa.add(botao(this, W / 2, 425, "🔁 REINICIAR FASE", 0xc96a1e, () => this.scene.restart({ fase: this.faseIdx })));
+    this.painelPausa.add(botao(this, W / 2, 520, "🏠 MENU DO JOGO", 0x8d5a2b, () => this.scene.start("menu")));
+  }
+  fecharPainelPausa() { if (this.painelPausa) { this.painelPausa.destroy(); this.painelPausa = null; } }
+
+  desenharPainel() {
+    const x0 = BOARD_W, g = this.add.graphics().setDepth(50);
+    g.fillStyle(0x241040, 0.98); g.fillRect(x0, TOP, W - x0, H - TOP);
+    g.fillStyle(0xffb340); g.fillRect(x0, TOP, 3, H - TOP);
+    texto(this, x0 + (W - x0) / 2, TOP + 34, "🏗️ TORRES", 30, "#ffd23f", FONTE_TITULO).setDepth(51);
+    this.cartoes = {};
+    Object.keys(TORRES).forEach((tipo, i) => {
+      const t = TORRES[tipo], y = TOP + 118 + i * 104;
+      const cartao = this.add.container(x0 + (W - x0) / 2, y).setDepth(51);
+      const fundo = this.add.graphics();
+      const desenha = (ativo, podePagar) => {
+        fundo.clear();
+        fundo.fillStyle(ativo ? 0x5d3a17 : 0x2a1a4a, 1);
+        fundo.fillRoundedRect(-172, -46, 344, 92, 16);
+        fundo.lineStyle(3, ativo ? 0xffd23f : (podePagar ? 0xffb340 : 0x5a4a7a));
+        fundo.strokeRoundedRect(-172, -46, 344, 92, 16);
+      };
+      desenha(false, true);
+      const icone = this.add.image(-128, 0, "torre-" + tipo).setScale(1.15);
+      const nome = this.add.text(-88, -38, t.icone + " " + t.nome, { fontFamily: FONTE, fontSize: "23px", color: "#fff7e8", fontStyle: "800" });
+      const desc = this.add.text(-88, -8, t.desc, { fontFamily: FONTE, fontSize: "17px", color: "#cfc4e8", fontStyle: "700", wordWrap: { width: 248 } });
+      const custo = this.add.text(160, 22, "🪙" + t.custo, { fontFamily: FONTE, fontSize: "24px", color: "#ffd23f", fontStyle: "800" }).setOrigin(1, 0.5);
+      cartao.add([fundo, icone, nome, desc, custo]);
+      cartao.setSize(344, 92).setInteractive({ useHandCursor: true });
+      cartao.on("pointerup", () => this.selecionarTipo(tipo));
+      this.cartoes[tipo] = { cartao, desenha };
+    });
+    this.btnOnda = botao(this, x0 + (W - x0) / 2, H - 118, "▶ CHAMAR ONDA 1", 0x2e9e4f, () => this.iniciarOnda(), 344).setDepth(51);
+    this.infoPainel = this.add.text(x0 + (W - x0) / 2, H - 52, "Escolhe uma torre e toca no mapa!", {
+      fontFamily: FONTE, fontSize: "20px", color: "#ffe9a8", fontStyle: "700", align: "center",
+      wordWrap: { width: 350 }
+    }).setOrigin(0.5).setDepth(51);
+    this.atualizarPainel();
+  }
+  atualizarPainel() {
+    Object.keys(TORRES).forEach(tipo => {
+      const c = this.cartoes[tipo];
+      c.desenha(this.selecionada === tipo, this.tampinhas >= TORRES[tipo].custo);
+      c.cartao.setAlpha(this.tampinhas >= TORRES[tipo].custo ? 1 : 0.55);
+    });
+    if (!this.ondaAtiva && !this.fimDeJogo) {
+      this.btnOnda.list[1].setText(this.onda >= 10 ? "🏆 FIM!" : "▶ CHAMAR ONDA " + (this.onda + 1));
+      this.btnOnda.setAlpha(1);
+    } else {
+      this.btnOnda.list[1].setText("🌊 ONDA " + this.onda + " ROLANDO...");
+      this.btnOnda.setAlpha(0.55);
+    }
+  }
+  selecionarTipo(tipo) {
+    if (this.fimDeJogo || this.pausado) return;
+    this.selecionada = this.selecionada === tipo ? null : tipo;
+    this.torreFocada = null;
+    this.fecharAcoesTorre();
+    const t = TORRES[tipo];
+    this.infoPainel.setText(this.selecionada
+      ? t.nome + " (🪙" + t.custo + "): toca num quadrado livre!"
+      : "Escolhe uma torre e toca no mapa!");
+    this.atualizarPainel();
+  }
+
+  tileDe(p) {
+    return { c: Math.floor(p.worldX / TILE), l: Math.floor((p.worldY - TOP) / TILE) };
+  }
+  tileLivre(c, l) {
+    if (c < 0 || c >= COLS || l < 0 || l >= ROWS) return false;
+    if (this.tilesCaminho.has(c + "," + l)) return false;
+    return !this.torres.some(t => t.c === c && t.l === l);
+  }
+  aoTocar(p) {
+    if (this.fimDeJogo || this.pausado) return;
+    if (p.worldX >= BOARD_W || p.worldY < TOP) return; // painel/HUD têm botões próprios
+    const { c, l } = this.tileDe(p);
+    const existente = this.torres.find(t => t.c === c && t.l === l);
+    if (existente) { this.focarTorre(existente); return; }
+    if (!this.selecionada) { this.torreFocada = null; this.fecharAcoesTorre(); return; }
+    const def = TORRES[this.selecionada];
+    if (!this.tileLivre(c, l)) { this.infoPainel.setText("🚫 Aí não dá: é o caminho da turma!"); return; }
+    if (this.tampinhas < def.custo) { this.infoPainel.setText("🪙 Tampinha curta! Precisa de " + def.custo + "."); Som.vazou(); return; }
+    this.tampinhas -= def.custo;
+    const x = c * TILE + TILE / 2, y = TOP + l * TILE + TILE / 2;
+    const sprite = this.add.image(x, y, "torre-" + this.selecionada).setDepth(10 + l);
+    const nivelTxt = texto(this, x + 22, y - 26, "", 20, "#ffd23f").setDepth(30);
+    this.torres.push({ tipo: this.selecionada, c, l, x, y, nivel: 1, investido: def.custo, recarga: 0, sprite, nivelTxt, angulo: 0 });
+    Som.construir();
+    this.explodir(x, y, def.cor, 10);
+    if (this.tampinhas < def.custo) this.selecionada = null;
+    this.atualizarHud(); this.atualizarPainel();
+  }
+  atualizarPreview(p) {
+    this.graficoAlcance.clear();
+    if (this.fimDeJogo || this.pausado) return;
+    if (this.torreFocada) {
+      const t = this.torreFocada;
+      this.graficoAlcance.lineStyle(3, 0xffd23f, 0.9);
+      this.graficoAlcance.fillStyle(0xffd23f, 0.12);
+      this.graficoAlcance.fillCircle(t.x, t.y, this.alcanceDe(t));
+      this.graficoAlcance.strokeCircle(t.x, t.y, this.alcanceDe(t));
+      return;
+    }
+    if (!this.selecionada || p.worldX >= BOARD_W || p.worldY < TOP) return;
+    const { c, l } = this.tileDe(p);
+    const x = c * TILE + TILE / 2, y = TOP + l * TILE + TILE / 2;
+    const ok = this.tileLivre(c, l) && this.tampinhas >= TORRES[this.selecionada].custo;
+    this.graficoAlcance.lineStyle(3, ok ? 0x2ecc71 : 0xe74c3c, 0.9);
+    this.graficoAlcance.fillStyle(ok ? 0x2ecc71 : 0xe74c3c, 0.12);
+    this.graficoAlcance.fillCircle(x, y, TORRES[this.selecionada].alcance);
+    this.graficoAlcance.strokeCircle(x, y, TORRES[this.selecionada].alcance);
+    this.graficoAlcance.strokeRect(c * TILE + 2, TOP + l * TILE + 2, TILE - 4, TILE - 4);
+  }
+  alcanceDe(t) { return TORRES[t.tipo].alcance * (1 + (t.nivel - 1) * 0.12); }
+  danoDe(t) { return TORRES[t.tipo].dano * (1 + (t.nivel - 1) * 0.7); }
+
+  focarTorre(torre) {
+    this.torreFocada = torre;
+    this.selecionada = null;
+    this.atualizarPainel();
+    this.fecharAcoesTorre();
+    const def = TORRES[torre.tipo];
+    const custoMelhoria = Math.round(def.custo * 0.8 * torre.nivel);
+    const valorVenda = Math.round(torre.investido * 0.7);
+    this.acoesTorre = this.add.container(BOARD_W + (W - BOARD_W) / 2, H - 118).setDepth(60);
+    const fundo = this.add.graphics();
+    fundo.fillStyle(0x1d0f2e, 0.97); fundo.fillRoundedRect(-178, -86, 356, 172, 18);
+    fundo.lineStyle(3, 0xffd23f); fundo.strokeRoundedRect(-178, -86, 356, 172, 18);
+    this.acoesTorre.add(fundo);
+    this.acoesTorre.add(texto(this, 0, -58, def.icone + " " + def.nome + "  Nv." + torre.nivel, 24));
+    if (torre.nivel < 3) {
+      this.acoesTorre.add(botao(this, 0, -6, "⬆ MELHORAR 🪙" + custoMelhoria, 0x2e9e4f, () => {
+        if (this.tampinhas < custoMelhoria) { this.infoPainel.setText("🪙 Tampinha curta pra melhorar!"); return; }
+        this.tampinhas -= custoMelhoria;
+        torre.investido += custoMelhoria;
+        torre.nivel++;
+        torre.sprite.setScale(1 + (torre.nivel - 1) * 0.14);
+        torre.nivelTxt.setText("★".repeat(torre.nivel - 1));
+        Som.moeda(); this.explodir(torre.x, torre.y, 0xffd23f, 14);
+        this.atualizarHud(); this.focarTorre(torre);
+      }, 320));
+    } else {
+      this.acoesTorre.add(texto(this, 0, -6, "⭐ Nível máximo!", 26, "#ffd23f"));
+    }
+    this.acoesTorre.add(botao(this, 0, 56, "💰 VENDER 🪙" + valorVenda, 0xc96a1e, () => {
+      this.tampinhas += valorVenda;
+      torre.sprite.destroy(); torre.nivelTxt.destroy();
+      this.torres = this.torres.filter(t => t !== torre);
+      this.torreFocada = null;
+      this.fecharAcoesTorre();
+      Som.moeda(); this.atualizarHud(); this.atualizarPainel();
+    }, 320));
+  }
+  fecharAcoesTorre() { if (this.acoesTorre) { this.acoesTorre.destroy(); this.acoesTorre = null; } }
+
+  iniciarOnda() {
+    if (this.ondaAtiva || this.fimDeJogo || this.pausado || this.onda >= 10) return;
+    this.onda++;
+    this.ondaAtiva = true;
+    this.filaSpawn = composicaoOnda(this.faseIdx, this.onda);
+    this.tempoSpawn = 0;
+    Som.onda();
+    const chefao = this.onda === 5 || this.onda === 10;
+    this.mostrarAviso(chefao ? "👑 ONDA " + this.onda + ": VEM O FISCAL CHEFE!" : "🌊 ONDA " + this.onda + "!", 1500);
+    this.atualizarHud(); this.atualizarPainel();
+  }
+  spawn(tipo) {
+    const def = INIMIGOS[tipo];
+    const mult = this.fase.multHp * (1 + (this.onda - 1) * 0.16);
+    const ini = this.pontos[0];
+    const sprite = this.add.image(ini.x, ini.y, tipo).setDepth(20).setScale(def.escala);
+    const inimigo = {
+      tipo, def, sprite, x: ini.x, y: ini.y, ponto: 1, progresso: 0,
+      hp: def.hp * mult, hpMax: def.hp * mult, lentoAte: 0, balanco: Math.random() * 6,
+      falaEm: this.time.now + 1200 + Math.random() * 3500
+    };
+    this.inimigos.push(inimigo);
+  }
+  mostrarAviso(msg, dur) {
+    if (this.aviso) this.aviso.destroy();
+    this.aviso = texto(this, BOARD_W / 2, 150, msg, 40, "#ffd23f", FONTE_TITULO).setDepth(80).setAlign("center");
+    this.tweens.add({ targets: this.aviso, alpha: 0, delay: dur || 1600, duration: 500, onComplete: () => { if (this.aviso) this.aviso.destroy(); } });
+  }
+  balao(inimigo) {
+    const fala = inimigo.def.falas[Math.floor(Math.random() * inimigo.def.falas.length)];
+    const t = this.add.text(inimigo.x, inimigo.y - 46, fala, {
+      fontFamily: FONTE, fontSize: "17px", color: "#2a1408", fontStyle: "800",
+      backgroundColor: "#fff7e8", padding: { x: 7, y: 3 }
+    }).setOrigin(0.5).setDepth(45);
+    this.tweens.add({ targets: t, y: t.y - 22, alpha: 0, duration: 1500, onComplete: () => t.destroy() });
+  }
+  explodir(x, y, cor, n) {
+    for (let i = 0; i < (n || 8); i++) {
+      const p = this.add.image(x, y, "particula").setDepth(42).setTint(cor).setScale(0.7 + Math.random());
+      const a = Math.random() * Math.PI * 2, d = 24 + Math.random() * 46;
+      this.tweens.add({
+        targets: p, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - 14,
+        alpha: 0, scale: 0.1, duration: 380 + Math.random() * 260,
+        onComplete: () => p.destroy()
+      });
+    }
+  }
+  flutuante(x, y, msg, cor) {
+    const t = texto(this, x, y - 30, msg, 22, cor || "#ffd23f").setDepth(46);
+    this.tweens.add({ targets: t, y: y - 72, alpha: 0, duration: 900, onComplete: () => t.destroy() });
+  }
+
+  update(tempo, deltaMs) {
+    if (this.pausado || this.fimDeJogo) return;
+    const dt = Math.min(deltaMs, 50) / 1000 * this.velocidade;
+
+    // spawn
+    if (this.ondaAtiva && this.filaSpawn.length) {
+      this.tempoSpawn -= dt;
+      if (this.tempoSpawn <= 0) {
+        this.spawn(this.filaSpawn.shift());
+        this.tempoSpawn = Math.max(0.42, 0.95 - this.onda * 0.05);
+      }
+    }
+
+    // inimigos andam pelo caminho
+    for (const ini of this.inimigos) {
+      const alvo = this.pontos[ini.ponto];
+      if (!alvo) continue;
+      const lento = tempo < ini.lentoAte ? 0.5 : 1;
+      const vel = ini.def.vel * lento * (1 + (this.onda - 1) * 0.02);
+      const dx = alvo.x - ini.x, dy = alvo.y - ini.y;
+      const dist = Math.hypot(dx, dy), passo = vel * dt;
+      if (passo >= dist) {
+        ini.x = alvo.x; ini.y = alvo.y; ini.progresso += dist; ini.ponto++;
+      } else {
+        ini.x += dx / dist * passo; ini.y += dy / dist * passo; ini.progresso += passo;
+      }
+      ini.balanco += dt * 9;
+      ini.sprite.setPosition(ini.x, ini.y + Math.abs(Math.sin(ini.balanco)) * -4);
+      ini.sprite.setRotation(Math.sin(ini.balanco) * 0.09);
+      ini.sprite.setDepth(20 + ini.y / 100);
+      if (tempo > ini.falaEm && ini.x > 30 && ini.x < BOARD_W - 60) {
+        this.balao(ini);
+        ini.falaEm = tempo + 5000 + Math.random() * 6000;
+      }
+      if (ini.ponto >= this.pontos.length) ini.chegou = true;
+    }
+    // quem chegou bebe fiado
+    for (const ini of this.inimigos.filter(i => i.chegou)) {
+      this.vidas -= ini.def.dano;
+      Som.vazou();
+      this.flutuante(BOARD_W - 70, ini.y, "-" + ini.def.dano + " 🍾", "#ff6b6b");
+      this.cameras.main.shake(140, 0.004);
+      ini.sprite.destroy();
+      this.atualizarHud();
+      if (this.vidas <= 0) { this.vidas = 0; this.encerrar(false); return; }
+    }
+    this.inimigos = this.inimigos.filter(i => !i.chegou && i.hp > 0);
+
+    // torres atiram
+    for (const torre of this.torres) {
+      const def = TORRES[torre.tipo];
+      torre.recarga -= dt;
+      const alcance = this.alcanceDe(torre);
+      const alvos = this.inimigos
+        .filter(i => Math.hypot(i.x - torre.x, i.y - torre.y) <= alcance)
+        .sort((a, b) => b.progresso - a.progresso);
+      if (torre.tipo === "ventilador") {
+        torre.sprite.rotation += dt * 7;
+        for (const alvo of alvos) {
+          alvo.lentoAte = tempo + 220;
+          this.danificar(alvo, this.danoDe(torre) * dt * 2, torre);
+        }
+        if (alvos.length && Math.random() < dt * 6) {
+          const alvo = alvos[0];
+          this.explodir((torre.x + alvo.x) / 2, (torre.y + alvo.y) / 2, 0xa8dadc, 2);
+        }
+        continue;
+      }
+      if (!alvos.length || torre.recarga > 0) continue;
+      torre.recarga = def.cadencia;
+      const alvo = alvos[0];
+      const textura = torre.tipo === "tiao" ? "pedra" : "tampinha-proj";
+      const sprite = this.add.image(torre.x, torre.y - 26, textura).setDepth(38);
+      if (torre.tipo === "som") sprite.setScale(2.1).setTint(0x9b59b6);
+      this.projeteis.push({ sprite, alvo, dano: this.danoDe(torre), vel: def.projVel, splash: def.splash || 0, torre });
+      Som.tiro();
+      this.tweens.add({ targets: torre.sprite, scale: torre.sprite.scale * 1.1, duration: 60, yoyo: true });
+    }
+
+    // projéteis perseguem o alvo
+    for (const proj of this.projeteis) {
+      if (!proj.alvo || proj.alvo.hp <= 0 || proj.alvo.chegou) { proj.morto = true; proj.sprite.destroy(); continue; }
+      const dx = proj.alvo.x - proj.sprite.x, dy = (proj.alvo.y - 8) - proj.sprite.y;
+      const dist = Math.hypot(dx, dy), passo = proj.vel * dt;
+      if (passo >= dist || dist < 14) {
+        proj.morto = true; proj.sprite.destroy();
+        Som.acerto();
+        if (proj.splash) {
+          this.explodir(proj.alvo.x, proj.alvo.y, 0x9b59b6, 16);
+          const anel = this.add.graphics().setDepth(41);
+          anel.lineStyle(4, 0x9b59b6, 0.85); anel.strokeCircle(proj.alvo.x, proj.alvo.y, proj.splash);
+          this.tweens.add({ targets: anel, alpha: 0, duration: 320, onComplete: () => anel.destroy() });
+          for (const outro of this.inimigos.slice()) {
+            if (Math.hypot(outro.x - proj.alvo.x, outro.y - proj.alvo.y) <= proj.splash) {
+              this.danificar(outro, proj.dano, proj.torre);
+            }
+          }
+        } else {
+          this.danificar(proj.alvo, proj.dano, proj.torre);
+        }
+      } else {
+        proj.sprite.x += dx / dist * passo;
+        proj.sprite.y += dy / dist * passo;
+        proj.sprite.rotation += dt * 12;
+      }
+    }
+    this.projeteis = this.projeteis.filter(p => !p.morto);
+    this.inimigos = this.inimigos.filter(i => i.hp > 0 && !i.chegou);
+
+    // barras de vida
+    this.graficoHp.clear();
+    for (const ini of this.inimigos) {
+      if (ini.hp >= ini.hpMax) continue;
+      const w = ini.tipo === "chefe" ? 84 : 42;
+      const frac = Math.max(0, ini.hp / ini.hpMax);
+      this.graficoHp.fillStyle(0x000000, 0.55);
+      this.graficoHp.fillRect(ini.x - w / 2, ini.y - 44 * ini.def.escala, w, 7);
+      this.graficoHp.fillStyle(frac > 0.45 ? 0x2ecc71 : (frac > 0.2 ? 0xf1c40f : 0xe74c3c));
+      this.graficoHp.fillRect(ini.x - w / 2 + 1, ini.y - 44 * ini.def.escala + 1, (w - 2) * frac, 5);
+    }
+
+    // fim da onda
+    if (this.ondaAtiva && !this.filaSpawn.length && !this.inimigos.length && !this.fimDeJogo) {
+      this.ondaAtiva = false;
+      const bonus = 24 + this.onda * 6;
+      this.tampinhas += bonus;
+      Som.moeda();
+      this.mostrarAviso("✅ Onda " + this.onda + " barrada! +🪙" + bonus, 1700);
+      this.atualizarHud(); this.atualizarPainel();
+      if (this.onda >= 10) this.encerrar(true);
+    }
+  }
+
+  danificar(inimigo, dano, torre) {
+    if (inimigo.hp <= 0) return;
+    inimigo.hp -= dano;
+    inimigo.sprite.setTintFill(0xffffff);
+    this.time.delayedCall(50, () => { if (inimigo.sprite.active) inimigo.sprite.clearTint(); });
+    if (inimigo.hp <= 0) {
+      this.tampinhas += inimigo.def.premio;
+      this.flutuante(inimigo.x, inimigo.y, "+🪙" + inimigo.def.premio);
+      this.explodir(inimigo.x, inimigo.y, 0xffd23f, inimigo.tipo === "chefe" ? 34 : 10);
+      if (inimigo.tipo === "chefe") this.mostrarAviso("👑 FISCAL CHEFE BARRADO!", 1900);
+      inimigo.sprite.destroy();
+      Som.moeda();
+      this.atualizarHud(); this.atualizarPainel();
+    }
+  }
+
+  encerrar(venceu) {
+    if (this.fimDeJogo) return;
+    this.fimDeJogo = true;
+    this.fecharAcoesTorre();
+    const save = lerSave();
+    let estrelas = 0;
+    if (venceu) {
+      const frac = this.vidas / this.vidasMax;
+      estrelas = frac >= 0.85 ? 3 : (frac >= 0.45 ? 2 : 1);
+      if (estrelas > (save.stars[this.faseIdx] || 0)) save.stars[this.faseIdx] = estrelas;
+      gravarSave(save);
+      gravarStatsCompartilhadas(save, true);
+      Som.vitoria();
+    } else {
+      gravarStatsCompartilhadas(save, false);
+      Som.derrota();
+    }
+    const painel = this.add.container(0, 0).setDepth(95);
+    const fundo = this.add.graphics();
+    fundo.fillStyle(0x120826, 0.86); fundo.fillRect(0, 0, W, H);
+    painel.add(fundo);
+    painel.add(texto(this, W / 2, 170, venceu ? "🏆 BOTECO DEFENDIDO!" : "😵 FECHOU O BAR...", 62, "#ffd23f", FONTE_TITULO));
+    painel.add(texto(this, W / 2, 240, venceu
+      ? "Ninguém bebeu fiado hoje, rapaz! 🍺\nGarrafas salvas: " + this.vidas + "/" + this.vidasMax
+      : "A turma bebeu o estoque todinho no fiado...\nO Zé tá chorando no balcão. 😭", 30).setAlign("center"));
+    if (venceu) painel.add(texto(this, W / 2, 330, "★".repeat(estrelas) + "☆".repeat(3 - estrelas), 72, "#ffd23f"));
+    let y = venceu ? 440 : 400;
+    if (venceu && this.faseIdx < FASES.length - 1) {
+      painel.add(botao(this, W / 2, y, "▶ PRÓXIMA FASE", 0x2e9e4f, () => this.scene.restart({ fase: this.faseIdx + 1 })));
+      y += 92;
+    }
+    painel.add(botao(this, W / 2, y, venceu ? "🔁 JOGAR DE NOVO" : "🔁 TENTAR DE NOVO", 0xc96a1e, () => this.scene.restart({ fase: this.faseIdx })));
+    painel.add(botao(this, W / 2, y + 92, "🏠 MENU DO JOGO", 0x8d5a2b, () => this.scene.start("menu")));
+    this.atualizarPainel();
+  }
+}
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: "game",
+  width: W, height: H,
+  backgroundColor: "#241040",
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  scene: [MenuScene, AjudaScene, JogoScene]
+});
+</script>
+</body>
+</html>
