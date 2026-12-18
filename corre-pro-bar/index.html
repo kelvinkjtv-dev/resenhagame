@@ -966,11 +966,11 @@ function syncSharedStats(isWin){
        recomputar o total, senão o Xixi some do agregado pra sempre */
     var xixi=(sh.xixiStars!=null)?+sh.xixiStars:null;
     if(xixi==null&&sh.totalStars!=null&&sh.bolicheStars!=null)
-      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0));
+      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0)-(+sh.unoStars||0));
     sh.correStars=totalStars();
     if(xixi!=null) sh.xixiStars=xixi;
     sh.correRecord=Math.max(+sh.correRecord||0, S.record||0);
-    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0)+(+sh.dominoStars||0);
+    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+sh.correStars+(+sh.sinucaStars||0)+(+sh.dominoStars||0)+(+sh.unoStars||0);
     localStorage.setItem("resenha_games_stats",JSON.stringify(sh));
   }catch(e){}
 }

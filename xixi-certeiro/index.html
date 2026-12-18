@@ -4596,7 +4596,7 @@ function recordSharedWin() {
     stats.winsByDate[today] = (Number(stats.winsByDate[today]) || 0) + 1;
     stats.totalWins = (Number(stats.totalWins) || 0) + 1;
     stats.xixiStars = totalStars();
-    stats.totalStars = stats.xixiStars + (+stats.bolicheStars || 0) + (+stats.correStars || 0) + (+stats.sinucaStars || 0) + (+stats.dominoStars || 0);
+    stats.totalStars = stats.xixiStars + (+stats.bolicheStars || 0) + (+stats.correStars || 0) + (+stats.sinucaStars || 0) + (+stats.dominoStars || 0) + (+stats.unoStars || 0);
     localStorage.setItem("resenha_games_stats", JSON.stringify(stats));
   } catch { /* sem espaço/sem acesso: o jogo continua */ }
 }

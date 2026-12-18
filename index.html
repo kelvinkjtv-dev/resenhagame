@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco e Dominó do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta name="description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco, Dominó do Boteco e Uno do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
 <meta name="theme-color" content="#0a1736">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Resenha Games — 5 jogos de boteco no celular">
-<meta property="og:description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco e Dominó do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
+<meta property="og:title" content="Resenha Games — 6 jogos de boteco no celular">
+<meta property="og:description" content="Xixi Certeiro, Boliche do Boteco, Corre pro Bar, Sinuca do Boteco, Dominó do Boteco e Uno do Boteco num link só. Joga grátis no celular, em pé ou deitado, sem instalar nada.">
 <meta property="og:image" content="https://resenhagame.vercel.app/api/img?g=hub">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -235,6 +235,49 @@
       .card.roxo    { background: linear-gradient(135deg, #2c3e8f 0%, #1d2566 55%, #12173f 100%); }
       .card.azul    { background: linear-gradient(135deg, #0e7c86 0%, #0a5c66 55%, #063f47 100%); }
       .card.marrom  { background: linear-gradient(135deg, #8d5a2b 0%, #5d3a17 55%, #2e1c0a 100%); }
+      .card.vermelho { background: linear-gradient(135deg, #c62828 0%, #8e1414 55%, #4d0a0a 100%); }
+
+      .profile-chip {
+        min-height: 33px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 13px 3px 4px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,217,59,.5);
+        background: rgba(5,11,30,.58);
+        color: #ffe082;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 6px 14px rgba(0,0,0,.28);
+      }
+      .profile-chip .p-ava {
+        width: 27px; height: 27px; border-radius: 50%; overflow: hidden; position: relative;
+        background: #5e2f0e; border: 2px solid #ffd93b; flex: none; display: grid; place-items: center; font-size: 15px;
+      }
+      .profile-chip .p-ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .profile-chip .p-name { max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ava-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; justify-items: center; }
+      .ava-pick {
+        position: relative; width: 64px; height: 64px; border-radius: 50%; padding: 0; cursor: pointer;
+        background: #5e2f0e; border: 3px solid rgba(255,255,255,.35); box-shadow: 0 5px 12px rgba(0,0,0,.5);
+        display: grid; place-items: center; font-size: 30px;
+      }
+      .ava-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+      .ava-pick.sel { border-color: #ffd93b; box-shadow: 0 0 0 3px #ffd93b, 0 0 18px rgba(255,217,77,.65), 0 5px 12px rgba(0,0,0,.5); }
+      .ava-pick .ava-check {
+        position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; z-index: 2;
+        background: linear-gradient(180deg, #69db7c, #2b8a3e); border: 2px solid #fff; color: #fff;
+        font-weight: 700; font-size: 14px; display: none; align-items: center; justify-content: center;
+      }
+      .ava-pick.sel .ava-check { display: flex; }
+      .nick-input {
+        width: 100%; box-sizing: border-box; margin-top: 14px; padding: 11px 14px; border-radius: 14px;
+        border: 1.5px solid rgba(255,217,59,.55); background: rgba(5,11,30,.6); color: #fff;
+        font-family: inherit; font-weight: 700; font-size: 17px; text-align: center; outline: none;
+      }
+      .nick-input:focus { border-color: #ffd93b; }
 
       a.card { cursor: pointer; }
       a.card:hover, a.card:focus-visible {
@@ -514,6 +557,8 @@
         .mission p { font-size: 12.5px; }
         .games { flex-direction: row; margin-top: 9px; gap: 10px; }
         .card {
+          flex: 1 1 0;
+          min-width: 0;
           height: auto;
           min-height: 0;
           grid-template-columns: 1fr;
@@ -603,7 +648,8 @@
           <p class="tagline">Jogos pra rir e jogar 🎮</p>
         </div>
         <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos cinco jogos">★ …/366</div>
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos seis jogos">★ …/402</div>
+          <button class="profile-chip" id="profile-chip" type="button" aria-label="Meu perfil"><span class="p-ava" id="profile-ava"></span><span class="p-name" id="profile-name">Jogador</span></button>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
         </div>
       </header>
@@ -654,6 +700,19 @@
       </div>
     </div>
 
+    <div class="modal-backdrop" id="profile-modal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <div class="modal-head">
+          <h2 id="profile-title">👤 Meu perfil</h2>
+          <button class="modal-close" id="profile-close" type="button" aria-label="Fechar">×</button>
+        </div>
+        <p>Escolhe teu personagem e o apelido que aparece nas mesas online.</p>
+        <div class="ava-grid" id="ava-grid"></div>
+        <input class="nick-input" id="nick-input" maxlength="14" placeholder="Teu apelido no boteco" aria-label="Apelido">
+        <button class="modal-ok" id="profile-ok" type="button">SALVAR</button>
+      </div>
+    </div>
+
     <script>window.__IMG=window.__IMG||{};window.__RG_DEFER_IMGS__=true;</script>
 <script defer src="assets/boliche-boteco-0.js"></script>
 <script defer src="assets/boliche-boteco-1.js"></script>
@@ -671,9 +730,27 @@
 <script defer src="assets/sinuca-boteco-1.js"></script>
 <script defer src="assets/sinuca-boteco-2.js"></script>
 <script defer src="assets/sinuca-boteco-3.js"></script>
+<script defer src="assets/uno-boteco-0.js"></script>
+<script defer src="assets/uno-boteco-1.js"></script>
 <script defer src="assets/xixi-certeiro-0.js"></script>
 <script defer src="assets/xixi-certeiro-1.js"></script>
 <script defer src="assets/xixi-certeiro-2.js"></script>
+<script defer src="assets/avatar-0-0.js"></script>
+<script defer src="assets/avatar-1-0.js"></script>
+<script defer src="assets/avatar-10-0.js"></script>
+<script defer src="assets/avatar-11-0.js"></script>
+<script defer src="assets/avatar-12-0.js"></script>
+<script defer src="assets/avatar-13-0.js"></script>
+<script defer src="assets/avatar-14-0.js"></script>
+<script defer src="assets/avatar-15-0.js"></script>
+<script defer src="assets/avatar-2-0.js"></script>
+<script defer src="assets/avatar-3-0.js"></script>
+<script defer src="assets/avatar-4-0.js"></script>
+<script defer src="assets/avatar-5-0.js"></script>
+<script defer src="assets/avatar-6-0.js"></script>
+<script defer src="assets/avatar-7-0.js"></script>
+<script defer src="assets/avatar-8-0.js"></script>
+<script defer src="assets/avatar-9-0.js"></script>
 <script>
       // ── Estatísticas compartilhadas pelos jogos ───────────────────────────
       // Os jogos atualizam esta chave ao vencer fases. O hub só lê: se ela
@@ -710,25 +787,27 @@
         correStars: statsBrutos ? limitar(statsBrutos.correStars, 90) : 0,
         sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
         dominoStars: statsBrutos ? limitar(statsBrutos.dominoStars, 36) : 0,
+        unoStars: statsBrutos ? limitar(statsBrutos.unoStars, 36) : 0,
         jogouXixi: !!(statsBrutos && statsBrutos.jogouXixi),
         jogouBoliche: !!(statsBrutos && statsBrutos.jogouBoliche),
         jogouCorre: !!(statsBrutos && statsBrutos.jogouCorre),
         jogouSinuca: !!(statsBrutos && statsBrutos.jogouSinuca),
         jogouDomino: !!(statsBrutos && statsBrutos.jogouDomino),
+        jogouUno: !!(statsBrutos && statsBrutos.jogouUno),
         totalStars: 0
       };
-      // Total do hub: soma das estrelas dos cinco jogos (96 + 72 + 90 + 72 + 36).
+      // Total do hub: soma das estrelas dos seis jogos (96 + 72 + 90 + 72 + 36 + 36).
       stats.totalStars = limitar(
-        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars, 366);
+        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars + stats.unoStars, 402);
 
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
       var MISSOES = [
-        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche, Corre pro Bar, Sinuca ou Dominó." },
+        { meta: 3, titulo: "Vença 3 fases hoje", dica: "Vale Xixi, Boliche, Corre pro Bar, Sinuca, Dominó ou Uno." },
         { meta: 2, titulo: "Dobradinha da resenha", dica: "Vença 2 fases hoje, no jogo que quiser." },
         { meta: 4, titulo: "Maratona do boteco", dica: "Vença 4 fases hoje pra fechar a conta." },
         { meta: 1, titulo: "Primeira vitória do dia", dica: "Vença 1 fase hoje pra abrir a resenha." },
-        { meta: 3, titulo: "Quinteto campeão", dica: "Vença 3 fases hoje entre os cinco jogos." },
+        { meta: 3, titulo: "Sexteto campeão", dica: "Vença 3 fases hoje entre os seis jogos." },
         { meta: 2, titulo: "Duas pra esquentar", dica: "Vença 2 fases hoje e mantém o ritmo." }
       ];
 
@@ -802,7 +881,7 @@
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
-      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/366";
+      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/402";
 
       // ── Lista de jogos do hub ─────────────────────────────────────────────
       // Pra adicionar um jogo novo: copia um bloco, troca nome/capa/descrição,
@@ -810,7 +889,7 @@
       // "verde", "laranja" ou "roxo". Todo jogo novo nasce com o botão de
       // voltar pro hub dentro dele.
       // selo: aparece no canto do cartão. "🌐 ONLINE" anuncia o modo online
-      // da sinuca e do dominó. As fases seguem todas abertas pra teste
+      // da sinuca, do dominó e do uno. As fases seguem todas abertas pra teste
       // (TEST_UNLOCK_ALL dentro dos jogos) — aqui é só o visual do cartão.
       var JOGOS = [
         {
@@ -877,6 +956,20 @@
           maxEstrelas: 36,
           link: "domino-do-boteco/",
           cor: "marrom",
+          emBreve: false,
+          selo: "🌐 ONLINE",
+          seloClasse: "online"
+        },
+        {
+          nome: "Uno do Boteco",
+          capa: "assets/uno-boteco.webp",
+          capaAlt: "Capa do Uno do Boteco: amigos jogando Uno numa mesa de bar",
+          descricao: "Empilha o +4, grita UNO e respeita o boteco!",
+          metaTexto: "Online + offline · 12 objetivos",
+          estrelas: stats.unoStars,
+          maxEstrelas: 36,
+          link: "uno-do-boteco/",
+          cor: "vermelho",
           emBreve: false,
           selo: "🌐 ONLINE",
           seloClasse: "online"
@@ -962,14 +1055,14 @@
       container.appendChild(cardsFrag);
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsCinco = ((stats.jogouXixi || stats.xixiStars > 0) ? 1 : 0) + ((stats.jogouBoliche || stats.bolicheStars > 0) ? 1 : 0) + ((stats.jogouCorre || stats.correStars > 0) ? 1 : 0) + ((stats.jogouSinuca || stats.sinucaStars > 0) ? 1 : 0) + ((stats.jogouDomino || stats.dominoStars > 0) ? 1 : 0);
+      var jogouOsSeis = ((stats.jogouXixi || stats.xixiStars > 0) ? 1 : 0) + ((stats.jogouBoliche || stats.bolicheStars > 0) ? 1 : 0) + ((stats.jogouCorre || stats.correStars > 0) ? 1 : 0) + ((stats.jogouSinuca || stats.sinucaStars > 0) ? 1 : 0) + ((stats.jogouDomino || stats.dominoStars > 0) ? 1 : 0) + ((stats.jogouUno || stats.unoStars > 0) ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
         { nome: "30 vitórias", icone: "30", atual: Math.min(stats.totalWins, 30), meta: 30 },
         { nome: "25 estrelas", icone: "★", atual: Math.min(stats.totalStars, 25), meta: 25 },
         { nome: "60 estrelas", icone: "★★", atual: Math.min(stats.totalStars, 60), meta: 60 },
-        { nome: "Jogou os cinco jogos", icone: "5", atual: jogouOsCinco, meta: 5 },
+        { nome: "Jogou os seis jogos", icone: "6", atual: jogouOsSeis, meta: 6 },
         {
           nome: "Missão cumprida",
           icone: "◎",
@@ -1015,6 +1108,68 @@
 
       // Passada unica pronta: revela o hub ja com os valores reais.
       document.documentElement.classList.remove("rg-loading");
+
+      // ── Meu perfil (resenha_profile: compartilhado com os jogos) ─────────
+      var PROFILE_KEY = "resenha_profile";
+      var AVATAR_EMOJIS = ["🍺","👵","🤵","🧓","🧺","💁‍♀️","😏","👴🏻","🧔","👩‍🍳","🎤","🎱","📣","🎣","🏍️","🥟"];
+      var AVA_LEGACY = { ze: 0, vovo: 1, garcom: 2, cida: 3, feirante: 4, patroa: 5, tiao: 6, vovotremedeira: 7 };
+      function normAvatarId(v) {
+        if (typeof v === "string" && AVA_LEGACY[v] != null) return AVA_LEGACY[v];
+        var n = Number(v);
+        return (n >= 0 && n < 16 && String(n) === String(v).trim()) ? n : 0;
+      }
+      function lerPerfil() {
+        try {
+          var p = JSON.parse(localStorage.getItem(PROFILE_KEY));
+          if (p && typeof p === "object") return { name: String(p.name || "Jogador").slice(0, 14) || "Jogador", avatarId: normAvatarId(p.avatarId) };
+        } catch (e) { /* perfil ilegível: volta pro padrão */ }
+        return { name: "Jogador", avatarId: 0 };
+      }
+      var perfil = lerPerfil();
+      var profileChip = document.getElementById("profile-chip");
+      var profileAva = document.getElementById("profile-ava");
+      var profileName = document.getElementById("profile-name");
+      var profileModal = document.getElementById("profile-modal");
+      var profileClose = document.getElementById("profile-close");
+      var profileOk = document.getElementById("profile-ok");
+      var nickInput = document.getElementById("nick-input");
+      var avaGrid = document.getElementById("ava-grid");
+      function avatarImgHTML(id) {
+        return AVATAR_EMOJIS[id] + '<img data-img="assets/avatar-' + id + '.png" src="' + ((window.__IMG && __IMG["assets/avatar-" + id + ".png"]) || "") + '" alt="" onerror="this.remove()">';
+      }
+      function pintarPerfil() {
+        profileAva.innerHTML = avatarImgHTML(perfil.avatarId);
+        profileName.textContent = perfil.name;
+        nickInput.value = perfil.name;
+        var picks = avaGrid.querySelectorAll(".ava-pick");
+        for (var i = 0; i < picks.length; i++) picks[i].classList.toggle("sel", Number(picks[i].dataset.ava) === perfil.avatarId);
+      }
+      function salvarPerfil() {
+        perfil.name = String(nickInput.value || "Jogador").trim().slice(0, 14) || "Jogador";
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify(perfil)); } catch (e) { /* sem storage: vale nesta sessão */ }
+        pintarPerfil();
+      }
+      AVATAR_EMOJIS.forEach(function (emoji, id) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "ava-pick";
+        b.dataset.ava = id;
+        b.setAttribute("aria-label", "Avatar " + (id + 1));
+        b.innerHTML = avatarImgHTML(id) + '<span class="ava-check">✓</span>';
+        b.addEventListener("click", function () { perfil.avatarId = id; salvarPerfil(); });
+        avaGrid.appendChild(b);
+      });
+      pintarPerfil();
+      profileChip.addEventListener("click", function () { pintarPerfil(); profileModal.hidden = false; profileClose.focus(); });
+      function fecharPerfil() { if (!profileModal.hidden) { profileModal.hidden = true; profileChip.focus(); } }
+      profileClose.addEventListener("click", fecharPerfil);
+      profileOk.addEventListener("click", function () { salvarPerfil(); fecharPerfil(); });
+      nickInput.addEventListener("change", salvarPerfil);
+      profileModal.addEventListener("click", function (event) { if (event.target === profileModal) fecharPerfil(); });
+      document.addEventListener("keydown", function (event) { if (event.key === "Escape") fecharPerfil(); });
+      window.addEventListener("storage", function (event) {
+        if (event.key === PROFILE_KEY) { perfil = lerPerfil(); pintarPerfil(); }
+      });
 
       // ── Adicionar à tela inicial ──────────────────────────────────────────
       var installButton = document.getElementById("install-button");

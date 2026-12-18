@@ -1859,7 +1859,7 @@ function SinucaSession(transport,C,opts){
   let unsubs=[], oppSubs=[], oppSubsUid=null, hbTimer=null;
   let busy=false, emoteN=0, lastOppEmoteSeq=0, lastAimSentAt=0, lastOppAimTs=0;
   let playing=false, curSim=null, pendingSnapshot=null, snapWatchdog=null;
-  let timerInt=null, deadline=0, turnKey='', firedKey='', fallbackKey='', fallbackDeadline=0, lastValidRemaining=null, extendedKey='', turnSeenKey='', turnSeenAt=0;
+  let timerInt=null, deadline=0, turnKey='', firedKey='', fallbackKey='', fallbackDeadline=0, fallbackCal=false, lastValidRemaining=null, extendedKey='', restampAt=0, turnSeenKey='', turnSeenAt=0;
   this._presence={};
   function emit(type,data){ try{ self.onEvent(type,data===undefined?{}:data); }catch(e){} }
   function roomPath(sub){ return 'sinucaRooms/'+self.code+(sub?'/'+sub:''); }
@@ -1902,7 +1902,12 @@ function SinucaSession(transport,C,opts){
   function buildState(cur,m,phase,extra){
     extra=extra||{};
     const ts=normTimerSec(cur&&cur.timerSec!==undefined?cur.timerSec:self.timerSec);
-    const sNow=serverNow();
+    /* P2 (Codex PR #15): prazo/actionAt SÓ com relógio calibrado. Sem offset
+       conhecido, serverNow() é o relógio do aparelho — carimbar isso como
+       prazo do servidor faz a vez disparar cedo/tarde quando o offset chega.
+       Sem calibração: turnDeadline=0 e actionAt=0; o dono da vez re-carimba
+       o prazo cheio assim que calibrar (timerTick). */
+    const ci=clockInfo(); const sNow=ci.t;
     return {seq:(cur?cur.seq:0)+1,phase:phase,
       turn:m.turn,turnUid:self.uidOf(m.turn)||'',
       balls:C.serializeBalls(m.balls),
@@ -1912,8 +1917,8 @@ function SinucaSession(transport,C,opts){
       /* prazo da vez no relógio do servidor (aim/place); shot/over/lobby = 0.
          actorUid/actionAt: quem escreveu — ação do oponente renova a
          atividade dele pro W.O. (tacada automática conta como ação!). */
-      turnDeadline:(phase==='aim'||phase==='place')?timerDeadlineFor(sNow,ts):0,
-      actorUid:self.myUid||'',actionAt:sNow,
+      turnDeadline:((phase==='aim'||phase==='place')&&ci.cal)?timerDeadlineFor(sNow,ts):0,
+      actorUid:self.myUid||'',actionAt:ci.cal?sNow:0,
       ballInHand:!!m.ballInHand,breakShot:!!m.breakShot,breakBy:m.breakBy||'host',shots:m.shots||0,
       lastShotBy:extra.lastShotBy!==undefined?extra.lastShotBy:(cur?cur.lastShotBy||'':''),
       lastShot:extra.lastShot||(cur?cur.lastShot:{by:'',angle:0,power:0,preHash:'',auto:false}),
@@ -1925,7 +1930,7 @@ function SinucaSession(transport,C,opts){
     const m=C.startOnlineMatch({racksToWin:self.racksToWin});
     return {seq:0,phase:'lobby',turn:'host',turnUid:self.myUid,
       balls:C.serializeBalls(m.balls),groups:{host:'',guest:''},scores:{host:0,guest:0},
-      rackNo:1,racksToWin:self.racksToWin,timerSec:normTimerSec(self.timerSec),turnDeadline:0,actorUid:self.myUid||'',actionAt:serverNow(),ballInHand:false,
+      rackNo:1,racksToWin:self.racksToWin,timerSec:normTimerSec(self.timerSec),turnDeadline:0,actorUid:self.myUid||'',actionAt:(function(){const ci=clockInfo();return ci.cal?ci.t:0;})(),ballInHand:false,
       breakShot:true,breakBy:'host',shots:0,lastShotBy:'',
       lastShot:{by:'',angle:0,power:0,preHash:'',auto:false},
       snapshot:{balls:[],outcome:{}},winner:'',rackWinner:'',matchOver:false,reason:''};
@@ -2045,33 +2050,46 @@ function SinucaSession(transport,C,opts){
     const st=self.state;
     if(!st||(st.phase!=='aim'&&st.phase!=='place')||!(st.timerSec>0)){ stopTimer(); return; }
     const key=st.seq+':'+st.phase+':'+st.turnUid+':'+st.turnDeadline;
-    if(key!==turnKey){ turnKey=key; firedKey=''; fallbackKey=''; fallbackDeadline=0; }
+    if(key!==turnKey){ turnKey=key; firedKey=''; fallbackKey=''; fallbackDeadline=0; fallbackCal=false; }
     const totalMs=st.timerSec*1000;
-    /* prazo: o do estado (servidor). Estado legado sem prazo: reserva local
-       calculada UMA vez por vez — nunca NaN, nunca recalculada a cada tick. */
+    const ci=clockInfo();
+    /* prazo: o do estado (servidor). Estado sem prazo (legado ou escrito sem
+       calibração): reserva local calculada UMA vez por vez — nunca NaN.
+       Se a reserva nasceu sem calibração e o offset chega depois, ela é
+       refeita UMA vez no relógio calibrado (senão o relógio torto do
+       aparelho continuaria mandando no disparo). */
     if(st.turnDeadline>0) deadline=st.turnDeadline;
     else{
-      if(fallbackKey!==key){ fallbackKey=key; fallbackDeadline=serverNow()+totalMs+TIMER_PAD_MS; }
+      if(fallbackKey!==key){ fallbackKey=key; fallbackCal=ci.cal; fallbackDeadline=ci.t+totalMs+TIMER_PAD_MS; }
+      else if(ci.cal&&!fallbackCal){ fallbackCal=true; fallbackDeadline=ci.t+totalMs+TIMER_PAD_MS; }
       deadline=fallbackDeadline;
     }
-    const ci=clockInfo();
     /* perdi >1s reproduzindo a tacada anterior? estendo meu prazo uma vez
        (escrita do dono da vez, permitida pelas regras) pra mirar os 25s cheios.
        Só logo após APLICAR o estado (primeiros 2s): prazo vencido com a aba
        em fundo NÃO estende — dispara a tacada automática. */
     const firstTick=(turnSeenKey!==key);
     if(firstTick){ turnSeenKey=key; turnSeenAt=now(); }
-    if(firstTick&&ci.cal&&!self.closed&&self.myTurn()&&st.turnDeadline>0&&deadline-ci.t<totalMs-1000){
+    /* dois re-carimbos do dono da vez, uma vez por vez (ekey estável):
+       (a) extensão: perdi >1s reproduzindo a tacada anterior — só no
+           primeiro tick, prazo vencido em fundo NÃO estende;
+       (b) calibração tardia: a vez nasceu sem prazo (escrita sem offset) —
+           assim que calibrar, carimba o prazo cheio no relógio do servidor.
+           Sem isso, a reserva local torta mandaria no disparo (P2 PR #15). */
+    const needsRestamp=ci.cal&&!self.closed&&self.myTurn()&&
+      ((st.turnDeadline===0)||(firstTick&&st.turnDeadline>0&&deadline-ci.t<totalMs-1000));
+    if(needsRestamp){
       /* chave estável da VEZ (não do seq): a própria extensão avança o seq,
          então chave por seq viraria loop de extensões */
       const ekey=st.turnUid+':'+st.phase+':'+(st.shots||0)+':'+(st.rackNo||1);
-      if(extendedKey!==ekey){
-        extendedKey=ekey;
+      if(extendedKey!==ekey&&now()-restampAt>2000){
+        extendedKey=ekey; restampAt=now();
         self._mutate(function(cur){
           if(cur.seq!==st.seq||cur.turnUid!==self.myUid) return null;
+          if(st.turnDeadline===0&&cur.turnDeadline>0) return null; /* já carimbado */
           const m=matchFromState(cur);
           return buildState(cur,m,cur.phase,{lastShot:cur.lastShot,lastShotBy:cur.lastShotBy,snapshot:cur.snapshot,reason:cur.reason});
-        }).catch(function(){});
+        }).catch(function(){ if(extendedKey===ekey) extendedKey=''; });
         emit('timer',{remainingMs:totalMs,totalMs:totalMs,myTurn:true,phase:st.phase,calibrated:true});
         return; /* novo prazo chega no próximo estado; não dispara neste tick */
       }
@@ -2630,10 +2648,10 @@ function syncSharedStats(isWin){
        recomputar o total, senão o Xixi some do agregado pra sempre */
     let xixi=(sh.xixiStars!=null)?+sh.xixiStars:null;
     if(xixi==null&&sh.totalStars!=null&&sh.bolicheStars!=null)
-      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0));
+      xixi=Math.max(0,(+sh.totalStars||0)-(+sh.bolicheStars||0)-(+sh.correStars||0)-(+sh.sinucaStars||0)-(+sh.dominoStars||0)-(+sh.unoStars||0));
     sh.sinucaStars=totalStars();
     if(xixi!=null)sh.xixiStars=xixi;
-    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+(+sh.correStars||0)+sh.sinucaStars+(+sh.dominoStars||0);
+    sh.totalStars=(+sh.xixiStars||0)+(+sh.bolicheStars||0)+(+sh.correStars||0)+sh.sinucaStars+(+sh.dominoStars||0)+(+sh.unoStars||0);
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
 }
