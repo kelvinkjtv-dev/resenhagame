@@ -614,6 +614,7 @@
 <script src="assets/voz-sitio-0.js"></script>
 <script src="assets/voz-sorvete1-0.js"></script>
 <script src="assets/voz-sorvete2-0.js"></script>
+<script src="assets/voz-sorveteiro-sabores-0.js"></script>
 <script src="assets/voz-te-peguei-0.js"></script>
 <script src="assets/voz-tonto-0.js"></script>
 <script src="assets/voz-vovo1-0.js"></script>
@@ -1228,7 +1229,8 @@ var VOICE_FILES={
   vovo1:__AUD["assets/voz-vovo1.mp3"], vovo2:__AUD["assets/voz-vovo2.mp3"],
   feirante:__AUD["assets/voz-feirante.mp3"], zeVenceu:__AUD["assets/voz-ze-venceu.mp3"],
   garcomGelada:__AUD["assets/voz-garcom-gelada.mp3"], garcomCaipirinha:__AUD["assets/voz-garcom-caipirinha.mp3"],
-  sorvete1:__AUD["assets/voz-sorvete1.mp3"], sorvete2:__AUD["assets/voz-sorvete2.mp3"]
+  sorvete1:__AUD["assets/voz-sorvete1.mp3"], sorvete2:__AUD["assets/voz-sorvete2.mp3"],
+  sorvete3:__AUD["assets/voz-sorveteiro-sabores.mp3"]
 };
 var VOICE_TEXT={
   passa:"Passa pra casa! Hoje tu não vai pro bar!",
@@ -1241,10 +1243,10 @@ var VOICE_TEXT={
 };
 var VOICE_DUR={passa:2.8,peguei:2.6,tonto:2.2,bike:2.1,sinal:2.2,feira:2.1,sitio:2.1,
   carrinho1:2.6,carrinho2:2.6,bebado:2.6,vovo1:3.6,vovo2:2.7,feirante:2.2,zeVenceu:1.8,
-  garcomGelada:2.6,garcomCaipirinha:2.2,sorvete1:2.9,sorvete2:2.8};
+  garcomGelada:2.6,garcomCaipirinha:2.2,sorvete1:2.9,sorvete2:2.8,sorvete3:7.0};
 var VOICE_PRI={peguei:3,zeVenceu:3,passa:2,bike:2,feira:2,sitio:2,sinal:2,tonto:2,
   carrinho1:1,carrinho2:1,bebado:1,vovo1:1,vovo2:1,feirante:1,garcomGelada:1,garcomCaipirinha:1,
-  sorvete1:1,sorvete2:1};
+  sorvete1:1,sorvete2:1,sorvete3:1};
 /* personagens e falas personalizáveis (configurações > vozes) */
 var VOICE_CHARS=[
   {id:"ze",nome:"Zé da Lata",emoji:"🍺",lines:[
@@ -1272,7 +1274,8 @@ var VOICE_CHARS=[
     {key:"garcomCaipirinha",label:"Oferecendo caipirinha",phrase:"Vai uma caipirinha, patrão?"}]},
   {id:"sorvete",nome:"Vendedor de Sorvete",emoji:"🍦",lines:[
     {key:"sorvete1",label:"Chamando pra praia",phrase:"Olha o sorvete! Picolé geladinho!"},
-    {key:"sorvete2",label:"Oferecendo o picolé",phrase:"Sorvete, patrão? Só cinco reais!"}]}
+    {key:"sorvete2",label:"Oferecendo o picolé",phrase:"Sorvete, patrão? Só cinco reais!"},
+    {key:"sorvete3",label:"Falando os sabores",phrase:"Tem napolitano, flocos, morango, leite condensado, nata goiaba e chocolate!"}]}
 ];
 /* animais: o som de cada um também é personalizável (mesmo fluxo de
    gravar/enviar; sem personalizar, toca o som procedural do jogo) */
@@ -2272,12 +2275,14 @@ function update(dt){
       var nearS=Math.abs((p.x+17)-(f.x+f.w/2))<350&&Math.abs((p.y+p.h)-f.y)<180;
       if(!nearS) f.voiced=false;
       else if(!f.voiced&&f.talkCool<=0){
-        var sk=(sorveteAlt%2===0)?"sorvete1":"sorvete2";
+        var sk=["sorvete1","sorvete2","sorvete3"][sorveteAlt%3];
         sfx.bell(); f.bellT=0.55;
         if(playVoice(sk)){
           f.voiced=true; sorveteAlt++; f.talkCool=9;
-          f.bubbleText=sk==="sorvete1"?"Olha o sorvete! Picolé geladinho! 🍦":"Sorvete, patrão? Só cinco reais! 🍦";
-          f.bubbleT=2.4;
+          f.bubbleText=sk==="sorvete1"?"Olha o sorvete! Picolé geladinho! 🍦":
+            sk==="sorvete2"?"Sorvete, patrão? Só cinco reais! 🍦":
+            "Tem napolitano, flocos, morango...! 🍦";
+          f.bubbleT=sk==="sorvete3"?6.5:2.4;
         }
       }
       /* picolé que cai do carrinho de vez em quando */
