@@ -21,20 +21,85 @@ body{font-family:"Baloo 2",system-ui,sans-serif;color:#fff7e8;background:#17102b
   user-select:none;-webkit-user-select:none;touch-action:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block;margin:0 auto}
-#fallback{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;font-weight:700}
+#loading{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;
+  background:radial-gradient(120% 90% at 50% -10%,#3a1c5e 0%,#17102b 55%,#0b0618 100%)}
+#loading .titulo{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:clamp(30px,8vw,54px);color:#ffd94d;text-shadow:0 4px 0 #5d2d05,0 8px 22px rgba(0,0,0,.6);letter-spacing:1px}
+#loading .sub{font-size:19px;font-weight:700;color:#fff3d6}
+#loading .barra{width:min(420px,80vw);height:18px;border-radius:999px;background:rgba(255,255,255,.14);border:2px solid rgba(242,193,78,.7);overflow:hidden}
+#loading .barra i{display:block;height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#ff8f00,#ffd93b);transition:width .35s ease}
+#loading .status{font-size:16px;font-weight:600;color:#cdbcf5;min-height:22px}
+#loading button{display:none;font-family:inherit;font-size:20px;font-weight:800;color:#3e2723;background:linear-gradient(180deg,#fff176,#ffb300);
+  border:2px solid rgba(255,255,255,.7);border-radius:16px;padding:12px 34px;box-shadow:0 5px 0 #c77400;cursor:pointer}
+#rotate-hint{position:fixed;top:0;left:0;right:0;z-index:9;display:none;justify-content:center;pointer-events:none;padding:10px}
+#rotate-hint span{background:rgba(23,16,43,.88);border:2px solid #f2c14e;color:#fff3d6;font-weight:800;font-size:16px;
+  padding:9px 18px;border-radius:999px;box-shadow:0 8px 22px rgba(0,0,0,.5);animation:gira 1.6s ease-in-out infinite}
+@keyframes gira{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.04)}}
+@media (orientation:portrait){#rotate-hint{display:flex}}
 </style>
 </head>
 <body>
 <div id="game"></div>
-<div id="fallback">🍺 Carregando o boteco...<br>Se não abrir, confere a internet e recarrega a página.</div>
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
-<script src="assets.js"></script>
+<div id="rotate-hint"><span>📱 Vira o celular deitado pra jogar melhor! 🍺</span></div>
+<div id="loading">
+  <div class="titulo">DEFENDE O BOTECO</div>
+  <div class="sub">🍺 Carregando o boteco...</div>
+  <div class="barra"><i id="loading-bar"></i></div>
+  <div class="status" id="loading-status">Abrindo as portas do bar...</div>
+  <button id="loading-retry" type="button">🔄 TENTAR DE NOVO</button>
+</div>
 <script>
 "use strict";
-if (typeof Phaser === "undefined" || typeof window.__DEFENDE_IMG === "undefined") {
-  document.getElementById("fallback").style.display = "flex";
-  throw new Error("Phaser/assets nao carregaram");
+// Carregador com reserva: o jogo NAO pode depender de um unico CDN.
+// Tenta jsDelivr -> cdnjs -> unpkg (com limite de tempo em cada um) e so
+// entao carrega as imagens e liga o jogo. Se tudo falhar, mostra o erro
+// com botao de tentar de novo em vez de tela preta.
+var __status = function (txt, pct) {
+  var el = document.getElementById("loading-status");
+  if (el) el.textContent = txt;
+  var bar = document.getElementById("loading-bar");
+  if (bar && pct != null) bar.style.width = pct + "%";
+};
+function __carregaScript(src, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var sc = document.createElement("script");
+    var timer = setTimeout(function () { cleanup(); reject(new Error("timeout " + src)); }, timeoutMs);
+    function cleanup() { clearTimeout(timer); sc.onload = sc.onerror = null; }
+    sc.onload = function () { cleanup(); resolve(); };
+    sc.onerror = function () { cleanup(); reject(new Error("erro " + src)); };
+    sc.src = src;
+    document.head.appendChild(sc);
+  });
 }
+function __falhou() {
+  __status("😱 Não consegui abrir o boteco. Confere a internet e tenta de novo!", 100);
+  var b = document.getElementById("loading-retry");
+  if (b) { b.style.display = "block"; b.onclick = function () { location.reload(); }; }
+}
+function __boot() {
+  if (typeof Phaser === "undefined" || typeof window.__DEFENDE_IMG === "undefined") { __falhou(); return; }
+  __status("Boteco aberto! 🍺", 100);
+  try { __jogo(); } catch (e) { __falhou(); }
+}
+(function __iniciar() {
+  var cdns = [
+    "https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js",
+    "https://unpkg.com/phaser@3.60.0/dist/phaser.min.js"
+  ];
+  var i = 0;
+  function tentaPhaser() {
+    if (typeof Phaser !== "undefined") return carregaAssets();
+    if (i >= cdns.length) return __falhou();
+    __status("Chamando o garçom... (" + (i + 1) + "/" + cdns.length + ")", 18 + i * 14);
+    __carregaScript(cdns[i++], 9000).then(tentaPhaser, tentaPhaser);
+  }
+  function carregaAssets() {
+    __status("Gelando as garrafas... 🍾", 62);
+    __carregaScript("assets.js", 20000).then(__boot, __falhou);
+  }
+  tentaPhaser();
+})();
+function __jogo() {
 
 // ── Defende o Boteco v2 — arte pintada ──────────────────────────────────
 // Defensores são PESSOAS jogando garrafa e coisa de boteco. Ondas de
@@ -217,6 +282,8 @@ class Cena extends Phaser.Scene {
     texto(this, W / 2, H / 2 - 60, "🍺 Carregando o boteco...", 34);
   }
   create() {
+    var ld = document.getElementById("loading");
+    if (ld) ld.style.display = "none";
     this.save = lerSave();
     this.gerarProjeteis();
     this.input.on("pointerdown", () => Som.init());
@@ -247,6 +314,7 @@ class Cena extends Phaser.Scene {
     this.tweens.killAll();
     this.time.removeAllEvents();
     this.estado = null;
+    this.avisoTxt = null; this.popupTorre = null; this.popupPausa = null; this.torreAberta = null;
   }
   fundoKeyart(escurecer) {
     const img = this.add.image(W / 2, H / 2, "keyart").setDisplaySize(W, H);
@@ -266,7 +334,15 @@ class Cena extends Phaser.Scene {
   // ── Menu ──
   mostrarMenu() {
     this.limpar();
+    this.cameras.main.fadeIn(320, 11, 6, 24);
     this.fundoKeyart(0);
+    // poeira dourada flutuando sobre a arte
+    this.add.particles(0, 0, "ponto", {
+      x: { min: 0, max: W }, y: { min: 0, max: H },
+      lifespan: { min: 2600, max: 5200 }, speedY: { min: -16, max: -5 }, speedX: { min: -7, max: 7 },
+      scale: { start: 0.55, end: 0 }, alpha: { start: 0.55, end: 0 },
+      tint: 0xffd94d, frequency: 260, emitting: true
+    }).setDepth(1);
     const g = this.add.graphics();
     g.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.55, 0.55);
     g.fillRect(0, H - 300, W, 300);
@@ -274,6 +350,7 @@ class Cena extends Phaser.Scene {
     g.fillRect(0, 0, W, 210);
     const titulo = texto(this, W / 2, 82, "DEFENDE O BOTECO", 84, "#ffd94d", '"Luckiest Guy", sans-serif');
     titulo.setStroke("#5d2d05", 10).setShadow(4, 5, "rgba(0,0,0,0.6)", 3);
+    this.tweens.add({ targets: titulo, y: 76, scaleX: 1.02, scaleY: 1.02, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     texto(this, W / 2, 148, "Não deixa ninguém beber fiado no Bar do Zé! 🍺", 30, "#fff3d6");
     texto(this, W / 2, 192, "⭐ " + totalEstrelas(this.save) + " / 9 estrelas" + (TEST_UNLOCK_ALL ? "   ·   🧪 TESTE: fases liberadas" : ""), 25, "#ffe9a8");
     botaoMadeira(this, W / 2 - 230, H - 92, 400, 84, "▶  JOGAR", () => this.mostrarFases(), { verde: true, tamanho: 42 });
@@ -303,6 +380,7 @@ class Cena extends Phaser.Scene {
   }
   mostrarFases() {
     this.limpar();
+    this.cameras.main.fadeIn(260, 11, 6, 24);
     this.fundoKeyart(0.5);
     texto(this, W / 2, 74, "ESCOLHE A FASE", 56, "#ffd94d", '"Luckiest Guy", sans-serif').setStroke("#5d2d05", 8);
     texto(this, W / 2, 122, "⭐ " + totalEstrelas(this.save) + " / 9 estrelas", 26, "#ffe9a8");
@@ -331,6 +409,7 @@ class Cena extends Phaser.Scene {
   // ── Jogo ──
   iniciarFase(idx) {
     this.limpar();
+    this.cameras.main.fadeIn(300, 11, 6, 24);
     const f = FASES[idx];
     this.estado = "jogo";
     this.faseIdx = idx; this.fase = f;
@@ -354,6 +433,9 @@ class Cena extends Phaser.Scene {
       const g = this.add.graphics().setDepth(2);
       g.lineStyle(3, 0xffd94d, 0.85); g.strokeEllipse(c[0], c[1], 92, 40);
       g.fillStyle(0xffd94d, 0.10); g.fillEllipse(c[0], c[1], 92, 40);
+      const mais = texto(this, c[0], c[1] - 30, "＋", 30, "#ffd94d").setDepth(2).setAlpha(0.9);
+      this.tweens.add({ targets: mais, y: c[1] - 40, alpha: 0.45, duration: 750, yoyo: true, repeat: -1 });
+      g.mais = mais;
       this.tweens.add({ targets: g, alpha: 0.35, duration: 750, yoyo: true, repeat: -1 });
       return g;
     });
@@ -475,7 +557,7 @@ class Cena extends Phaser.Scene {
     const torre = { tipo, def, pad, spr, sombra, pips, nivel: 1, investido: def.custo, recarga: 0, escalaBase: spr.scaleX };
     pad.torre = torre;
     this.torres.push(torre);
-    this.aneis[i].setVisible(false);
+    this.aneis[i].setVisible(false); if (this.aneis[i].mais) this.aneis[i].mais.setVisible(false);
     spr.setScale(spr.scaleX * 0.4, spr.scaleY * 0.4);
     this.tweens.add({ targets: spr, scaleX: torre.escalaBase, scaleY: torre.escalaBase, duration: 260, ease: "Back.easeOut" });
     this.explosao(pad.x, pad.y - 30, 0xffd94d, 14);
@@ -520,7 +602,7 @@ class Cena extends Phaser.Scene {
       this.explosao(torre.pad.x, torre.pad.y - 40, 0xffd94d, 12);
       torre.spr.destroy(); torre.sombra.destroy(); torre.pips.destroy();
       torre.pad.torre = null;
-      this.aneis[this.pads.indexOf(torre.pad)].setVisible(true);
+      const anelVolta = this.aneis[this.pads.indexOf(torre.pad)]; anelVolta.setVisible(true); if (anelVolta.mais) anelVolta.mais.setVisible(true);
       this.torres = this.torres.filter(t => t !== torre);
       Som.moeda(); this.fecharTorreAberta(); this.atualizarHud();
     }, { tamanho: 25 });
@@ -651,7 +733,7 @@ class Cena extends Phaser.Scene {
       if (torre.def.proj === "garrafa") spr.setScale(0.9);
       if (torre.def.proj === "nota") spr.setScale(1.15);
       if (torre.def.proj === "vento") spr.setScale(1.3);
-      this.projeteis.push({ spr, alvo, torre, dano: st.dano, vel: torre.def.projVel });
+      this.projeteis.push({ spr, alvo, torre, dano: st.dano, vel: torre.def.projVel, rastro: 0 });
       Som[torre.def.som]();
       this.tweens.add({ targets: torre.spr, scaleX: torre.escalaBase * 1.07, scaleY: torre.escalaBase * 0.94, duration: 70, yoyo: true });
     }
@@ -665,6 +747,13 @@ class Cena extends Phaser.Scene {
       const tx = pr.alvo.spr.x, ty = pr.alvo.spr.y - pr.alvo.def.altura * 0.55;
       const dx = tx - pr.spr.x, dy = ty - pr.spr.y;
       const dist = Math.hypot(dx, dy), passo = pr.vel * dt;
+      pr.rastro -= dt;
+      if (pr.rastro <= 0) {
+        pr.rastro = 0.045;
+        const gota = this.add.image(pr.spr.x, pr.spr.y, "ponto").setDepth(895).setAlpha(0.5).setScale(0.55);
+        gota.setTint(pr.torre.def.proj === "nota" ? 0xff5fa2 : pr.torre.def.proj === "vento" ? 0xbfe8ff : 0xffd94d);
+        this.tweens.add({ targets: gota, alpha: 0, scaleX: 0.1, scaleY: 0.1, duration: 260, onComplete: () => gota.destroy() });
+      }
       if (pr.torre.def.proj === "garrafa") pr.spr.rotation += dt * 11;
       if (pr.torre.def.proj === "tampinha") pr.spr.rotation += dt * 16;
       if (pr.torre.def.proj === "vento") pr.spr.rotation -= dt * 9;
@@ -796,6 +885,7 @@ new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: [Cena]
 });
+}
 </script>
 </body>
 </html>
