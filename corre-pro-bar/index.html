@@ -186,6 +186,15 @@
     .menu-bottom{justify-content:center;margin-top:0;flex:1}
     .big-btn{font-size:32px;padding:18px 20px}
   }
+  /* Desktop largo: arte e botões maiores, sem metade da tela vazia */
+  @media (orientation:landscape) and (min-width:1100px){
+    .menu-art{width:58%;top:0}
+    .menu-bottom{padding-right:max(48px,5vw);gap:16px}
+    .big-btn{width:min(440px,40vw);font-size:36px;padding:20px 24px}
+    .btn-row{width:min(440px,40vw)}
+    .mid-btn{font-size:22px;min-height:64px}
+    .menu-chip{font-size:17px;padding:5px 16px}
+  }
   .panel-screen{background:linear-gradient(180deg,#2a1854,#17102b)}
   .panel-head{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 4px}
   .panel-head h2{margin:0;font-size:clamp(21px,5vw,32px);font-weight:800;color:#ffd54f;
@@ -577,7 +586,7 @@ function COR(x,y){ return {type:"corote",x:x,y:y}; }
 function CAC(x,y){ return {type:"cachaca",x:x,y:y}; }
 
 var LEVELS = [
-{ nome:"Rua do bairro", tema:"rua", tempo:45, largura:2850, goalX:2600,
+{ nome:"Rua do bairro", tema:"rua", tempo:55, largura:2850, goalX:2600,
   plats:[G(-120,920),G(890,760),G(1760,1090),CR(520,394),P(600,326,160),P(1900,348,170),P(2140,286,160),CR(2380,394)],
   cans:[].concat(line(300,392,4),arc(800,392,3,90),line(1150,392,3),line(618,282,3),arc(1650,392,3,110),line(2160,242,3),line(2430,392,3)),
   foes:[dog(1220,1060,1420,55),vovo(2050,1960,2300,36,-1)],
@@ -1511,7 +1520,7 @@ function cloneLevel(i){
 function startLevel(i,opts){
   S.level=i;
   var L=cloneLevel(i);
-  G={ L:L, t:0, timeLeft:L.tempo, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false,
+  G={ L:L, t:0, timeLeft:L.tempo, started:false, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false,
       spawnX:70, camX:0, camY:60, shake:0, particles:[], floaters:[],
       coffee:0, beer:0, slowT:0, slowCap:9999, slowKind:null, seenCorote:false, seenCachaca:false,
       lastTickSec:-1, wife:null,
@@ -1766,8 +1775,9 @@ function update(dt){
     if(performance.now()/1000>animalPending.until) animalPending=null;
     else animalTry(animalPending.name,true);
   }
+  if(!G.started&&(input.left||input.right||input.jump)) G.started=true;
   if(G.endless) endlessTick(dt);
-  else G.timeLeft-=dt;
+  else if(G.started) G.timeLeft-=dt;
   var sec=Math.ceil(G.timeLeft);
   if(sec<=5&&sec>0&&sec!==G.lastTickSec){ G.lastTickSec=sec; sfx.tick(); }
   if(G.timeLeft<=0){ G.timeLeft=0; updateHUD(); loseGame("tempo"); return; }
@@ -2305,7 +2315,7 @@ function update(dt){
     }
   });
   /* a esposa perseguindo */
-  if(G.wife){ updateWife(dt); if(S.screen!=="playing") return; }
+  if(G.wife&&(G.started||G.endless)){ updateWife(dt); if(S.screen!=="playing") return; }
   /* chegou no bar */
   if(!G.endless&&p.x+p.w>L.goalX+56){ winGame(); return; }
 
@@ -4776,6 +4786,11 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
     setChar:function(id){ voiceCharSel=id; },
     get customBuf(){ return customBuf; }, get customDur(){ return customDur; },
     get recState(){ return recState; } } };
+</script>
+<script>
+/* Conquista do hub "Jogou os cinco jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouCorre){sh.jogouCorre=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
 </script>
 </body>
 </html>

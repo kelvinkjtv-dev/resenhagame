@@ -301,7 +301,7 @@
       .meta .star { color: #ffd93b; }
       .selo {
         position: absolute;
-        top: 8px; left: 8px;
+        top: 8px; right: 8px;
         padding: 4px 12px;
         border-radius: 999px;
         background: linear-gradient(180deg, #ff7043, #e64a19);
@@ -310,8 +310,12 @@
         font-weight: 700;
         letter-spacing: 1.2px;
         box-shadow: 0 4px 10px rgba(0,0,0,.4);
-        transform: rotate(-4deg);
+        transform: rotate(3deg);
         z-index: 2;
+      }
+      .selo.online {
+        background: linear-gradient(180deg, #37b24d, #1e7d32);
+        letter-spacing: .8px;
       }
 
       .play {
@@ -553,6 +557,18 @@
         .badge { min-height: 76px; }
       }
 
+      /* Desktop / telas largas: grade de cartões usando a largura toda */
+      @media (min-width: 900px) and (min-height: 561px) {
+        .hub { max-width: 1180px; }
+        .games {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+          align-content: start;
+        }
+        .card { height: auto; min-height: 152px; }
+        .mission, .achievements { width: 100%; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .card, .modal { animation: none; }
         .card, .capa img, .play, .install-button, .progress-fill { transition: none; }
@@ -694,6 +710,11 @@
         correStars: statsBrutos ? limitar(statsBrutos.correStars, 90) : 0,
         sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
         dominoStars: statsBrutos ? limitar(statsBrutos.dominoStars, 36) : 0,
+        jogouXixi: !!(statsBrutos && statsBrutos.jogouXixi),
+        jogouBoliche: !!(statsBrutos && statsBrutos.jogouBoliche),
+        jogouCorre: !!(statsBrutos && statsBrutos.jogouCorre),
+        jogouSinuca: !!(statsBrutos && statsBrutos.jogouSinuca),
+        jogouDomino: !!(statsBrutos && statsBrutos.jogouDomino),
         totalStars: 0
       };
       // Total do hub: soma das estrelas dos cinco jogos (96 + 72 + 90 + 72 + 36).
@@ -788,8 +809,9 @@
       // põe o link e muda "emBreve" pra false. A cor pode ser:
       // "verde", "laranja" ou "roxo". Todo jogo novo nasce com o botão de
       // voltar pro hub dentro dele.
-      // selo "🧪 TESTE": os jogos estão em teste (os 4 primeiros com TEST_UNLOCK_ALL ligado);
-      // ao voltar ao normal, trocar os selos de volta pra null.
+      // selo: aparece no canto do cartão. "🌐 ONLINE" anuncia o modo online
+      // da sinuca e do dominó. As fases seguem todas abertas pra teste
+      // (TEST_UNLOCK_ALL dentro dos jogos) — aqui é só o visual do cartão.
       var JOGOS = [
         {
           nome: "Xixi Certeiro",
@@ -802,7 +824,7 @@
           link: "xixi-certeiro/",
           cor: "verde",
           emBreve: false,
-          selo: "🧪 TESTE"
+          selo: null
         },
         {
           nome: "Boliche do Boteco",
@@ -815,7 +837,7 @@
           link: "boliche-do-boteco/",
           cor: "laranja",
           emBreve: false,
-          selo: "🧪 TESTE"
+          selo: null
         },
         {
           nome: "Corre pro Bar",
@@ -829,7 +851,7 @@
           link: "corre-pro-bar/",
           cor: "roxo",
           emBreve: false,
-          selo: "🧪 TESTE"
+          selo: null
         },
         {
           nome: "Sinuca do Boteco",
@@ -842,7 +864,8 @@
           link: "sinuca-do-boteco/",
           cor: "azul",
           emBreve: false,
-          selo: "🧪 TESTE"
+          selo: "🌐 ONLINE",
+          seloClasse: "online"
         },
         {
           nome: "Dominó do Boteco",
@@ -855,7 +878,8 @@
           link: "domino-do-boteco/",
           cor: "marrom",
           emBreve: false,
-          selo: "🧪 TESTE"
+          selo: "🌐 ONLINE",
+          seloClasse: "online"
         }
       ];
 
@@ -928,7 +952,7 @@
 
         if (jogo.selo) {
           var selo = document.createElement("span");
-          selo.className = "selo";
+          selo.className = "selo" + (jogo.seloClasse ? " " + jogo.seloClasse : "");
           selo.textContent = jogo.selo;
           card.appendChild(selo);
         }
@@ -938,7 +962,7 @@
       container.appendChild(cardsFrag);
 
       // ── Conquistas ────────────────────────────────────────────────────────
-      var jogouOsCinco = (stats.xixiStars > 0 ? 1 : 0) + (stats.bolicheStars > 0 ? 1 : 0) + (stats.correStars > 0 ? 1 : 0) + (stats.sinucaStars > 0 ? 1 : 0) + (stats.dominoStars > 0 ? 1 : 0);
+      var jogouOsCinco = ((stats.jogouXixi || stats.xixiStars > 0) ? 1 : 0) + ((stats.jogouBoliche || stats.bolicheStars > 0) ? 1 : 0) + ((stats.jogouCorre || stats.correStars > 0) ? 1 : 0) + ((stats.jogouSinuca || stats.sinucaStars > 0) ? 1 : 0) + ((stats.jogouDomino || stats.dominoStars > 0) ? 1 : 0);
       var CONQUISTAS = [
         { nome: "Primeira vitória", icone: "✓", atual: Math.min(stats.totalWins, 1), meta: 1 },
         { nome: "10 vitórias", icone: "10", atual: Math.min(stats.totalWins, 10), meta: 10 },
