@@ -1135,7 +1135,9 @@
       var nickInput = document.getElementById("nick-input");
       var avaGrid = document.getElementById("ava-grid");
       function avatarImgHTML(id) {
-        return AVATAR_EMOJIS[id] + '<img data-img="assets/avatar-' + id + '.png" src="' + ((window.__IMG && __IMG["assets/avatar-" + id + ".png"]) || "") + '" alt="" onerror="this.remove()">';
+        var chave = "assets/avatar-" + id + ".png";
+        var u = (window.__IMG && __IMG[chave]) || (!window.__RG_DEFER_IMGS__ ? chave : "");
+        return AVATAR_EMOJIS[id] + '<img data-img="' + chave + '"' + (u ? ' src="' + u + '"' : '') + ' alt="" onerror="if(this.getAttribute(\'src\'))this.remove()">';
       }
       function pintarPerfil() {
         profileAva.innerHTML = avatarImgHTML(perfil.avatarId);
