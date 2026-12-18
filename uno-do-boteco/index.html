@@ -4962,5 +4962,10 @@ window.UnoTest={
   UnoOnline:UnoOnline, hostClipStore:hostClipStore
 };
 </script>
+<script>
+/* Conquista do hub "Jogou os seis jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouUno){sh.jogouUno=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
+</script>
 </body>
 </html>

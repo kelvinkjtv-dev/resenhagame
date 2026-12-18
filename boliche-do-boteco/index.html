@@ -45,7 +45,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;z-index:2;width:min(90vw,370px)}
 .menuBtns .bigbtn{width:100%}
 #btnPlay{grid-column:1/-1}
-.menuBtns .bigbtn.alt,.menuBtns .bigbtn.tourney{font-size:clamp(16px,4.6vmin,21px);padding:11px 4px}
+.menuBtns .bigbtn.alt,.menuBtns .bigbtn.tourney{font-size:clamp(14px,4vmin,18px);padding:11px 4px;white-space:nowrap}
 .bigbtn.tourney{background:linear-gradient(#c77dff,#7b2cbf);color:#fff;border-bottom-color:#4a148c}
 #menuStars{font-size:clamp(15px,4vmin,19px);font-weight:800;color:#ffd94d;text-shadow:0 2px 4px #000;position:relative;z-index:2;text-align:center;max-width:94vw}
 #hubLink,#fullBtnMenu{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));color:#ffcf87;font-weight:800;font-size:15px;
@@ -133,6 +133,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #forceFill{position:absolute;left:0;top:0;bottom:0;width:30%;
   background:linear-gradient(90deg,#37b24d,#ffd94d 55%,#ff7b1c 80%,#e03131)}
 #forceMeter .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.6%,rgba(0,0,0,.35) 9.6% 10%)}
+#forceMeter .danger{position:absolute;top:0;bottom:0;left:92%;width:8%;
+  background:repeating-linear-gradient(45deg,rgba(224,49,49,.85) 0 6px,rgba(90,0,0,.85) 6px 12px);
+  border-left:2px solid #fff3d6}
 #rollRow{display:flex;margin-top:8px}
 #rollBtn{flex:1;height:60px;border-radius:999px;font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:29px;
   background:radial-gradient(circle at 35% 30%,#ffe066,#ff9d1c 65%,#e06f00);color:#4a1e00;
@@ -291,7 +294,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <div class="lab"><span>FORÇA</span><span class="val" id="forceVal">30%</span></div>
     <div class="meterRow">
       <button class="pm" id="forceMinus" aria-label="Menos força">−</button>
-      <div id="forceMeter"><div id="forceFill"></div><div class="ticks"></div></div>
+      <div id="forceMeter"><div id="forceFill"></div><div class="danger" title="Força demais: a bola pula por cima!"></div><div class="ticks"></div></div>
       <button class="pm" id="forcePlus" aria-label="Mais força">+</button>
     </div>
     <button id="goldenBtn">✨ Bola dourada (1x)</button>
@@ -380,7 +383,7 @@ function tri(cx,baseY,rows,gap,goldAt){
 }
 function rowOf(xs,y){return xs.map(x=>[x,y]);}
 const LEVELS=[
- {name:"Aquecimento no Balcão",L:10,meta:3,s2:5,s3:6,hint:"Mira no meio e manda ver!",
+ {name:"Aquecimento no Balcão",L:10,meta:3,s2:5,s3:6,hint:"Mira no meio! Força demais faz a bola pular por cima!",
   pins:tri(0,7.6,3,0.52)},
  {name:"Fileira da Resenha",L:10,meta:4,s2:6,s3:7,hint:"Duas fileiras, sem pressa.",
   pins:rowOf([-0.66,-0.22,0.22,0.66],7.7).concat(rowOf([-0.44,0,0.44],8.35))},
@@ -1274,11 +1277,9 @@ function buildLevels(){
 
 /* ================= GAME FLOW ================= */
 function randomAim(){
-  const lvl=LEVELS[G.level];
-  let sign=Math.random()<0.5?-1:1;
-  if(lvl.oil)sign=Math.sign(lvl.oil.ax); // curva pra fora, nunca pro meio
-  G.dir=Math.round(sign*(11+Math.random()*15));
-  G.force=Math.round(Math.random()<0.5?15+Math.random()*17:80+Math.random()*18);
+  /* Primeira bola: mira no meio da pista, força média. Nas seguintes,
+     mantém o ajuste do jogador (sem sortear de novo a cada bola). */
+  if(G.ballsLeft>=3){G.dir=0;G.force=55;}
   updateControls();
 }
 function startLevel(i,keepTourney,opts){
@@ -1433,7 +1434,7 @@ function endLevel(){
   if(G.points>=lvl.s3||G.strikeBall)stars=3;
   if(stars>S.stars[G.level]){S.stars[G.level]=stars;store.save();}
   if(stars>0)registerWin();
-  if(stars>0){if(!G.strikeBall)seqWin();}else seqLose();
+  if(stars>0){if(!G.strikeBall&&G.down.every(Boolean))seqWin();else if(!G.down.every(Boolean))showPhrase(pick(PHRASES.good),1800);}else seqLose();
   if(G.mode==='tournament'&&G.tourney){endTournamentPhase(stars);return;}
   $('popTitle').textContent=stars===0?'Não foi dessa vez':(G.strikeBall?'STRIKE DO BOTECO!':'Fase completa!');
   const spans=$('popStars').children;
@@ -1456,7 +1457,7 @@ function updateControls(){
   G.force=Math.max(0,Math.min(100,Math.round(G.force)));
   $('dirVal').textContent=(G.dir<0?'◀ ':'')+Math.abs(G.dir)+'°'+(G.dir>0?' ▶':'');
   $('dirArrow').style.transform='translate(-50%,-50%) rotate('+G.dir+'deg)';
-  $('forceVal').textContent=G.force+'%';
+  $('forceVal').textContent=G.force+'%'+(G.force>=92?' ⚠️ pula!':'');
   $('forceFill').style.width=G.force+'%';
 }
 function dragMeter(el,fn){
@@ -1512,9 +1513,10 @@ function refreshDragHint(){
   el.addEventListener('pointercancel',end);
 })();
 function holdBtn(el,fn){
-  let iv=null;
-  const start=e=>{e.preventDefault();fn();iv=setInterval(fn,90);};
-  const stop=()=>{clearInterval(iv);iv=null;};
+  let iv=null,delay=110;
+  const tick=()=>{fn();delay=Math.max(35,delay-12);iv=setTimeout(tick,delay);};
+  const start=e=>{e.preventDefault();fn();delay=110;iv=setTimeout(tick,380);};
+  const stop=()=>{clearTimeout(iv);iv=null;};
   el.addEventListener('pointerdown',start);
   el.addEventListener('pointerup',stop);el.addEventListener('pointerleave',stop);
   el.addEventListener('pointercancel',stop);
@@ -2547,6 +2549,11 @@ window.BB={LEVELS,simulate,makeSim,launch,stepSim,G,S,startLevel,startTournament
       buffers:Object.keys(voiceBuffers).length,
       primed:Object.keys(voicePrimed).filter(k=>voicePrimed[k]).length}),
     files:VOICE_FILES,dur:VOICE_DUR}};
+</script>
+<script>
+/* Conquista do hub "Jogou os cinco jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouBoliche){sh.jogouBoliche=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
 </script>
 </body>
 </html>

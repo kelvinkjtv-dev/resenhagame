@@ -287,6 +287,15 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   #btnDraw,#btnPass{min-height:40px;padding:6px 14px}
   #handWrap{padding:4px 6px calc(4px + max(env(safe-area-inset-bottom,0px),0px))}
 }
+@media (min-width:1100px){
+  #menu{gap:18px}
+  #menu .cover{width:min(38vmin,340px)}
+  .menuBtns{width:min(92vw,880px);gap:14px}
+  .menuBtns .bigbtn{padding:16px 10px}
+  .menuBtns .bigbtn.alt,.menuBtns .bigbtn.bot{font-size:22px;padding:14px 6px}
+  #menuStars{font-size:21px}
+  #menuRecord{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -5864,6 +5873,11 @@ function showOwnEmote(v){ const el=$('ownEmote'); el.textContent=v; el.classList
   const salaParam=new URLSearchParams(location.search).get('sala');
   if(salaParam){ $('codeInput').value=salaParam.toUpperCase().slice(0,4); enterOnline(); }
 })();
+</script>
+<script>
+/* Conquista do hub "Jogou os cinco jogos": marca este jogo como jogado
+   no primeiro toque/tecla, nas estatísticas compartilhadas. */
+(function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouDomino){sh.jogouDomino=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
 </script>
 </body>
 </html>
