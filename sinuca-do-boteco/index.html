@@ -157,6 +157,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   background:linear-gradient(rgba(74,30,0,.94),rgba(32,13,0,.94));border:3px solid #ffb340;
   box-shadow:0 16px 42px rgba(0,0,0,.65),0 0 0 3px rgba(122,60,0,.65);opacity:0;transition:opacity .18s,transform .18s}
 #bankBanner.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1);pointer-events:auto;cursor:pointer}
+/* online é mesa clássica: UI de "pela tabela" (solo) nunca aparece */
+#game.online #bankBanner{display:none!important}
+#game.online .bankBadge{display:none!important}
 #bankBanner .bbTitle{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:clamp(25px,7vw,42px);line-height:1.05;color:#ffd94d;
   text-shadow:0 3px 0 #b85e00,0 6px 16px rgba(0,0,0,.65)}
 #bankBanner .bbSub{margin-top:4px;font-weight:800;font-size:clamp(15px,4.2vw,20px);line-height:1.25;color:#fff3d6;text-shadow:0 2px 3px #000}
@@ -1006,7 +1009,7 @@ function botChoose(m,rng){
 function groupOf(n){if(n>=1&&n<=7)return 'solid';if(n>=9&&n<=15)return 'stripe';return null;}
 function rack15(){
   const balls=[mkBall(0,200,200)];
-  const cx=590,cy=200,gap=2*R+0.6;
+  const cx=590,cy=200,gap=2*R+0.12;
   /* 8 no centro da 3ª fileira; cantos da última fileira de grupos
      diferentes: 7 (lisa) e 15 (listrada) */
   const layout=[[1],[9,2],[10,8,3],[4,11,5,12],[7,6,14,13,15]];
@@ -1132,14 +1135,17 @@ function nextOnlineRack(m){
   return nm;
 }
 /* ---- simulação com frames p/ reprodução sincronizada ---- */
-function simulateFrames(ballsIn,obs,angle,power01){
+function simulateFrames(ballsIn,obs,angle,power01,opts){
   const balls=cloneBalls(ballsIn);
   const cue=balls.find(b=>b.n===0);
   const ev={pocketed:[],scratch:false,firstHit:null,events:[],broke:null};
   const snap=t=>({t:t,pos:balls.map(b=>[Math.round(b.x*100)/100,Math.round(b.y*100)/100,b.active?1:0])});
   const frames=[snap(0)];
   if(!cue||!cue.active)return{balls,ev,frames,time:0};
-  const sp=speedOf(power01);
+  /* saída online: o triângulo de 15 bolas precisa de mais energia pra abrir
+     (medido: sem reforço o deslocamento médio era ~69px e o triângulo ficava
+     quase fechado; com 1.65x vai a ~155px, parecido com a saída do Tião) */
+  const sp=speedOf(power01)*((opts&&opts.breakShot)?1.65:1);
   cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
   const dt=1/480;let t=0,steps=0,evSeen=0;
   while(t<16&&!allStopped(balls)){
@@ -1203,27 +1209,22 @@ const EMOTES=[
   {kind:'phrase',value:'Boa tacada!'},{kind:'phrase',value:'Pela tabela!'},
   {kind:'phrase',value:'Errou feio!'},{kind:'phrase',value:'Encaçapa essa!'}];
 function illegal(msg){ const e=new Error(msg||'jogada ilegal'); e.code='illegal'; return e; }
-/* ---------- cronômetro por jogada (online) ----------
-   Cada turno tem um prazo (turnDeadline, em ms do relógio do SERVIDOR).
-   Quem escreve a transição carimba o prazo do próximo jogador; o cliente
-   do jogador da vez executa a jogada automática ao expirar. */
-const TURN_SECONDS_OPTIONS=[10,20,30,0];
-const TURN_SECONDS_DEFAULT=20;
-const TURN_ANIM_PAD_MS=500; /* folga pra animação da jogada anterior resolver */
-function normTurnSeconds(v){ v=Number(v); if(v===0) return 0; if(v===10||v===20||v===30) return v; return TURN_SECONDS_DEFAULT; }
-/* turnSeconds do estado público: ausente (sala antiga) = cronômetro desligado */
-function pubTurnSeconds(pub){ if(!pub||pub.turnSeconds===undefined||pub.turnSeconds===null) return 0; return normTurnSeconds(pub.turnSeconds); }
-function turnDeadlineFor(nowServer,turnSeconds){ const ts=normTurnSeconds(turnSeconds); return ts>0?(nowServer||0)+ts*1000+TURN_ANIM_PAD_MS:0; }
-function stampTurnDeadline(np,nowServer){
-  if(np.status==='playing') np.turnDeadline=turnDeadlineFor(nowServer,pubTurnSeconds(np));
-  else np.turnDeadline=0;
-  return np;
-}
-/* jogada automática do timeout: uniforme entre as jogadas legais
-   (a abertura forçada com a maior carroça já vem filtrada do legalMoves) */
-function randomLegalMove(C,view,rng){
-  const ms=C.legalMoves(view,0); if(!ms.length) return null;
-  return ms[Math.floor((rng||Math.random)()*ms.length)];
+/* ---------- cronômetro por tacada (online) ----------
+   Cada vez (aim/place) tem um prazo (turnDeadline, em ms do relógio do
+   SERVIDOR) carimbado por quem escreve o estado. Os dois clientes contam
+   do MESMO prazo com o offset calibrado — nunca de um relógio local solto
+   (foi assim que nasceu o "NaNs": prazo local + total divergente).
+   Ao expirar, o cliente do jogador da vez taca EXATAMENTE na posição da
+   tela (mira/força/fantasma do instante), via autoShotProvider. */
+const TIMER_SECONDS_OPTIONS=[0,15,25,40];
+const TIMER_SECONDS_DEFAULT=25;
+const TIMER_PAD_MS=100; /* folga mínima de sincronização; quem perdeu tempo
+   reproduzindo a tacada anterior estende o próprio prazo uma vez (armTimer) */
+function normTimerSec(v){ v=Number(v); return TIMER_SECONDS_OPTIONS.indexOf(v)>=0?v:TIMER_SECONDS_DEFAULT; }
+function timerDeadlineFor(serverMs,timerSec){
+  const ts=normTimerSec(timerSec);
+  if(ts<=0||!isFinite(serverMs)) return 0;
+  return serverMs+ts*1000+TIMER_PAD_MS;
 }
 /* ---------- SSE (Server-Sent Events do RTDB) ---------- */
 function makeSSEParser(onEvent){
@@ -1825,7 +1826,7 @@ function SinucaSession(transport,C,opts){
   this.transport=transport; this.C=C;
   this.onEvent=opts.onEvent||function(){};
   this.onPlayback=opts.onPlayback||null; /* (sim,ctx)->Promise: resolve no fim da reprodução */
-  this.autoShotProvider=opts.autoShot||null; /* ()->{angle,power} no timeout */
+  this.autoShotProvider=opts.autoShot||null; /* ()->{angle,power,place?} no timeout: posição exata da tela */
   this.code=null; this.myRole=null; this.myUid=null; this.myName=''; this.oppUid=null; this.oppName='';
   this.voiceShare=true; this.timerSec=25; this.racksToWin=1;
   this.meta=null; this.state=null; this.match=null;
@@ -1837,24 +1838,38 @@ function SinucaSession(transport,C,opts){
   this.oppRole=function(){ return self.myRole==='host'?'guest':'host'; };
   this.uidOf=function(role){ return role==='host'?self.hostUid():(self.meta?self.meta.guestUid||null:null); };
   this.myTurn=function(){ return !!(self.state&&self.state.turnUid&&self.state.turnUid===self.myUid); };
-  function serverNow(){
-    if(opts.serverNow) return opts.serverNow();
-    if(transport.serverNow){ const v=transport.serverNow(); if(typeof v==='number') return v; }
-    return now();
+  /* relógio do servidor calibrado: {t, cal}. Sem calibração (offset do
+     Firebase ainda desconhecido) o cronômetro NÃO dispara e a UI mostra o
+     último valor válido — nunca NaN, nunca disparo torto. No transporte
+     local os dois lados dividem o mesmo relógio: calibrado por definição. */
+  function clockInfo(){
+    if(opts.serverNow){ const v=opts.serverNow(); return {t:isFinite(v)?v:now(),cal:true}; }
+    if(transport.kind==='local') return {t:now(),cal:true};
+    if(transport.serverNow){
+      const v=transport.serverNow();
+      if(typeof v==='number'&&isFinite(v)) return {t:v,cal:transport.offsetKnown===true};
+    }
+    return {t:now(),cal:false};
   }
+  function serverNow(){ const ci=clockInfo(); return isFinite(ci.t)?ci.t:now(); }
   this.serverNow=serverNow;
+  this._clockInfo=clockInfo;
   let lastTsSeen=null, lastTsChangeAt=0, presenceSeen=false, playingSince=0, staleStreak=0;
+  let lastOppActionAt=0, lastOppActionServer=0, woClaimedKey='';
   let unsubs=[], oppSubs=[], oppSubsUid=null, hbTimer=null;
   let busy=false, emoteN=0, lastOppEmoteSeq=0, lastAimSentAt=0, lastOppAimTs=0;
   let playing=false, curSim=null, pendingSnapshot=null, snapWatchdog=null;
-  let timerInt=null, deadline=0, turnKey='';
+  let timerInt=null, deadline=0, turnKey='', firedKey='', fallbackKey='', fallbackDeadline=0, lastValidRemaining=null, extendedKey='', turnSeenKey='', turnSeenAt=0;
   this._presence={};
-  function emit(type,data){ try{ self.onEvent(type,data||{}); }catch(e){} }
+  function emit(type,data){ try{ self.onEvent(type,data===undefined?{}:data); }catch(e){} }
   function roomPath(sub){ return 'sinucaRooms/'+self.code+(sub?'/'+sub:''); }
   /* ----- estado canônico <-> partida local ----- */
   function normState(v){
     if(!v||typeof v!=='object') return null;
     const st=clone(v);
+    st.timerSec=normTimerSec(st.timerSec);
+    st.turnDeadline=(typeof st.turnDeadline==='number'&&isFinite(st.turnDeadline)&&st.turnDeadline>0)?st.turnDeadline:0;
+    st.actionAt=(typeof st.actionAt==='number'&&isFinite(st.actionAt))?st.actionAt:0;
     st.balls=normArr(st.balls);
     st.groups=st.groups||{host:'',guest:''};
     st.scores=st.scores||{host:0,guest:0};
@@ -1886,12 +1901,19 @@ function SinucaSession(transport,C,opts){
   }
   function buildState(cur,m,phase,extra){
     extra=extra||{};
+    const ts=normTimerSec(cur&&cur.timerSec!==undefined?cur.timerSec:self.timerSec);
+    const sNow=serverNow();
     return {seq:(cur?cur.seq:0)+1,phase:phase,
       turn:m.turn,turnUid:self.uidOf(m.turn)||'',
       balls:C.serializeBalls(m.balls),
       groups:{host:m.groups.host||'',guest:m.groups.guest||''},
       scores:{host:m.scores.host,guest:m.scores.guest},
-      rackNo:m.rackNo,racksToWin:m.racksToWin,timerSec:self.timerSec,
+      rackNo:m.rackNo,racksToWin:m.racksToWin,timerSec:ts,
+      /* prazo da vez no relógio do servidor (aim/place); shot/over/lobby = 0.
+         actorUid/actionAt: quem escreveu — ação do oponente renova a
+         atividade dele pro W.O. (tacada automática conta como ação!). */
+      turnDeadline:(phase==='aim'||phase==='place')?timerDeadlineFor(sNow,ts):0,
+      actorUid:self.myUid||'',actionAt:sNow,
       ballInHand:!!m.ballInHand,breakShot:!!m.breakShot,breakBy:m.breakBy||'host',shots:m.shots||0,
       lastShotBy:extra.lastShotBy!==undefined?extra.lastShotBy:(cur?cur.lastShotBy||'':''),
       lastShot:extra.lastShot||(cur?cur.lastShot:{by:'',angle:0,power:0,preHash:'',auto:false}),
@@ -1903,7 +1925,7 @@ function SinucaSession(transport,C,opts){
     const m=C.startOnlineMatch({racksToWin:self.racksToWin});
     return {seq:0,phase:'lobby',turn:'host',turnUid:self.myUid,
       balls:C.serializeBalls(m.balls),groups:{host:'',guest:''},scores:{host:0,guest:0},
-      rackNo:1,racksToWin:self.racksToWin,timerSec:self.timerSec,ballInHand:false,
+      rackNo:1,racksToWin:self.racksToWin,timerSec:normTimerSec(self.timerSec),turnDeadline:0,actorUid:self.myUid||'',actionAt:serverNow(),ballInHand:false,
       breakShot:true,breakBy:'host',shots:0,lastShotBy:'',
       lastShot:{by:'',angle:0,power:0,preHash:'',auto:false},
       snapshot:{balls:[],outcome:{}},winner:'',rackWinner:'',matchOver:false,reason:''};
@@ -1936,10 +1958,14 @@ function SinucaSession(transport,C,opts){
     const prev=self.state;
     self.state=st;
     if(st.phase!=='lobby'&&!playingSince) playingSince=now();
+    /* qualquer escrita do oponente (tacada, snapshot, posicionamento —
+       inclusive a tacada automática dele) renova a atividade dele */
+    if(self.oppUid&&((st.actorUid&&st.actorUid===self.oppUid)||(!st.actorUid&&st.lastShotBy===self.oppUid&&(!prev||st.seq>prev.seq)))) noteOppAction(st.actionAt);
     emit('state',{state:st});
     if(st.phase==='shot'){
+      stopTimer(); /* cronômetro só conta em aim/place — nunca durante a tacada */
       const pre=C.deserializeBalls(st.balls);
-      const sim=C.simulateFrames(pre,[],st.lastShot.angle,st.lastShot.power);
+      const sim=C.simulateFrames(pre,[],st.lastShot.angle,st.lastShot.power,{breakShot:!!st.breakShot});
       if(self._divergePx&&st.lastShot.by!==self.myUid){
         sim.balls.forEach(function(b){ b.x+=self._divergePx; });
       }
@@ -2000,44 +2026,112 @@ function SinucaSession(transport,C,opts){
     emit('applied',{state:st,outcome:outcome||null,match:self.match});
     armTimer();
   }
-  /* ----- timer da vez (25s padrão; 0 = sem limite) ----- */
+  /* ----- atividade do oponente (W.O. com medida dupla) ----- */
+  function noteOppAction(serverTs){
+    lastOppActionAt=now();
+    if(typeof serverTs==='number'&&isFinite(serverTs)&&serverTs>0) lastOppActionServer=serverTs;
+    if(self.oppPresenceState==='offline') checkOppPresence();
+  }
+  this._noteOppAction=noteOppAction;
+  /* ----- timer da vez: prazo do servidor (25s padrão; 0 = sem limite) -----
+     Conta SÓ em aim/place. Expirou: taca na posição exata da tela.
+     Fundo de aba: ao voltar, onForeground roda o tick na hora — se o prazo
+     passou escondido, a tacada automática sai imediatamente (sem W.O.). */
+  function stopTimer(){
+    if(timerInt){ clearInt(timerInt); timerInt=null; }
+    deadline=0; emit('timer',null);
+  }
+  function timerTick(){
+    const st=self.state;
+    if(!st||(st.phase!=='aim'&&st.phase!=='place')||!(st.timerSec>0)){ stopTimer(); return; }
+    const key=st.seq+':'+st.phase+':'+st.turnUid+':'+st.turnDeadline;
+    if(key!==turnKey){ turnKey=key; firedKey=''; fallbackKey=''; fallbackDeadline=0; }
+    const totalMs=st.timerSec*1000;
+    /* prazo: o do estado (servidor). Estado legado sem prazo: reserva local
+       calculada UMA vez por vez — nunca NaN, nunca recalculada a cada tick. */
+    if(st.turnDeadline>0) deadline=st.turnDeadline;
+    else{
+      if(fallbackKey!==key){ fallbackKey=key; fallbackDeadline=serverNow()+totalMs+TIMER_PAD_MS; }
+      deadline=fallbackDeadline;
+    }
+    const ci=clockInfo();
+    /* perdi >1s reproduzindo a tacada anterior? estendo meu prazo uma vez
+       (escrita do dono da vez, permitida pelas regras) pra mirar os 25s cheios.
+       Só logo após APLICAR o estado (primeiros 2s): prazo vencido com a aba
+       em fundo NÃO estende — dispara a tacada automática. */
+    const firstTick=(turnSeenKey!==key);
+    if(firstTick){ turnSeenKey=key; turnSeenAt=now(); }
+    if(firstTick&&ci.cal&&!self.closed&&self.myTurn()&&st.turnDeadline>0&&deadline-ci.t<totalMs-1000){
+      /* chave estável da VEZ (não do seq): a própria extensão avança o seq,
+         então chave por seq viraria loop de extensões */
+      const ekey=st.turnUid+':'+st.phase+':'+(st.shots||0)+':'+(st.rackNo||1);
+      if(extendedKey!==ekey){
+        extendedKey=ekey;
+        self._mutate(function(cur){
+          if(cur.seq!==st.seq||cur.turnUid!==self.myUid) return null;
+          const m=matchFromState(cur);
+          return buildState(cur,m,cur.phase,{lastShot:cur.lastShot,lastShotBy:cur.lastShotBy,snapshot:cur.snapshot,reason:cur.reason});
+        }).catch(function(){});
+        emit('timer',{remainingMs:totalMs,totalMs:totalMs,myTurn:true,phase:st.phase,calibrated:true});
+        return; /* novo prazo chega no próximo estado; não dispara neste tick */
+      }
+    }
+    let rem=deadline-ci.t;
+    if(!isFinite(rem)) rem=(lastValidRemaining===null?totalMs:lastValidRemaining);
+    rem=Math.max(0,Math.min(totalMs,rem));
+    if(ci.cal) lastValidRemaining=rem;
+    emit('timer',{remainingMs:ci.cal?rem:(lastValidRemaining===null?totalMs:lastValidRemaining),
+      totalMs:totalMs,myTurn:self.myTurn(),phase:st.phase,calibrated:ci.cal});
+    if(!ci.cal) return; /* sem offset calibrado: não dispara torto */
+    if(deadline-ci.t>0) return;
+    /* expirou: só dispara na MINHA vez, em aim/place, fora de resolução */
+    if(!self.myTurn()||self.closed||firedKey===key) return;
+    if(busy||playing) return; /* tacada anterior resolvendo: próximo tick dispara */
+    firedKey=key;
+    if(timerInt){ clearInt(timerInt); timerInt=null; }
+    fireTimeout();
+  }
   function armTimer(){
     if(timerInt){ clearInt(timerInt); timerInt=null; }
     const st=self.state;
     if(!st||(st.phase!=='aim'&&st.phase!=='place')||!(st.timerSec>0)){ deadline=0; emit('timer',null); return; }
-    const key=st.seq+':'+st.phase+':'+st.turnUid;
-    if(key===turnKey&&deadline>now()) return;
-    turnKey=key;
-    deadline=now()+st.timerSec*1000;
-    const totalMs=st.timerSec*1000;
-    const tick=function(){
-      const rem=deadline-now();
-      emit('timer',{remainingMs:Math.max(0,rem),totalMs:totalMs,myTurn:self.myTurn(),phase:st.phase});
-      if(rem<=0){
-        if(timerInt){ clearInt(timerInt); timerInt=null; }
-        deadline=0;
-        if(self.myTurn()&&!self.closed) fireTimeout();
-      }
-    };
-    tick();
-    timerInt=setInt(tick,100);
+    timerTick();
+    const st2=self.state;
+    if(!st2||(st2.phase!=='aim'&&st2.phase!=='place')||firedKey===turnKey) return;
+    timerInt=setInt(timerTick,100);
   }
   function fireTimeout(){
-    const st=self.state; if(!st) return;
-    emit('timeout',{phase:st.phase});
-    const a=self.autoShotProvider?self.autoShotProvider():null;
-    const angle=a&&typeof a.angle==='number'?a.angle:rng()*Math.PI*2;
-    const power=a&&typeof a.power==='number'?a.power:0.4;
+    const st=self.state; if(!st||self.closed) return;
+    if((st.phase!=='aim'&&st.phase!=='place')||!self.myTurn()) return;
+    const seqAtFire=st.seq;
+    emit('timeout',{phase:st.phase}); /* UI cancela o arrasto aqui, síncrono */
+    const a=self.autoShotProvider?self.autoShotProvider():null; /* amostra do instante */
+    const angle=(a&&isFinite(a.angle))?a.angle:0;
+    const power=(a&&isFinite(a.power))?Math.max(0.05,Math.min(1,a.power)):0.4;
     if(st.phase==='place'){
       const balls=C.deserializeBalls(st.balls);
-      const spot=C.findFreeSpot(balls,[],200,200);
-      self.placeCue(spot.x,spot.y).then(function(){ return self.shoot(angle,power,true); }).catch(function(){});
+      /* bola na mão no timeout: posiciona onde o fantasma está (a.place);
+         placeCue corrige pro ponto válido mais perto se for inválido */
+      const spot=(a&&a.place&&isFinite(a.place.x)&&isFinite(a.place.y))?a.place:C.findFreeSpot(balls,[],200,200);
+      self.placeCue(spot.x,spot.y).then(function(){
+        if(!self.state||self.state.seq<seqAtFire) return null;
+        return self.shoot(angle,power,true);
+      }).catch(function(){});
     }else{
       self.shoot(angle,power,true).catch(function(){});
     }
   }
   this._fireTimeout=fireTimeout;
   this._armTimer=armTimer;
+  this._timerTick=timerTick;
+  /* voltou pra frente: heartbeat imediato + tick imediato (tacada automática
+     se o prazo passou escondido; presença se recupera antes de qualquer W.O.) */
+  this.onForeground=function(){
+    if(self.closed||!self.code) return;
+    presenceTick();
+    timerTick();
+    if(timerInt===null&&self.state&&(self.state.phase==='aim'||self.state.phase==='place')&&self.state.timerSec>0) armTimer();
+  };
   /* ----- presença (3 estados, medida dupla servidor+observada) ----- */
   function presenceTick(){
     if(self.closed||!self.code) return;
@@ -2046,9 +2140,9 @@ function SinucaSession(transport,C,opts){
     transport.patch(roomPath('presence/'+self.myUid),{ts:tsVal===null?now():tsVal,role:self.myRole,name:self.myName,left:false})
       .then(function(r){
         if(r&&r.value&&typeof r.value.ts==='number'&&transport.noteServerTs) transport.noteServerTs(r.value.ts,t0);
-        checkOppPresence();
+        checkOppPresence(); maybeAutoWO();
       }).catch(function(){});
-    checkOppPresence();
+    checkOppPresence(); maybeAutoWO();
   }
   function onPresenceData(ou,v){
     if(v&&typeof v.ts==='number'&&v.ts!==lastTsSeen){ lastTsSeen=v.ts; lastTsChangeAt=now(); staleStreak=0; }
@@ -2063,10 +2157,50 @@ function SinucaSession(transport,C,opts){
     if(p.left){ setPresence('offline',true); return; }
     const ageServer=serverNow()-(p.ts||0);
     const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
-    const fresh=ageServer<offlineMs||ageChange<offlineMs;
+    const ageAction=lastOppActionAt?now()-lastOppActionAt:Infinity;
+    const fresh=ageServer<offlineMs||ageChange<offlineMs||ageAction<offlineMs;
     if(fresh){ staleStreak=0; setPresence('online',false); return; }
     if(fromPoll) staleStreak++;
     setPresence(staleStreak>=2?'offline':(self.oppPresenceState==='online'?'online':'unknown'),false);
+    maybeAutoWO();
+  }
+  /* W.O. só com medida dupla: presença velha (>30s nas DUAS medidas) E
+     nenhuma ação do oponente há >30s. Se é a vez dele e o prazo ainda não
+     venceu + 15s de graça, espera — a tacada automática dele (ou a volta
+     pra frente) tem chance de acontecer antes do W.O. */
+  function woEligible(){
+    const st=self.state;
+    if(!st||st.phase==='over'||st.phase==='lobby'||!self.oppUid) return false;
+    const p=self._presence&&self.oppUid?self._presence[self.oppUid]:null;
+    if(p&&p.left) return true;
+    const base=playingSince||now();
+    let presenceStale;
+    if(p){
+      const ageServer=serverNow()-(p.ts||0);
+      const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
+      presenceStale=ageServer>30000&&ageChange>30000;
+    }else{
+      presenceStale=!presenceSeen&&(now()-base>30000);
+    }
+    if(!presenceStale) return false;
+    const actionAgeLocal=lastOppActionAt?now()-lastOppActionAt:(now()-base);
+    const actionAgeServer=lastOppActionServer?serverNow()-lastOppActionServer:Infinity;
+    const actionStale=actionAgeLocal>30000&&actionAgeServer>30000;
+    if(!actionStale) return false;
+    if(st.turnUid===self.oppUid&&(st.phase==='aim'||st.phase==='place')&&st.turnDeadline>0){
+      if(serverNow()<st.turnDeadline+15000) return false; /* graça pós-prazo */
+    }
+    return true;
+  }
+  this._woEligible=woEligible;
+  function maybeAutoWO(){
+    const st=self.state; if(!st) return;
+    const key=st.seq+':'+st.phase;
+    if(woClaimedKey===key) return;
+    if(!woEligible()) return;
+    woClaimedKey=key;
+    emit('woClaimed',{});
+    self.claimWO().catch(function(){});
   }
   function setPresence(state,left){
     const online=state==='online';
@@ -2091,11 +2225,11 @@ function SinucaSession(transport,C,opts){
     oppSubs.push(watch(roomPath('presence/'+ou),function(v){ onPresenceData(ou,v); },heartbeatMs));
     oppSubs.push(watch(roomPath('emotes/'+ou),function(v){ processEmote(v); },2500));
     oppSubs.push(watch(roomPath('aim/'+ou),function(v){
-      if(v&&typeof v.ts==='number'&&v.ts>lastOppAimTs){ lastOppAimTs=v.ts; emit('oppAim',{angle:v.angle,power:v.power,ts:v.ts}); }
+      if(v&&typeof v.ts==='number'&&v.ts>lastOppAimTs){ lastOppAimTs=v.ts; noteOppAction(); emit('oppAim',{angle:v.angle,power:v.power,ts:v.ts}); }
     },300));
   }
   function processEmote(e){
-    if(e&&typeof e.seq==='number'&&e.seq>lastOppEmoteSeq){ lastOppEmoteSeq=e.seq; emit('emote',{kind:e.kind,value:e.value,from:'opp'}); }
+    if(e&&typeof e.seq==='number'&&e.seq>lastOppEmoteSeq){ lastOppEmoteSeq=e.seq; noteOppAction(); emit('emote',{kind:e.kind,value:e.value,from:'opp'}); }
   }
   function onMeta(v){
     if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
@@ -2199,7 +2333,7 @@ function SinucaSession(transport,C,opts){
     busy=true;
     const pre=C.deserializeBalls(st.balls);
     const preHash=C.ballsHash(pre);
-    const sim=C.simulateFrames(pre,[],angle,power);
+    const sim=C.simulateFrames(pre,[],angle,power,{breakShot:!!st.breakShot});
     const m=matchFromState(st);
     m.balls=sim.balls;
     const outcome=C.resolveOnline(m,sim.ev);
@@ -2243,16 +2377,8 @@ function SinucaSession(transport,C,opts){
     transport.patch(roomPath('aim/'+self.myUid),{angle:angle,power:power,ts:t}).catch(function(){});
   };
   this.claimWO=function(){
-    const p=self._presence&&self.oppUid?self._presence[self.oppUid]:null;
-    let gone;
-    if(p){
-      const ageServer=serverNow()-(p.ts||0);
-      const ageChange=lastTsChangeAt?now()-lastTsChangeAt:Infinity;
-      gone=!!p.left||Math.min(ageServer,ageChange)>30000;
-    }else{
-      gone=!presenceSeen&&playingSince>0&&(now()-playingSince>30000);
-    }
-    if(!gone) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
+    if(self.state&&self.state.phase==='over'&&self.state.reason==='wo'&&self.state.winner===self.myRole) return Promise.resolve(self.state); /* já declarado (automático) */
+    if(!woEligible()) return Promise.reject(new Error('o oponente ainda está por aí — aguarda um pouco'));
     return self._mutate(function(cur){
       if(cur.phase==='over') return null;
       const m=matchFromState(cur);
@@ -4670,6 +4796,7 @@ function hideBankBanner(){
   bankUIState.bannerVisible=false;
 }
 function showBankBanner(ms,reminder){
+  if(G.mode!=='solo'){hideBankBanner();return;} /* banner é só do solo */
   const el=$('bankBanner');if(!el)return;
   const title=reminder?'🏓 DIRETO NÃO VALE!':'🏓 PELA TABELA!';
   const sub=reminder?'Tem que bater na tabela antes de cair!':'A bola alvo tem que bater na tabela antes de cair!';
@@ -4682,6 +4809,7 @@ function showBankBanner(ms,reminder){
   bankBannerTimer=setTimeout(hideBankBanner,ms||2500);
 }
 function flashBankReminder(){
+  if(G.mode!=='solo')return;
   bankUIState.reminders++;
   showBankBanner(1700,true);
   const b=$('bankBadge');
@@ -4927,7 +5055,14 @@ function loop(ts){
   render(now);
 }
 /* ---------- entrada ---------- */
-let dragging=false;
+let dragging=false,activePointerId=null;
+/* timeout no meio do arrasto: cancela limpo (sem confirmar posicionamento,
+   sem fantasma/ponteiro preso) — a tacada automática amostra a tela depois */
+function cancelAimDragForTimeout(){
+  fineStop();
+  if(activePointerId!==null){try{cv.releasePointerCapture(activePointerId);}catch(e){}activePointerId=null;}
+  if(dragging)finishAimDrag();
+}
 function pointerTable(e){
   const r=cv.getBoundingClientRect();
   return s2t(e.clientX-r.left,e.clientY-r.top);
@@ -4955,7 +5090,7 @@ function aimFromScreenPoint(px,py,phase){
   return aimFromTablePoint(s2t(px,py),phase||'move');
 }
 function finishAimDrag(){
-  dragging=false;
+  dragging=false;activePointerId=null;
   if(G.aimPointer){G.aimPointer.active=false;G.aimPointer.lastAt=performance.now();}
   G.lastAimPointer=null;
   if(G.state==='aim'&&!G.ballInHand)G.aim=G.aimTarget; // solta o dedo já no ponto exato
@@ -4965,7 +5100,7 @@ cv.addEventListener('pointerdown',e=>{
   if(G.state!=='aim')return;
   if(G.mode==='match'&&G.match.turn!=='player')return;
   if(G.mode==='online'&&(!G.online||!G.online.session.myTurn()))return;
-  dragging=true;try{cv.setPointerCapture(e.pointerId);}catch(err){}
+  dragging=true;activePointerId=e.pointerId;try{cv.setPointerCapture(e.pointerId);}catch(err){}
   handleDrag(e,'down');
 });
 cv.addEventListener('pointermove',e=>{
@@ -5129,10 +5264,15 @@ $('btnReset').addEventListener('click',()=>{
 applyAppSize();
 loadBallSprites();
 loadMesaFoto();
-document.addEventListener('visibilitychange',()=>{G.lastTime=performance.now();});
+document.addEventListener('visibilitychange',()=>{
+  G.lastTime=performance.now();
+  /* voltou pra frente: presença + cronômetro na hora (tacada automática se
+     o prazo passou escondido; sem W.O. por ter trocado de app na própria vez) */
+  if(!document.hidden&&G.online&&G.online.session)G.online.session.onForeground();
+});
 /* ================= ONLINE UI ================= */
 G.online=null;
-let OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,emoteTimers:{},startedSeq:-1};
+let OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1};
 function escHtml(t){return String(t||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
 function onlineKind(){try{if(new URLSearchParams(location.search).get('local')==='1')return 'local';}catch(e){}return (SINOnline.CONFIG.firebase.apiKey&&SINOnline.CONFIG.firebase.databaseURL)?'firebase':'local';}
 function makeOnlineTransport(){return onlineKind()==='firebase'?new SINOnline.FirebaseTransport(SINOnline.CONFIG.firebase):new SINOnline.LocalTransport();}
@@ -5143,7 +5283,7 @@ function clearOnlineSession(){try{sessionStorage.removeItem('sinuca_online_sessi
 function newOnlineSession(transport){
   const session=new SINOnline.SinucaSession(transport,C,{onEvent:onSessionEvent,onPlayback:onlinePlayback,autoShot:onlineAutoShot});
   G.online={transport:transport,session:session,voice:null,micAsked:false,dc:null,receiver:null};
-  OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,emoteTimers:{},startedSeq:-1};
+  OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1};
   return session;
 }
 function setupOnlineScreen(){
@@ -5213,7 +5353,7 @@ function onSessionEvent(type,data){
   else if(type==='emote'){floatEmote('opp',data.value);const mb=$('msgBtn');if(mb){mb.classList.remove('ping');void mb.offsetWidth;mb.classList.add('ping');}}
   else if(type==='oppAim'){OU.oppAim={angle:data.angle,power:data.power,at:performance.now()};}
   else if(type==='timer'){onTimerTick(data);}
-  else if(type==='timeout'){phrase(s.myTurn()?'⏰ Tempo esgotado! Tacada automática!':'⏰ '+(s.oppName||'O amigo')+' demorou! Tacada automática!');}
+  else if(type==='timeout'){cancelAimDragForTimeout();phrase(s.myTurn()?'⏰ Tempo esgotado! Tacada automática!':'⏰ '+(s.oppName||'O amigo')+' demorou! Tacada automática!');}
   else if(type==='divergence'){toast('⚠️ Sincronizando a mesa…');}
   else if(type==='error'){toast('⚠️ '+data.message);}
   else if(type==='roomGone'){toast('A sala foi encerrada 😕');onlineCleanup();show('online');}
@@ -5309,8 +5449,16 @@ function onlineConfirmPlace(x,y){
   o.session.placeCue(x,y).then(()=>{OU.aimedThisTurn=false;}).catch(e=>{toast('⚠️ '+(e.message||'Posição não confirmada'));});
 }
 function onlineAutoShot(){
-  if(OU.aimedThisTurn)return{angle:G.aimTarget+(Math.random()*30-15)*Math.PI/180,power:G.power};
-  return{angle:Math.random()*Math.PI*2,power:0.4};
+  /* Kelvin (2026-12-17): "Ao acabar o cronômetro deve tacar automático na
+     posição que tiver" — sem desvio aleatório: vale a mira (G.aimTarget) e a
+     força (G.power) exatamente como estão na tela no instante do timeout,
+     mesmo se o jogador nunca mirou (aí valem os valores exibidos desde o
+     início da vez). Bola na mão: posiciona a branca onde o fantasma está
+     (cue.x/cue.y); se o ponto for inválido, placeCue corrige pro válido
+     mais perto. */
+  const out={angle:G.aimTarget,power:G.power};
+  if(G.ballInHand){const cue=cueBall();if(cue)out.place={x:cue.x,y:cue.y};}
+  return out;
 }
 /* reprodução dos frames da tacada (os dois clientes veem a mesma coisa) */
 function onlinePlayback(sim,ctx){
@@ -5373,12 +5521,19 @@ function onTimerTick(data){
   OU.timer=data;
   const bar=$('timerBar'),sec=$('timerSec');
   if(!bar||!sec)return;
-  if(!data){bar.style.width='100%';bar.className='';sec.textContent='∞';return;}
-  const pct=Math.max(0,Math.min(100,data.remainingMs/data.totalMs*100));
-  bar.style.width=pct+'%';
-  const secs=Math.ceil(data.remainingMs/1000);
+  if(!data){bar.style.width='100%';bar.className='';sec.textContent='∞';OU.lastValidRemaining=null;return;}
+  /* à prova de NaN: qualquer peça faltando/inválida mostra o último valor
+     válido (ou "—"), nunca "NaNs" nem negativo */
+  const total=(typeof data.totalMs==='number'&&isFinite(data.totalMs)&&data.totalMs>0)?data.totalMs:25000;
+  let rem=(typeof data.remainingMs==='number'&&isFinite(data.remainingMs))?data.remainingMs:null;
+  if(rem===null)rem=(OU.lastValidRemaining===null?null:OU.lastValidRemaining);
+  if(rem===null){bar.style.width='100%';bar.className='';sec.textContent='—';return;}
+  rem=Math.max(0,Math.min(total,rem));
+  OU.lastValidRemaining=rem;
+  bar.style.width=(rem/total*100)+'%';
+  const secs=Math.max(0,Math.min(Math.ceil(total/1000),Math.ceil(rem/1000)));
   sec.textContent=secs+'s';
-  const low=data.remainingMs<=5000&&data.remainingMs>0;
+  const low=rem<=5000&&rem>0;
   bar.className=low?'low pulse':'';
   if(low&&secs!==OU.lastTickSec){OU.lastTickSec=secs;tone(920,920,0.06,0.12,'square');}
   if(!low)OU.lastTickSec=-1;
@@ -5392,6 +5547,7 @@ function groupDotsHTML(role){
   return balls.map(b=>'<span class="gdot'+(b.n>8?' stripe':'')+'" style="background:'+C.COLORS[b.n]+';--gc:'+C.COLORS[b.n]+'"></span>').join('');
 }
 function updateOnlineHUD(){
+  hideBankBanner();bankUIState.badgeVisible=false; /* online: sem banner/badge de tabela */
   const o=G.online;if(!o||!o.session.state)return;
   const s=o.session,st=s.state,m=G.match||s.match;
   const me=s.myRole,oppRole=s.oppRole();
