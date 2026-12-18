@@ -9,6 +9,7 @@ Hub de jogos do **Resenha Games**: abra o `index.html` e escolha o jogo.
 - **Corre pro Bar** (`corre-pro-bar/`) — corra, pule e chegue ao bar fugindo da esposa.
 - **Sinuca do Boteco** (`sinuca-do-boteco/`) — encaçape pela tabela, desvie das garrafas e vença o Tião (24 fases + modo contra o bot).
 - **Dominó do Boteco** (`domino-do-boteco/`) — bata a pedra, feche o jogo e vença o Tião contra ele ou na mesa de 4 em duplas, até 100 pontos.
+- **Uno do Boteco** (`uno-do-boteco/`) — jogue Uno online em salas de 2 a 4 jogadores (empilhe +2/+4, grite UNO!, voz e avatares) ou contra os bots.
 
 ## Estrutura
 
