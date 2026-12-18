@@ -1,4 +1,4 @@
-const DATA={hub:require("./_data/hub"),xixi:require("./_data/xixi"),boliche:require("./_data/boliche"),corre:require("./_data/corre"),sinuca:require("./_data/sinuca"),domino:require("./_data/domino"),favicon:require("./_data/favicon")};
+const DATA={hub:require("./_data/hub"),xixi:require("./_data/xixi"),boliche:require("./_data/boliche"),corre:require("./_data/corre"),sinuca:require("./_data/sinuca"),domino:require("./_data/domino"),uno:require("./_data/uno"),favicon:require("./_data/favicon")};
 module.exports=(req,res)=>{
   const g=(req.query&&req.query.g)||"hub";
   const img=DATA[g]||DATA.hub;
