@@ -1,23 +1,23 @@
 /* ============================================================
    RESENHA GAMES — Anúncios + Fichas (Fase 1 da monetização)
    ------------------------------------------------------------
-   KELVIN, É AQUI QUE VOCÊ LIGA OS ANÚNCIOS DE VERDADE:
-   1) Crie sua conta no Google AdSense e cadastre o site
-      resenhagame.vercel.app (o passo a passo foi no PR).
-   2) Troque o pubId abaixo pelo seu ID de editor
-      (formato ca-pub-1234567890123456).
-   3) Troque testMode para false.
-   Enquanto testMode estiver true, o Google mostra anúncios
-   DE TESTE (não pagam nada) e, se nem o teste carregar,
-   aparece uma telinha "ANÚNCIO DE TESTE" de 3 segundos só
-   pra você testar o fluxo de recompensa no celular.
+   O ID REAL DO ADSENSE DO KELVIN JÁ ESTÁ LIGADO (pubId abaixo).
+   O testMode continua true de propósito: o site ainda está
+   em revisão no AdSense. Enquanto testMode estiver true, o
+   Google mostra anúncios DE TESTE (não pagam nada) e, se nem
+   o teste carregar, aparece uma telinha "ANÚNCIO DE TESTE"
+   de 3 segundos só pra testar o fluxo de recompensa.
+   testMode SÓ vira false depois que:
+   1) o AdSense aprovar o site resenhagame.vercel.app; e
+   2) o H5 Games Ads estiver ativo na conta.
+   Aí a Joia troca testMode pra false num PR rapidinho.
    ============================================================ */
 (function () {
   'use strict';
 
   var CONFIG = {
-    pubId: 'ca-pub-XXXXXXXXXXXX', // <-- cole aqui seu ID do AdSense
-    testMode: true                // <-- mude para false quando o AdSense aprovar
+    pubId: 'ca-pub-4462851348640156', // ID de editor do Kelvin (AdSense)
+    testMode: true                    // vira false só após aprovação do site + H5 Games Ads
   };
 
   var sessionStart = Date.now();
