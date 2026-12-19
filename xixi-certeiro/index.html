@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
 <meta name="theme-color" content="#0a1736">
+<script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Xixi Certeiro — Resenha Games">
 <meta property="og:description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
@@ -912,6 +913,7 @@
             <div class="beer-icons" id="beer-icons"></div>
             <div class="popup-actions">
               <button type="button" class="act-beer font-display" id="btn-drink">🍺 Beber +40%</button>
+              <button type="button" class="act-gold font-display hidden" id="btn-beer-ad">🎬 +1 cerveja (anúncio)</button><!-- MONETIZACAO FASE1 -->
               <button type="button" class="act-gold font-display hidden" id="btn-beer-restart">↻ De novo</button>
               <button type="button" class="act-plain font-display" id="btn-give-up">Desistir</button>
             </div>
@@ -5051,6 +5053,8 @@ function renderBeerPopup() {
     `<span class="${i < e.beersLeft ? "" : "gone"}" aria-hidden="true">🍺</span>`).join("");
   $("btn-drink").classList.toggle("hidden", e.beersLeft <= 0);
   $("btn-beer-restart").classList.toggle("hidden", e.beersLeft > 0);
+  /* MONETIZACAO FASE1: +1 latinha via anúncio/fichas, respeitando o teto da fase */
+  $("btn-beer-ad").classList.toggle("hidden", !(window.ResenhaAds && e.beersLeft < lvl.beers));
   $("overlay-beer").classList.remove("hidden");
 }
 function showResult() {
@@ -5201,6 +5205,9 @@ function endAttempt(e, won) {
     saveResult(e.level.id, won,
       won ? starsFor(precision, e.bladder / e.bladderCapacity) : 0,
       precision, e.hits, e.fired);
+    /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
+    if (won && window.Fichas) Fichas.awardStars("xixi", e.level.id, starsFor(precision, e.bladder / e.bladderCapacity));
+    if (won && window.ResenhaAds) ResenhaAds.levelCompleted("xixi");
     if (won) {
       recordSharedWin();
       if (e.level.daily) e.dailyRecord = recordDailyWin(starsFor(precision, e.bladder / e.bladderCapacity));
@@ -5225,6 +5232,10 @@ function endAttempt(e, won) {
     }
   }
   window.setTimeout(showResult, won ? 850 : 550);
+  /* MONETIZACAO FASE1: intersticial na pausa natural (tela de resultado) */
+  if (won && window.ResenhaAds) window.setTimeout(() => {
+    if (screen === "game" && !$("overlay-result").classList.contains("hidden")) ResenhaAds.interstitial("xixi");
+  }, 2400);
 }
 function splash(e, x, y, hit) {
   const g = planetById(e.level.planet).gravityPx;
@@ -5552,6 +5563,22 @@ $("btn-tutorial-ok").addEventListener("click", () => {
   sound.click();
 });
 $("btn-drink").addEventListener("click", drinkFromPopup);
+/* MONETIZACAO FASE1: latinha extra (anúncio ou 20 fichas) — entra no
+   estoque respeitando o teto da fase e bebe pelo fluxo normal (+40%) */
+$("btn-beer-ad").addEventListener("click", () => {
+  const e = engine;
+  if (!window.ResenhaAds || !e.awaitingBeer || e.beersLeft >= e.level.beers) return;
+  sound.click();
+  ResenhaAds.offerReward({ placement: "xixi-cerveja", fichasCost: 20,
+    title: "Bexiga vazia! 😖", rewardLabel: "+1 latinha gelada 🍺 (depois é só beber: +40%)",
+    onReward: () => {
+      if (!engine.awaitingBeer) return;
+      engine.beersLeft = Math.min(engine.level.beers, engine.beersLeft + 1);
+      renderBeerPopup();
+      syncHud();
+      toast("🍺 +1 latinha! Bebe aí, Zé!");
+    } });
+});
 $("btn-beer-restart").addEventListener("click", restart);
 $("btn-give-up").addEventListener("click", giveUp);
 $("btn-result-restart").addEventListener("click", restart);

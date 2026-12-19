@@ -297,6 +297,14 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   #menuRecord{font-size:18px}
 }
 </style>
+<style>
+/* MONETIZACAO FASE1: fichas compactas no menu deitado em tela baixa */
+@media (orientation:landscape) and (max-height:540px){
+  #fichasMenu{gap:2px !important}
+  #fichasMenu button{padding:6px 10px !important;font-size:12px !important}
+  .fichasNote{font-size:10px !important}
+}
+</style>
 </head>
 <body>
 
@@ -312,6 +320,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   </div>
   <div id="menuStars">⭐ … / 36 estrelas</div>
   <div id="menuRecord">🏆 Partidas: …</div>
+  <div id="fichasMenu" style="display:flex;flex-direction:column;align-items:center;gap:4px;max-width:94vw;text-align:center;z-index:2;position:relative">
+    <div id="fichasMenuBtn"></div>
+    <div class="fichasNote" style="font-size:12px;font-weight:700;color:#ffe9c4;text-shadow:0 2px 4px #000"><span id="fichasMenuSaldo">🪙 0 fichas</span> · Fichas servem pros outros jogos e cosméticos em breve</div>
+  </div>
   <script data-early-stats>
   /* estatísticas do menu ANTES da primeira pintura (sem piscar 0/36):
      lê o save e preenche na hora, durante o parse. As tiers espelham
@@ -3554,6 +3566,7 @@ return {
 };
 })();
 </script>
+<script src="../resenha-ads.js"></script>
 <script>
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
@@ -3581,7 +3594,15 @@ function syncSharedStats(isWin){
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
 }
-function bumpCounter(id){S.counters[id]=(S.counters[id]||0)+1;store.save();syncSharedStats(false);}
+function bumpCounter(id){S.counters[id]=(S.counters[id]||0)+1;store.save();syncSharedStats(false);fichasAwardObjective(id);}
+/* MONETIZACAO FASE1: fichas por estrela NOVA de objetivo (delta x2 via
+   Fichas.awardStars). Sem anuncio aqui: so credita fichas, silencioso.
+   O unico anuncio deste jogo e o botao premiado do menu principal. */
+function fichasAwardObjective(id){try{if(!window.Fichas)return;var per=C.starsForCounters(S.counters).per;Fichas.awardStars('domino',id,per[id]||0);}catch(e){}}
+function fichasSeedBaseline(){try{if(!window.Fichas)return;var all={};try{all=JSON.parse(localStorage.getItem('resenha_fichas_stars'))||{};}catch(e){all={};}var per=C.starsForCounters(S.counters).per;var mudou=false;C.OBJECTIVES.forEach(function(o){var k='domino:'+o.id;if(all[k]==null){all[k]=per[o.id]||0;mudou=true;}});if(mudou)localStorage.setItem('resenha_fichas_stars',JSON.stringify(all));}catch(e){}}
+function fichasClearStars(){try{var all={};try{all=JSON.parse(localStorage.getItem('resenha_fichas_stars'))||{};}catch(e){all={};}Object.keys(all).forEach(function(k){if(k.indexOf('domino:')===0)delete all[k];});localStorage.setItem('resenha_fichas_stars',JSON.stringify(all));}catch(e){}}
+function fichasMenuInit(){try{var box=$('fichasMenuBtn');if(box&&window.ResenhaAds){var b=ResenhaAds.fichasButton(box,{key:'domino-fichas',amount:15,cap:5});b.style.maxWidth='92vw';b.style.whiteSpace='normal';b.style.lineHeight='1.25';b.style.padding='9px 14px';b.style.fontSize='14px';}function saldo(){var s=$('fichasMenuSaldo');if(s&&window.Fichas)s.textContent='🪙 '+Fichas.get()+' fichas';}saldo();window.addEventListener('resenha-fichas',saldo);}catch(e){}}
+fichasSeedBaseline();fichasMenuInit();
 /* ---------- áudio: SFX ---------- */
 let AC=null,masterGain=null;
 function audio(){
@@ -5175,7 +5196,7 @@ $('btnReset').addEventListener('click',()=>{
     '<div class="popBtns"><button class="bigbtn" id="popResetYes" type="button">APAGAR</button>'+
     '<button class="bigbtn alt" id="popResetNo" type="button">CANCELAR</button></div>';
   $('pop').classList.add('on');
-  $('popResetYes').addEventListener('click',()=>{S.counters={};S.records={wins:0,losses:0};store.save();syncSharedStats(false);$('pop').classList.remove('on');refreshSettings();toast('Progresso apagado');});
+  $('popResetYes').addEventListener('click',()=>{S.counters={};S.records={wins:0,losses:0};store.save();syncSharedStats(false);fichasClearStars();$('pop').classList.remove('on');refreshSettings();toast('Progresso apagado');});
   $('popResetNo').addEventListener('click',()=>$('pop').classList.remove('on'));
 });
 $('voiceFile').addEventListener('change',e=>{

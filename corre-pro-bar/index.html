@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/api/img?g=favicon">
 <title>Corre pro Bar</title>
+<script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -550,6 +551,7 @@
       <h2 id="loseTitle">😵 Não deu, Zé!</h2>
       <p class="frase" id="loseFrase"></p>
       <div class="btn-col">
+        <button class="mid-btn green" id="btnRevive" style="display:none">🎬 Continuar (+1 coração)</button><!-- MONETIZACAO FASE1 -->
         <button class="mid-btn gold" id="btnRetry">↻ Tentar de novo</button>
         <button class="mid-btn" id="btnLoseLevels">🗺️ Fases</button>
       </div>
@@ -1865,7 +1867,7 @@ function extendClone(L, idx){
 function startLevel(i,opts){
   S.level=i;
   var L=cloneLevel(i);
-  G={ L:L, t:0, timeLeft:L.tempo, started:false, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false,
+  G={ L:L, t:0, timeLeft:L.tempo, started:false, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false, reviveCount:0, /* MONETIZACAO FASE1: máx. 2 revives por tentativa */
       spawnX:70, camX:0, camY:60, shake:0, particles:[], floaters:[],
       coffee:0, beer:0, slowT:0, slowCap:9999, slowKind:null, seenCorote:false, seenCachaca:false,
       lastTickSec:-1, wife:null,
@@ -3062,6 +3064,9 @@ function winGame(){
   S.stars[S.level]=Math.max(S.stars[S.level]||0,stars);
   if(S.level+2>S.unlocked) S.unlocked=Math.min(LEVELS.length,S.level+2);
   store.save();
+  /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
+  if(window.Fichas) Fichas.awardStars("corre",S.level,stars);
+  if(window.ResenhaAds) ResenhaAds.levelCompleted("corre");
   if(!G.countedWin){ G.countedWin=true; syncSharedStats(true); }
   if(G.wife){ G.wife.bubbleT=0; }
   sfx.win(); vib([40,60,40,60,120]);
@@ -3082,6 +3087,8 @@ function winGame(){
     "▶ Próxima fase";
   G.lastStars=stars;
   showScreen("win");
+  /* MONETIZACAO FASE1: intersticial na pausa natural (depois das estrelas) */
+  if(window.ResenhaAds) setTimeout(function(){ if(S.screen==="win") ResenhaAds.interstitial("corre"); },1600);
 }
 function loseGame(kind){
   stopVoice(); /* corta a fala da perseguição; o "te peguei" agendado ainda toca */
@@ -3091,7 +3098,26 @@ function loseGame(kind){
   var arr=kind==="tempo"?FRASES_LOSE_TEMPO:
           kind==="patroa"?["Hoje o happy hour é em casa, Zé. 🏠","O chinelo venceu essa. 🩴","Ela corre mais que o happy hour!"]:FRASES_LOSE_DANO;
   document.getElementById("loseFrase").textContent=arr[Math.floor(Math.random()*arr.length)];
+  /* MONETIZACAO FASE1: revive premiado, máx. 2 por tentativa (só fases normais) */
+  G.loseKind=kind;
+  var rb=document.getElementById("btnRevive");
+  if(rb) rb.style.display=(!G.endless&&(G.reviveCount||0)<2&&window.ResenhaAds)?"":"none";
   showScreen("lose");
+}
+/* MONETIZACAO FASE1: revive no checkpoint com +1 coração (teto 3) */
+function revivePlayer(){
+  if(!G||G.endless||S.screen!=="lose") return;
+  G.reviveCount=(G.reviveCount||0)+1;
+  G.hearts=Math.min(3,Math.max(0,G.hearts)+1);
+  if(G.loseKind==="tempo") G.timeLeft=Math.max(G.timeLeft,Math.ceil(G.L.tempo*0.25));
+  respawnPlayer();
+  resetWife(2.4);
+  updateHUD();
+  toast("❤️ O Zé levantou!","Bora, que o happy hour não espera! 🍺");
+  /* volta pra entrada "playing" sem reiniciar a fase: o navPending
+     "resume" cai no renderEntry do applyNavPending (sem ele, sair da
+     tela "lose" pelo voltar desempilha pras fases) */
+  navPending={type:"resume"}; navGoBack();
 }
 function pauseGame(){ if(S.screen==="playing"){
   stopVoice();
@@ -6791,6 +6817,11 @@ on("btnReplay",function(){ sfx.click();
   if(S.screen==="win"){ navPending={type:"start",level:S.level}; navGoBack(); }
   else startLevel(S.level); });
 on("btnWinLevels",function(){ sfx.click(); unwindTo("levels",mundoOf(Math.max(0,S.level))-1); });
+on("btnRevive",function(){ sfx.click(); /* MONETIZACAO FASE1 */
+  if(!window.ResenhaAds||!G||G.endless||(G.reviveCount||0)>=2) return;
+  ResenhaAds.offerReward({ placement:"corre-revive", fichasCost:30,
+    title:"O Zé caiu! 😵", rewardLabel:"Volta pro checkpoint com +1 coração ❤️",
+    onReward:function(){ revivePlayer(); } }); });
 on("btnRetry",function(){ sfx.click();
   if(S.screen==="lose"){ navPending={type:"start",level:S.level}; navGoBack(); }
   else startLevel(S.level); });

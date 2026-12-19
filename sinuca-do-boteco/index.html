@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="description" content="Encaçapa pela tabela, desvia das garrafas e vence o Tião na sinuca do boteco. 24 fases + modo contra o bot.">
 <meta name="theme-color" content="#063f47">
+<!-- MONETIZACAO FASE1: anuncios + fichas (modulo compartilhado do hub) -->
+<script src="../resenha-ads.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sinuca do Boteco — Resenha Games">
 <meta property="og:description" content="Encaçapa pela tabela, desvia das garrafas e vence o Tião na sinuca do boteco. 24 fases + modo contra o bot.">
@@ -398,6 +400,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <input id="codeInput" class="onInput" type="text" maxlength="4" placeholder="ABCD" autocomplete="off">
     <button id="btnJoinRoom" class="bigbtn bot" type="button">ENTRAR NA SALA</button>
     <div id="voiceNote">🎙️ Vozes do anfitrião: quem cria a sala manda no som — as vozes de ação dele (inclusive o Tirulipa) tocam pra todo mundo.</div>
+    <!-- MONETIZACAO FASE1: fichas gratis no menu online (nunca dentro da partida) -->
+    <div style="text-align:center;margin-top:12px;font-weight:800;color:#ffcf87">🪙 Fichas grátis:</div>
+    <div id="sinucaFichasBtn" style="text-align:center;margin-top:6px"></div>
   </div>
 </div>
 
@@ -4867,9 +4872,36 @@ function updateHUD(){
   $('btnShoot').disabled=!(G.state==='aim'&&!G.ballInHand);
   $('dragHint').style.display=(G.state==='aim'&&!G.dragged&&G.mode==='solo'&&G.solo.idx===0)?'block':'none';
 }
+/* MONETIZACAO FASE1: continuar a fase solo com +1 tacada (anuncio ou fichas).
+   As fases solo nao tem relogio: o limite e o numero de tacadas (ph.shots).
+   A recompensa devolve 1 tacada e mantem a mesa como esta — bolas ja
+   encaçapadas continuam encaçapadas e vidro quebrado continua quebrado.
+   Maximo de 2 continuacoes por tentativa de fase. */
+let soloAdsRetries=0;
+function soloAdsRetryBtnHtml(){return soloAdsRetries<2?'<button class="bigbtn" id="popAdsRetry">🎬 Tentar de novo (+1 tacada)</button>':'';}
+function soloAdsWireRetry(){
+  const b=$('popAdsRetry');if(!b)return;
+  b.addEventListener('click',()=>{
+    if(!window.ResenhaAds)return;
+    ResenhaAds.offerReward({placement:'sinuca-retry',fichasCost:20,
+      title:'Faltou pouco, Zé! 🎱',
+      rewardLabel:'Continua daqui com +1 tacada, sem perder as bolas que tu já encaçapou.',
+      onReward:function(){soloAdsContinue();},onFail:function(){}});
+  });
+}
+function soloAdsContinue(){
+  if(G.mode!=='solo'||!G.solo)return;
+  soloAdsRetries++;
+  const st=G.solo;
+  st.done=false;st.won=false;
+  st.shotsUsed=Math.max(0,st.shotsUsed-1); // +1 tacada: devolve a ultima tacada, mesa fica como esta
+  G.state='aim';G.breakType=null;
+  show('game');defaultAimKeep();updateHUD();
+  phrase('🎬 +1 tacada! Capricha, Zé!');
+}
 function startSoloGame(idx){
   pendingPause=false;
-  G.mode='solo';G.solo=C.startSolo(idx);G.countedWin=false;G.missStreak=0;
+  G.mode='solo';G.solo=C.startSolo(idx);G.countedWin=false;G.missStreak=0;soloAdsRetries=0; /* MONETIZACAO FASE1 */
   $('game').classList.add('solo');
   G.ballInHand=false;G.state='aim';G.pocketFx=[];G.fx=[];G.breakType=null;
   preloadVoices();
@@ -4946,6 +4978,9 @@ function finishShot(){
       G.state='over';
       if(out.won){
         if(out.stars>S.stars[G.solo.idx])S.stars[G.solo.idx]=out.stars;
+        /* MONETIZACAO FASE1: fichas por estrela nova + intersticial so na tela de fase completa (solo) */
+        try{if(window.Fichas)Fichas.awardStars('sinuca',G.solo.idx,out.stars);}catch(e){}
+        try{if(window.ResenhaAds){ResenhaAds.levelCompleted('sinuca');setTimeout(()=>{try{if($('pop').classList.contains('on'))ResenhaAds.interstitial('sinuca','sinuca-entre-fases');}catch(e){}},900);}}catch(e){}
         S.records.totalWins++;store.save();syncSharedStats(true);
         seqWin();
         const next=G.solo.idx+1;
@@ -4965,8 +5000,10 @@ function finishShot(){
         pendingPause=false;
         openPop('result',()=>{
           showPop('<h2>😅 Acabaram as tacadas!</h2><p>'+G.solo.ph.name+' — faltou pouco, Zé!</p><div class="popBtns">'+
-            '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
+            soloAdsRetryBtnHtml()+ /* MONETIZACAO FASE1 */
+            '<button class="bigbtn alt" id="popReplay">TENTAR DE NOVO</button>'+
             '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+          soloAdsWireRetry(); /* MONETIZACAO FASE1 */
           $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
           $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
         });
@@ -5018,8 +5055,10 @@ function showBreakPop(){
   openPop('result',()=>{
     showPop('<h2>💥 '+(copo?'Quebrou o copo! 🍺':'Quebrou a garrafa! 🍾')+'</h2>'+
       '<p>O dono do bar não gostou nada disso, Zé... Perdeu a fase!</p><div class="popBtns">'+
-      '<button class="bigbtn" id="popReplay">TENTAR DE NOVO</button>'+
+      soloAdsRetryBtnHtml()+ /* MONETIZACAO FASE1 */
+      '<button class="bigbtn alt" id="popReplay">TENTAR DE NOVO</button>'+
       '<button class="bigbtn alt" id="popMenu">Menu</button></div>');
+    soloAdsWireRetry(); /* MONETIZACAO FASE1 */
     $('popReplay').addEventListener('click',()=>startSoloGame(G.solo.idx));
     $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
   });
@@ -5307,6 +5346,8 @@ function newOnlineSession(transport){
   return session;
 }
 function setupOnlineScreen(){
+  /* MONETIZACAO FASE1: botao de fichas no menu online (fora de partida; nada de anuncio dentro do jogo online) */
+  try{const fb=$('sinucaFichasBtn');if(fb&&window.ResenhaAds&&!fb.dataset.adsDone){fb.dataset.adsDone='1';ResenhaAds.fichasButton(fb,{key:'sinuca-fichas',amount:15,cap:5});}}catch(e){}
   $('localBadge').hidden=onlineKind()!=='local';
   try{const n=localStorage.getItem('sinuca_nick');if(n&&!$('nickInput').value)$('nickInput').value=n;}catch(e){}
   const saved=loadOnlineSession();
