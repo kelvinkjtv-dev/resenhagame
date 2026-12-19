@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.resenhagames.app",
+      "sha256_cert_fingerprints": [
+        "E6:53:0B:BD:42:A0:7B:F1:20:05:9B:2C:25:14:59:3D:F5:10:33:41:FA:A6:D6:E8:93:83:27:70:DF:80:2D:44"
+      ]
+    }
+  }
+]
