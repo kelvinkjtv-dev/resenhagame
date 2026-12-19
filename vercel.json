@@ -1,0 +1,11 @@
+{
+  "redirects": [
+    { "source": "/xixi-certeiro", "destination": "/xixi-certeiro/", "permanent": false },
+    { "source": "/boliche-do-boteco", "destination": "/boliche-do-boteco/", "permanent": false },
+    { "source": "/corre-pro-bar", "destination": "/corre-pro-bar/", "permanent": false },
+    { "source": "/sinuca-do-boteco", "destination": "/sinuca-do-boteco/", "permanent": false },
+    { "source": "/domino-do-boteco", "destination": "/domino-do-boteco/", "permanent": false },
+    { "source": "/uno-do-boteco", "destination": "/uno-do-boteco/", "permanent": false },
+    { "source": "/defende-o-boteco", "destination": "/defende-o-boteco/", "permanent": false }
+  ]
+}

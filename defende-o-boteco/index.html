@@ -78,6 +78,11 @@ function __falhou() {
 function __boot() {
   if (typeof Phaser === "undefined" || typeof window.__DEFENDE_IMG === "undefined") { __falhou(); return; }
   __status("Boteco aberto! 🍺", 100);
+  // Vigia: se a cena não abrir em 12s, mostra tentar de novo em vez de travar no 100%.
+  setTimeout(function () {
+    var ld = document.getElementById("loading");
+    if (ld && ld.style.display !== "none") __falhou();
+  }, 12000);
   try { __jogo(); } catch (e) { __falhou(); }
 }
 (function __iniciar() {
