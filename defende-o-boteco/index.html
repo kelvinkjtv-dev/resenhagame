@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="description" content="Tower defense do boteco: Tião, garçom, Zé, dona da vassoura e sanfoneiro defendem o bar de quem quer beber fiado!">
 <meta name="theme-color" content="#17102b">
+<!-- MONETIZACAO FASE1: anuncios + fichas (modulo compartilhado do hub) -->
+<script src="../resenha-ads.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Defende o Boteco — Resenha Games">
 <meta property="og:description" content="Defensores de verdade jogando garrafa: não deixa ninguém beber fiado no Bar do Zé!">
@@ -366,6 +368,7 @@ class Cena extends Phaser.Scene {
     g.destroy();
   }
   limpar() {
+    if (this._adsBtnEl) this._adsBtnEl.style.display = "none"; /* MONETIZACAO FASE1 */
     this.children.removeAll(true);
     this.tweens.killAll();
     this.time.removeAllEvents();
@@ -471,6 +474,7 @@ class Cena extends Phaser.Scene {
     this.faseIdx = idx; this.fase = f;
     this.tampinhas = f.tampinhas; this.vidas = f.vidas; this.vidasMax = f.vidas;
     this.onda = 0; this.emOnda = false; this.pausado = false; this.velocidade = 1;
+    this._adsRetries = 0; /* MONETIZACAO FASE1: continuacoes (+1 vida) desta tentativa */
     this.inimigos = []; this.torres = []; this.projeteis = [];
     this.filaSpawn = []; this.spawnTimer = 0; this.falaTimer = 2;
     this.selecionada = "tiao"; this.torreAberta = null;
@@ -887,6 +891,7 @@ class Cena extends Phaser.Scene {
   painelFim(titulo, linhas, estrelas, botoes) {
     this.estado = "fim";
     const c = this.add.container(W / 2, H / 2).setDepth(2000);
+    this._painelFimC = c; /* MONETIZACAO FASE1: referencia pra fechar o painel ao continuar com +1 vida */
     c.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.55));
     c.add(painelMadeira(this, 0, 0, 640, 470, 0.96));
     c.add(texto(this, 0, -178, titulo, 54, "#ffd94d", '"Luckiest Guy", sans-serif').setStroke("#5d2d05", 8));
@@ -906,6 +911,9 @@ class Cena extends Phaser.Scene {
     const frac = this.vidas / this.vidasMax;
     const estrelas = frac >= 0.9 ? 3 : frac >= 0.5 ? 2 : 1;
     if (estrelas > (this.save.stars[this.faseIdx] || 0)) this.save.stars[this.faseIdx] = estrelas;
+    /* MONETIZACAO FASE1: fichas por estrela nova + intersticial so na tela de vitoria da fase */
+    try { if (window.Fichas) Fichas.awardStars("defende", this.faseIdx, estrelas); } catch (e) {}
+    try { if (window.ResenhaAds) { ResenhaAds.levelCompleted("defende"); setTimeout(() => { try { if (this.estado === "fim") ResenhaAds.interstitial("defende", "defende-entre-fases"); } catch (e) {} }, 900); } } catch (e) {}
     gravarSave(this.save);
     gravarStatsCompartilhadas(this.save, true);
     Som.vitoria();
@@ -930,6 +938,42 @@ class Cena extends Phaser.Scene {
       { rotulo: "🔄 TENTAR DE NOVO", verde: true, acao: () => this.iniciarFase(this.faseIdx) },
       { rotulo: "🗺 FASES", acao: () => this.mostrarFases() }
     ]);
+    this._adsShowContinueBtn(); /* MONETIZACAO FASE1 */
+  }
+  /* MONETIZACAO FASE1: continuar a onda atual com +1 vida (anuncio ou fichas).
+     A derrota so congela o jogo (estado "fim"); defensores, tampinhas, onda
+     e inimigos continuam na memoria, entao da pra retomar a mesma onda com
+     vidas = 1 sem reiniciar nada. Maximo de 2 continuacoes por tentativa. */
+  _adsShowContinueBtn() {
+    if ((this._adsRetries || 0) >= 2 || !window.ResenhaAds) return;
+    if (!this._adsBtnEl) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "🎬 Continuar (+1 vida)";
+      b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;padding:14px 22px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 18px 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.5);cursor:pointer";
+      b.addEventListener("click", () => {
+        if (!window.ResenhaAds) return;
+        ResenhaAds.offerReward({
+          placement: "defende-vida", fichasCost: 30,
+          title: "O bar faliu! 😱",
+          rewardLabel: "Continua a onda " + this.onda + " com +1 garrafa no estoque, mantendo teus defensores e tampinhas.",
+          onReward: () => this._adsContinue(),
+          onFail: () => {}
+        });
+      });
+      document.body.appendChild(b);
+      this._adsBtnEl = b;
+    }
+    this._adsBtnEl.style.display = "block";
+  }
+  _adsContinue() {
+    this._adsRetries = (this._adsRetries || 0) + 1;
+    this.vidas = Math.min(this.vidasMax, Math.max(0, this.vidas) + 1);
+    if (this._painelFimC) { this._painelFimC.removeAll(true); this._painelFimC.destroy(); this._painelFimC = null; }
+    if (this._adsBtnEl) this._adsBtnEl.style.display = "none";
+    this.estado = "jogo"; // retoma a mesma onda: update() volta a rodar e o canvas volta a receber toque
+    this.atualizarHud();
+    this.aviso("🍾 +1 garrafa! Segura a onda " + this.onda + ", Zé!", 2600);
   }
 }
 

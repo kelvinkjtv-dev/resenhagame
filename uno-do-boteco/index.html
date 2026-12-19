@@ -422,6 +422,25 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:n
   .avaGrid{grid-template-columns:repeat(8,1fr);width:min(96vw,700px)}
 }
 </style>
+<style>
+/* MONETIZACAO FASE1: menu deitado em tela baixa — bloco de fichas
+   cabe sem corte (capa/botoes compactos so nesta faixa) */
+@media (orientation:landscape) and (max-height:540px){
+  #menu{gap:0.7vmin;padding:0.8vmin}
+  #menu .cover{width:min(20vmin,100px)}
+  #profileChip{padding:2px 12px 2px 3px;font-size:13px;gap:6px}
+  #profileChip .pAva{width:24px;height:24px}
+  .menuBtns{gap:6px}
+  .menuBtns .bigbtn{padding:7px 6px;font-size:16px}
+  .menuBtns .bigbtn.alt{font-size:14px;padding:6px 4px}
+  #menuStars{font-size:14px}
+  #menuRecord{font-size:12px}
+  #fichasMenu{gap:2px !important}
+  #fichasMenu button{padding:6px 10px !important;font-size:12px !important}
+  .fichasNote{font-size:10px !important}
+  .tagline{font-size:12px}
+}
+</style>
 </head>
 <body>
 <img id="mesaBg" data-img="assets/mesa-uno.webp" alt="" onerror="this.remove()">
@@ -442,6 +461,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:n
   </div>
   <div id="menuStars">⭐ 0 / 36 estrelas</div>
   <div id="menuRecord">🏆 Partidas: 0V – 0D</div>
+  <div id="fichasMenu" style="display:flex;flex-direction:column;align-items:center;gap:4px;max-width:94vw;text-align:center;z-index:2;position:relative">
+    <div id="fichasMenuBtn"></div>
+    <div class="fichasNote" style="font-size:12px;font-weight:700;color:#ffe9c4;text-shadow:0 2px 4px #000"><span id="fichasMenuSaldo">🪙 0 fichas</span> · Fichas servem pros outros jogos e cosméticos em breve</div>
+  </div>
   <div class="tagline">Empilha o +4, grita UNO e respeita o boteco! 🍻</div>
 </div>
 
@@ -3127,6 +3150,7 @@ return {
 };
 })();
 </script>
+<script src="../resenha-ads.js"></script>
 <script id="uno-ui">
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
@@ -3195,7 +3219,15 @@ function syncSharedStats(isWin){
     localStorage.setItem('resenha_games_stats',JSON.stringify(sh));
   }catch(e){}
 }
-function bumpCounter(id,n){S.counters[id]=(S.counters[id]||0)+(n||1);store.save();syncSharedStats(false);}
+function bumpCounter(id,n){S.counters[id]=(S.counters[id]||0)+(n||1);store.save();syncSharedStats(false);fichasAwardObjective(id);}
+/* MONETIZACAO FASE1: fichas por estrela NOVA de objetivo (delta x2 via
+   Fichas.awardStars). Sem anuncio aqui: so credita fichas, silencioso.
+   O unico anuncio deste jogo e o botao premiado do menu principal. */
+function fichasAwardObjective(id){try{if(!window.Fichas)return;var per=C.starsForCounters(S.counters).per;Fichas.awardStars('uno',id,per[id]||0);}catch(e){}}
+function fichasSeedBaseline(){try{if(!window.Fichas)return;var all={};try{all=JSON.parse(localStorage.getItem('resenha_fichas_stars'))||{};}catch(e){all={};}var per=C.starsForCounters(S.counters).per;var mudou=false;C.OBJECTIVES.forEach(function(o){var k='uno:'+o.id;if(all[k]==null){all[k]=per[o.id]||0;mudou=true;}});if(mudou)localStorage.setItem('resenha_fichas_stars',JSON.stringify(all));}catch(e){}}
+function fichasClearStars(){try{var all={};try{all=JSON.parse(localStorage.getItem('resenha_fichas_stars'))||{};}catch(e){all={};}Object.keys(all).forEach(function(k){if(k.indexOf('uno:')===0)delete all[k];});localStorage.setItem('resenha_fichas_stars',JSON.stringify(all));}catch(e){}}
+function fichasMenuInit(){try{var box=$('fichasMenuBtn');if(box&&window.ResenhaAds){var b=ResenhaAds.fichasButton(box,{key:'uno-fichas',amount:15,cap:5});b.style.maxWidth='92vw';b.style.whiteSpace='normal';b.style.lineHeight='1.25';b.style.padding='9px 14px';b.style.fontSize='14px';}function saldo(){var s=$('fichasMenuSaldo');if(s&&window.Fichas)s.textContent='🪙 '+Fichas.get()+' fichas';}saldo();window.addEventListener('resenha-fichas',saldo);}catch(e){}}
+fichasSeedBaseline();fichasMenuInit();
 /* ---------- áudio: SFX procedurais ---------- */
 let AC=null,masterGain=null;
 function audio(){
@@ -4324,7 +4356,7 @@ function showEraseConfirm(){
     +'<button id="popEraseNo" class="bigbtn alt" type="button">Cancelar</button></div>');
   $('popEraseYes').addEventListener('click',()=>{
     S.counters={}; S.records={wins:0,losses:0,roundsWon:0,roundsLost:0};
-    store.save(); syncSharedStats(false);
+    store.save(); syncSharedStats(false); fichasClearStars();
     hidePop(); refreshSettings(); refreshMenu(); toast('Progresso apagado 🗑️');
   });
   $('popEraseNo').addEventListener('click',hidePop);

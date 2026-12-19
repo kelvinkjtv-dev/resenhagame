@@ -666,6 +666,170 @@
         .card, .modal { animation: none; }
         .card, .capa img, .play, .install-button, .progress-fill { transition: none; }
       }
+      /* MONETIZACAO FASE1 — fichas, missao diaria e painel de anuncios.
+         Somente classes novas; nenhuma regra existente foi alterada. */
+      .fichas-chip {
+        min-height: 33px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 7px 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,201,60,.55);
+        background: rgba(5,11,30,.58);
+        color: #ffe082;
+        font-size: 14px;
+        font-weight: 700;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 6px 14px rgba(0,0,0,.28);
+        white-space: nowrap;
+      }
+      .fichas-mission {
+        flex: none;
+        margin-top: clamp(9px, 1.4dvh, 14px);
+        padding: 10px 12px;
+        border-radius: 20px;
+        border: 1.5px solid rgba(255,201,60,.62);
+        background:
+          linear-gradient(135deg, rgba(255,179,0,.2), rgba(55,201,120,.1) 45%, rgba(10,23,54,.72)),
+          rgba(10,23,54,.72);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 12px 24px rgba(0,0,0,.38);
+      }
+      .fichas-mission-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+      }
+      .fichas-mission-kicker {
+        color: #ffe082;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.05px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .fichas-streak {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(255,111,0,.22);
+        border: 1px solid rgba(255,167,38,.55);
+        color: #ffcc80;
+        font-size: 11px;
+        letter-spacing: .3px;
+        text-transform: none;
+        white-space: nowrap;
+      }
+      .fichas-mission-title {
+        margin: 1px 0 0;
+        font-size: clamp(16.5px, 4.4vw, 20px);
+        line-height: 1.1;
+        text-shadow: 0 2px 6px rgba(0,0,0,.45);
+      }
+      .fichas-mission-sub {
+        margin: 2px 0 0;
+        color: rgba(255,255,255,.86);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.2;
+      }
+      .fichas-mission-score { min-width: 56px; text-align: center; }
+      .fichas-mission-score strong {
+        display: block;
+        color: #fff8e1;
+        font-size: 22px;
+        line-height: 1;
+        text-shadow: 0 2px 0 rgba(120,53,0,.75), 0 4px 10px rgba(0,0,0,.4);
+      }
+      .fichas-track {
+        width: 56px;
+        height: 7px;
+        margin-top: 6px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(0,0,0,.42);
+        border: 1px solid rgba(255,255,255,.22);
+      }
+      .fichas-fill {
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #37c978, #ffd93b);
+        transition: width .45s ease;
+      }
+      .fichas-games {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .fichas-game-dot {
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.22);
+        background: rgba(0,0,0,.3);
+        color: rgba(255,255,255,.62);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .fichas-game-dot.on {
+        border-color: rgba(255,217,59,.75);
+        background: rgba(255,179,0,.24);
+        color: #ffe082;
+      }
+      .fichas-mission-foot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 9px;
+      }
+      .fichas-done-msg {
+        color: #a5d6a7;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .fichas-mission.cumprida { border-color: rgba(255,235,59,.95); }
+      .modal-perfil-fase1 { max-height: 92dvh; overflow-y: auto; }
+      .ads-panel {
+        margin-top: 16px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid rgba(255,255,255,.18);
+        background: rgba(5,11,30,.5);
+        text-align: left;
+      }
+      .ads-panel h3 { margin: 0 0 8px; font-size: 16px; }
+      .ads-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .ads-stat {
+        padding: 8px 10px;
+        border-radius: 12px;
+        background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.12);
+      }
+      .ads-stat span { display: block; font-size: 11.5px; color: #c9d9ff; font-weight: 600; }
+      .ads-stat strong { display: block; margin-top: 2px; font-size: 17px; color: #ffe082; }
+      .ads-note { margin: 8px 0 0; font-size: 12px; color: rgba(255,255,255,.7); line-height: 1.35; }
+      @media (orientation: landscape) and (max-height: 560px) {
+        .fichas-chip { min-height: 26px; font-size: 11.5px; padding: 3px 9px; }
+        .fichas-mission { margin-top: 4px; padding: 5px 9px; border-radius: 14px; }
+        .fichas-mission-kicker { font-size: 8.5px; }
+        .fichas-streak { font-size: 9.5px; padding: 1px 6px; }
+        .fichas-mission-title { font-size: 13px; }
+        .fichas-mission-sub { display: none; }
+        .fichas-mission-score strong { font-size: 15px; }
+        .fichas-track { width: 40px; margin-top: 3px; }
+        .fichas-games { margin-top: 4px; gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+        .fichas-game-dot { font-size: 9px; padding: 2px 6px; }
+        .fichas-mission-foot { margin-top: 4px; gap: 8px; }
+        .fichas-mission-foot button { padding: 6px 10px !important; font-size: 12px !important; }
+        .fichas-done-msg { font-size: 11px; }
+      }
+      /* /MONETIZACAO FASE1 */
     </style>
     <script>
       // Leitura SINCRONA das estatisticas antes da primeira pintura:
@@ -697,6 +861,7 @@
         </div>
         <div class="top-actions">
           <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos sete jogos">★ …/411</div>
+          <div class="fichas-chip" id="fichas-chip" aria-label="Saldo de fichas">🪙 <span id="fichas-balance">0</span> fichas</div>
           <button class="profile-chip" id="profile-chip" type="button" aria-label="Meu perfil"><span class="p-ava" id="profile-ava"></span><span class="p-name" id="profile-name">Jogador</span></button>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
         </div>
@@ -719,6 +884,25 @@
           <strong id="mission-progress">…</strong>
           <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="mission-fill"></div></div>
           <span class="mission-done">Cumprida ✓</span>
+        </div>
+      </section>
+
+      <section class="fichas-mission" id="fichas-mission" aria-live="polite" aria-label="Missão diária de fichas">
+        <div class="fichas-mission-head">
+          <div>
+            <div class="fichas-mission-kicker">Missão de hoje <span class="fichas-streak" id="fichas-streak">🔥 0 dias</span></div>
+            <h2 class="fichas-mission-title">Jogue 3 jogos diferentes → +50 fichas</h2>
+            <p class="fichas-mission-sub" id="fichas-mission-sub">Abre 3 jogos diferentes hoje pra garantir as fichas.</p>
+          </div>
+          <div class="fichas-mission-score">
+            <strong id="fichas-progress">0/3</strong>
+            <div class="fichas-track" aria-hidden="true"><div class="fichas-fill" id="fichas-fill"></div></div>
+          </div>
+        </div>
+        <div class="fichas-games" id="fichas-games" aria-label="Jogos abertos hoje"></div>
+        <div class="fichas-mission-foot">
+          <div id="hub-fichas-btn"></div>
+          <span class="fichas-done-msg" id="fichas-done-msg" hidden>✓ +50 fichas garantidas hoje!</span>
         </div>
       </section>
 
@@ -749,7 +933,7 @@
     </div>
 
     <div class="modal-backdrop" id="profile-modal" hidden>
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+      <div class="modal modal-perfil-fase1" role="dialog" aria-modal="true" aria-labelledby="profile-title">
         <div class="modal-head">
           <h2 id="profile-title">👤 Meu perfil</h2>
           <button class="modal-close" id="profile-close" type="button" aria-label="Fechar">×</button>
@@ -758,6 +942,17 @@
         <div class="ava-grid" id="ava-grid"></div>
         <input class="nick-input" id="nick-input" maxlength="14" placeholder="Teu apelido no boteco" aria-label="Apelido">
         <button class="modal-ok" id="profile-ok" type="button">SALVAR</button>
+        <div class="ads-panel" id="ads-panel">
+          <h3>Anúncios (teste)</h3>
+          <div class="ads-stats">
+            <div class="ads-stat"><span>Premiados pedidos</span><strong id="ads-req">0</strong></div>
+            <div class="ads-stat"><span>Premiados concluídos</span><strong id="ads-done">0</strong></div>
+            <div class="ads-stat"><span>Intersticiais exibidos</span><strong id="ads-inter">0</strong></div>
+            <div class="ads-stat"><span>Modo teste</span><strong id="ads-testmode">—</strong></div>
+          </div>
+          <p class="ads-note">Contadores só neste aparelho, pra testar o fluxo antes de ligar o AdSense de verdade.</p>
+        </div>
+
       </div>
     </div>
 
@@ -1299,6 +1494,158 @@
       document.addEventListener("keydown", function (event) {
         if (event.key === "Escape") fecharModal();
       });
+    </script>
+    <script src="resenha-ads.js"></script>
+    <script>
+      /* MONETIZACAO FASE1 — saldo de fichas, missao diaria (3 jogos
+         diferentes = +50 fichas, 1x/dia, com sequencia de dias),
+         botao premiado do hub e painel "Anuncios (teste)" no perfil. */
+      (function () {
+        "use strict";
+        var KEY = "resenha_missao";
+        var META = 3;
+        var PREMIO = 50;
+        var JOGOS_INFO = [
+          ["xixi-certeiro", "Xixi"], ["boliche-do-boteco", "Boliche"],
+          ["corre-pro-bar", "Corre"], ["sinuca-do-boteco", "Sinuca"],
+          ["domino-do-boteco", "Dominó"], ["uno-do-boteco", "Uno"],
+          ["defende-o-boteco", "Defende"]
+        ];
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function dateStr(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function todayStr() { return dateStr(new Date()); }
+        function addDaysStr(str, days) {
+          var p = String(str).split("-");
+          var d = new Date(+p[0], +p[1] - 1, +p[2]);
+          d.setDate(d.getDate() + days);
+          return dateStr(d);
+        }
+        function computeStreak(lastDone, streak, today) {
+          if (lastDone === today) return streak || 1;
+          if (lastDone === addDaysStr(today, -1)) return (streak || 0) + 1;
+          return 1;
+        }
+        function effectiveStreak(st) {
+          var t = todayStr();
+          if (st.lastDone === t || st.lastDone === addDaysStr(t, -1)) return st.streak || 0;
+          return 0;
+        }
+        function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+        function load() {
+          var st = null;
+          try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+          if (!st || typeof st !== "object") st = { date: "", games: [], claimed: false, streak: 0, lastDone: "" };
+          if (!Array.isArray(st.games)) st.games = [];
+          var t = todayStr();
+          if (st.date !== t) { st.date = t; st.games = []; st.claimed = false; save(st); }
+          return st;
+        }
+        var state = load();
+        function renderChip() {
+          var el = document.getElementById("fichas-balance");
+          if (el && window.Fichas) el.textContent = Fichas.get();
+        }
+        function render() {
+          var n = Math.min(state.games.length, META);
+          var prog = document.getElementById("fichas-progress");
+          if (prog) prog.textContent = n + "/" + META;
+          var fill = document.getElementById("fichas-fill");
+          if (fill) fill.style.width = (n / META * 100) + "%";
+          var streakEl = document.getElementById("fichas-streak");
+          if (streakEl) {
+            var s = effectiveStreak(state);
+            streakEl.textContent = "🔥 " + s + (s === 1 ? " dia" : " dias");
+          }
+          var box = document.getElementById("fichas-games");
+          if (box) {
+            box.innerHTML = "";
+            JOGOS_INFO.forEach(function (info) {
+              var on = state.games.indexOf(info[0]) >= 0;
+              var dot = document.createElement("span");
+              dot.className = "fichas-game-dot" + (on ? " on" : "");
+              dot.textContent = info[1] + (on ? " ✓" : "");
+              box.appendChild(dot);
+            });
+          }
+          var done = document.getElementById("fichas-done-msg");
+          if (done) done.hidden = !state.claimed;
+          var sub = document.getElementById("fichas-mission-sub");
+          if (sub) sub.textContent = state.claimed
+            ? "Missão de hoje cumprida. Volta amanhã pra manter a sequência!"
+            : "Abre 3 jogos diferentes hoje pra garantir as fichas.";
+          var card = document.getElementById("fichas-mission");
+          if (card) card.classList.toggle("cumprida", !!state.claimed);
+          renderChip();
+        }
+        function grantIfDone() {
+          if (!window.Fichas) return false;
+          if (state.claimed || state.games.length < META) return false;
+          state.streak = computeStreak(state.lastDone, state.streak, todayStr());
+          state.lastDone = todayStr();
+          state.claimed = true;
+          save(state);
+          Fichas.add(PREMIO, "missao-diaria");
+          render();
+          return true;
+        }
+        function markGame(slug) {
+          if (!slug) return state;
+          state = load();
+          if (state.games.indexOf(slug) < 0) { state.games.push(slug); save(state); }
+          grantIfDone();
+          render();
+          return state;
+        }
+        function renderAds() {
+          var st = { rewarded: {}, interstitials: 0 };
+          try { st = JSON.parse(localStorage.getItem("resenha_ads_stats")) || st; } catch (e) {}
+          var req = 0, done = 0;
+          Object.keys(st.rewarded || {}).forEach(function (k) {
+            req += (st.rewarded[k] && st.rewarded[k].req) || 0;
+            done += (st.rewarded[k] && st.rewarded[k].done) || 0;
+          });
+          function set(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+          set("ads-req", req);
+          set("ads-done", done);
+          set("ads-inter", st.interstitials || 0);
+          set("ads-testmode", (window.ResenhaAds && ResenhaAds.isTestMode()) ? "ON (teste)" : "OFF (real)");
+        }
+        document.querySelectorAll("#games a.card").forEach(function (a) {
+          a.addEventListener("click", function () {
+            try {
+              var href = a.getAttribute("href") || "";
+              var slug = href.replace(/\/+$/, "").split("/").pop();
+              markGame(slug);
+            } catch (e) {}
+          });
+        });
+        var fb = document.getElementById("hub-fichas-btn");
+        if (fb && window.ResenhaAds) {
+          var b = ResenhaAds.fichasButton(fb, { key: "hub-fichas", amount: 15, cap: 5 });
+          b.style.maxWidth = "100%";
+          b.style.whiteSpace = "normal";
+          b.style.lineHeight = "1.25";
+        }
+        window.addEventListener("resenha-fichas", function () { renderChip(); renderAds(); });
+        window.addEventListener("storage", function (e) {
+          if (e.key === "resenha_fichas" || e.key === "resenha_ads_stats") { renderChip(); renderAds(); }
+          if (e.key === KEY) { state = load(); render(); }
+        });
+        var pc = document.getElementById("profile-chip");
+        if (pc) pc.addEventListener("click", renderAds);
+        grantIfDone();
+        render();
+        renderAds();
+        window.ResenhaMissao = {
+          markGame: markGame,
+          getState: function () { return load(); },
+          computeStreak: computeStreak,
+          effectiveStreak: effectiveStreak,
+          render: render,
+          todayStr: todayStr,
+          addDaysStr: addDaysStr
+        };
+      })();
     </script>
   <script>
 (function(){function aplicar(){document.querySelectorAll("img[data-img]").forEach(function(im){var u=window.__IMG&&window.__IMG[im.getAttribute("data-img")];if(u&&im.src!==u)im.src=u;});}

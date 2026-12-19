@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
 <meta name="theme-color" content="#17102b">
+<script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Boliche do Boteco — Resenha Games">
 <meta property="og:description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
@@ -187,6 +188,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #goldenBtn.armed{background:linear-gradient(#ffffff,#ffe066 45%,#ffb340);border-color:#fff;
   box-shadow:0 0 0 3px rgba(255,217,77,.65),0 0 18px rgba(255,200,40,.9)}
 #goldenBtn:disabled{filter:grayscale(.75) brightness(.75);box-shadow:none}
+/* MONETIZACAO FASE1: botão da dourada extra (anúncio/fichas) */
+#goldenAdBtn{display:none;width:100%;margin-top:8px;padding:8px 6px;border-radius:999px;min-height:40px;
+  font-weight:800;font-size:15.5px;color:#1b1233;background:linear-gradient(#ffe9a8,#ffc93c 55%,#f5a623);
+  border:2px solid #fff3bf;box-shadow:0 4px 12px rgba(255,201,60,.45);cursor:pointer}
+#goldenAdBtn.on{display:block}
 .tourneyLines{margin:6px 0 4px;font-weight:800;color:#ffe9c4;font-size:15px;line-height:1.55;text-align:left}
 .tourneyLines .tot{border-top:2px solid rgba(255,179,64,.6);margin-top:6px;padding-top:6px;
   color:#ffd94d;font-size:19px;text-align:center}
@@ -298,6 +304,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
       <button class="pm" id="forcePlus" aria-label="Mais força">+</button>
     </div>
     <button id="goldenBtn">✨ Bola dourada (1x)</button>
+    <button id="goldenAdBtn">🎬 Bola dourada extra</button><!-- MONETIZACAO FASE1 -->
     <div id="rollRow"><button id="rollBtn">ROLAR!</button></div>
   </div>
 </section>
@@ -1287,7 +1294,7 @@ function startLevel(i,keepTourney,opts){
   if(!keepTourney){G.mode='normal';G.tourney=null;}
   G.level=i;G.ballsLeft=3;G.down=LEVELS[i].pins.map(()=>false);
   G.goldenDown=LEVELS[i].pins.map(()=>false);
-  G.goldenLeft=1;G.goldenArmed=false;G.goldenTrail=[];
+  G.goldenLeft=1;G.goldenArmed=false;G.goldenTrail=[];G.goldenAdUsed=false; /* MONETIZACAO FASE1: 1 dourada extra por fase */
   G.countedWin=false;G.tourneyCounted=false;
   G.points=0;G.phase='aim';G.confetti=[];G.strikeBall=false;G.paused=false;$('pause').classList.remove('on');
   G.sim=makeSim(LEVELS[i],G.down,G.goldenDown); G.parts=[];
@@ -1433,6 +1440,9 @@ function endLevel(){
   if(G.points>=lvl.s2)stars=2;
   if(G.points>=lvl.s3||G.strikeBall)stars=3;
   if(stars>S.stars[G.level]){S.stars[G.level]=stars;store.save();}
+  /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
+  if(stars>0&&window.Fichas) Fichas.awardStars('boliche',G.level,stars);
+  if(stars>0&&window.ResenhaAds) ResenhaAds.levelCompleted('boliche');
   if(stars>0)registerWin();
   if(stars>0){if(!G.strikeBall&&G.down.every(Boolean))seqWin();else if(!G.down.every(Boolean))showPhrase(pick(PHRASES.good),1800);}else seqLose();
   if(G.mode==='tournament'&&G.tourney){endTournamentPhase(stars);return;}
@@ -1449,6 +1459,8 @@ function endLevel(){
     next.textContent=G.level>=23?'MENU 🏠':'PRÓXIMA ▶';
   }
   navPush(gameEntry('pop'));
+  /* MONETIZACAO FASE1: intersticial na pausa natural (popup de fim de fase) */
+  if(stars>0&&window.ResenhaAds) setTimeout(()=>{ if($('pop').classList.contains('on')) ResenhaAds.interstitial('boliche'); },1600);
 }
 
 /* ================= CONTROLS ================= */
@@ -1531,7 +1543,22 @@ function refreshGoldenBtn(){
   if(G.goldenLeft<=0){b.disabled=true;b.classList.remove('armed');b.textContent='✨ Bola dourada usada';}
   else if(G.goldenArmed){b.disabled=G.phase!=='aim';b.classList.add('armed');b.textContent='✨ Dourada armada!';}
   else{b.disabled=G.phase!=='aim';b.classList.remove('armed');b.textContent='✨ Bola dourada (1x)';}
+  /* MONETIZACAO FASE1: dourada extra aparece quando a grátis acabou (1x por fase) */
+  $('goldenAdBtn').classList.toggle('on',!!(window.ResenhaAds&&G.goldenLeft<=0&&!G.goldenAdUsed&&G.phase==='aim'&&G.ballsLeft>0));
 }
+/* MONETIZACAO FASE1: bola dourada extra via anúncio ou 25 fichas */
+$('goldenAdBtn').onclick=()=>{
+  if(!window.ResenhaAds||G.phase!=='aim'||G.goldenLeft>0||G.goldenAdUsed) return;
+  clickSnd();buzz(20);
+  ResenhaAds.offerReward({ placement:'boliche-dourada', fichasCost:25,
+    title:'A dourada já foi! ✨', rewardLabel:'+1 bola dourada pra essa fase 🎳',
+    onReward:()=>{
+      if(G.goldenAdUsed) return;
+      G.goldenAdUsed=true; G.goldenLeft=1; G.goldenArmed=false;
+      refreshGoldenBtn();
+      toast('✨ Bola dourada extra liberada!');
+    } });
+};
 $('goldenBtn').onclick=()=>{
   if(G.phase!=='aim'||G.goldenLeft<=0)return;
   clickSnd();buzz(20);
