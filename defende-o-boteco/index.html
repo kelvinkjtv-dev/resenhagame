@@ -62,10 +62,10 @@ var __status = function (txt, pct) {
 function __carregaScript(src, timeoutMs) {
   return new Promise(function (resolve, reject) {
     var sc = document.createElement("script");
-    var timer = setTimeout(function () { cleanup(); reject(new Error("timeout " + src)); }, timeoutMs);
+    var timer = setTimeout(function () { cleanup(); sc.remove(); reject(new Error("timeout " + src)); }, timeoutMs);
     function cleanup() { clearTimeout(timer); sc.onload = sc.onerror = null; }
     sc.onload = function () { cleanup(); resolve(); };
-    sc.onerror = function () { cleanup(); reject(new Error("erro " + src)); };
+    sc.onerror = function () { cleanup(); sc.remove(); reject(new Error("erro " + src)); };
     sc.src = src;
     document.head.appendChild(sc);
   });
@@ -77,16 +77,22 @@ function __falhou() {
 }
 function __boot() {
   if (typeof Phaser === "undefined" || typeof window.__DEFENDE_IMG === "undefined") { __falhou(); return; }
-  __status("Boteco aberto! 🍺", 100);
-  // Vigia: se a cena não abrir em 12s, mostra tentar de novo em vez de travar no 100%.
+  __status("Abrindo o boteco... 🍺", 70);
+  // Vigia: se o menu não abrir em 20s, mostra tentar de novo em vez de travar.
   setTimeout(function () {
     var ld = document.getElementById("loading");
     if (ld && ld.style.display !== "none") __falhou();
-  }, 12000);
+  }, 20000);
+  window.addEventListener("error", function () {
+    var ld = document.getElementById("loading");
+    if (ld && ld.style.display !== "none") __falhou();
+  });
   try { __jogo(); } catch (e) { __falhou(); }
 }
 (function __iniciar() {
-  var cdns = [
+  // Phaser LOCAL primeiro (mesma origem, sem depender de CDN); CDNs só como reserva.
+  var fontes = [
+    "phaser.min.js",
     "https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js",
     "https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js",
     "https://unpkg.com/phaser@3.60.0/dist/phaser.min.js"
@@ -94,13 +100,14 @@ function __boot() {
   var i = 0;
   function tentaPhaser() {
     if (typeof Phaser !== "undefined") return carregaAssets();
-    if (i >= cdns.length) return __falhou();
-    __status("Chamando o garçom... (" + (i + 1) + "/" + cdns.length + ")", 18 + i * 14);
-    __carregaScript(cdns[i++], 9000).then(tentaPhaser, tentaPhaser);
+    if (i >= fontes.length) return __falhou();
+    __status("Chamando o garçom... (" + (i + 1) + "/" + fontes.length + ")", 15 + i * 12);
+    __carregaScript(fontes[i++], 15000).then(tentaPhaser, tentaPhaser);
   }
   function carregaAssets() {
+    if (typeof window.__DEFENDE_IMG !== "undefined") return __boot();
     __status("Gelando as garrafas... 🍾", 62);
-    __carregaScript("assets.js", 20000).then(__boot, __falhou);
+    __carregaScript("assets.js", 30000).then(__boot, __falhou);
   }
   tentaPhaser();
 })();
@@ -278,21 +285,65 @@ function alturaSprite(img, altura) {
 class Cena extends Phaser.Scene {
   constructor() { super("cena"); }
   preload() {
-    for (const k in window.__DEFENDE_IMG) this.load.image(k, window.__DEFENDE_IMG[k]);
-    const barra = this.add.graphics();
-    this.load.on("progress", p => {
-      barra.clear(); barra.fillStyle(0xf2c14e, 1);
-      barra.fillRoundedRect(W / 2 - 220, H / 2 - 14, 440 * p, 28, 14);
+    // NÃO usar this.load.image com data URI: o Phaser 3.60 ignora arquivos
+    // "data:" no loader (só avisa no console) e o preload nunca termina.
+    // As texturas são decodificadas manualmente no create().
+    this._barra = this.add.graphics();
+    this._txtLoad = texto(this, W / 2, H / 2 - 60, "🍺 Carregando o boteco...", 34);
+    this._progresso(0);
+  }
+  _progresso(p) {
+    if (this._barra) {
+      this._barra.clear(); this._barra.fillStyle(0xf2c14e, 1);
+      this._barra.fillRoundedRect(W / 2 - 220, H / 2 - 14, 440 * p, 28, 14);
+    }
+    __status("Abrindo o boteco... 🍺", 70 + Math.round(30 * p));
+  }
+  _placeholder(chave) {
+    if (this.textures.exists(chave)) return;
+    const w = chave === "keyart" ? W : 256, h = chave === "keyart" ? H : 256;
+    const ct = this.textures.createCanvas(chave, w, h);
+    const ctx = ct.getContext();
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#3a1c5e"); grad.addColorStop(1, "#17102b");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    ctx.font = "bold " + Math.round(h / 4) + "px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🍺", w / 2, h / 2);
+    ct.refresh();
+  }
+  _carregarTexturas() {
+    const esperadas = ["tiao", "garcom", "ze", "dona", "sanfoneiro", "bebado", "apressado", "fiscal", "esposa", "chefe", "keyart", "mapa-rio", "mapa-coreto", "mapa-fazenda"];
+    const imgs = window.__DEFENDE_IMG || {};
+    const chaves = Object.keys(imgs);
+    const total = Math.max(chaves.length, 1);
+    let feitas = 0;
+    const passo = () => { feitas++; this._progresso(feitas / total); };
+    const jobs = chaves.map(k => new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => { try { if (!this.textures.exists(k)) this.textures.addImage(k, img); } catch (e) { this._placeholder(k); } passo(); resolve(); };
+      img.onerror = () => { this._placeholder(k); passo(); resolve(); };
+      img.src = imgs[k];
+    }));
+    return Promise.all(jobs).then(() => {
+      for (const k of esperadas) if (!this.textures.exists(k)) this._placeholder(k);
+      this._progresso(1);
     });
-    texto(this, W / 2, H / 2 - 60, "🍺 Carregando o boteco...", 34);
   }
   create() {
-    var ld = document.getElementById("loading");
-    if (ld) ld.style.display = "none";
     this.save = lerSave();
     this.gerarProjeteis();
     this.input.on("pointerdown", () => Som.init());
-    this.mostrarMenu();
+    this._carregarTexturas().then(() => {
+      var ld = document.getElementById("loading");
+      if (ld) ld.style.display = "none";
+      __status("Boteco aberto! 🍺", 100);
+      this.mostrarMenu();
+    }).catch(() => {
+      var ld = document.getElementById("loading");
+      if (ld) ld.style.display = "none";
+      this.mostrarMenu();
+    });
   }
   gerarProjeteis() {
     const g = this.make.graphics({ x: 0, y: 0 }, false);
