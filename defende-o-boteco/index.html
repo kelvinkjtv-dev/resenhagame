@@ -414,7 +414,7 @@ class Cena extends Phaser.Scene {
     texto(this, W / 2, 192, "⭐ " + totalEstrelas(this.save) + " / 9 estrelas" + (TEST_UNLOCK_ALL ? "   ·   🧪 TESTE: fases liberadas" : ""), 25, "#ffe9a8");
     botaoMadeira(this, W / 2 - 230, H - 92, 400, 84, "▶  JOGAR", () => this.mostrarFases(), { verde: true, tamanho: 42 });
     botaoMadeira(this, W / 2 + 230, H - 92, 400, 84, "❓ COMO JOGAR", () => this.mostrarComo(), { tamanho: 36 });
-    botaoMadeira(this, 128, H - 52, 220, 58, "🏠 HUB", () => { window.location.href = "../"; }, { tamanho: 28 });
+    botaoMadeira(this, 128, H - 82, 220, 64, "🏠 HUB", () => { window.location.href = "../"; }, { tamanho: 28 });
     this.botaoSom(W - 52, 52);
   }
   mostrarComo() {
@@ -435,7 +435,7 @@ class Cena extends Phaser.Scene {
     ];
     linhas.forEach((l, i) => texto(this, W / 2, 168 + i * 44, l, 27).setOrigin(0.5));
     botaoMadeira(this, W / 2, H - 72, 340, 72, "▶  JOGAR", () => this.mostrarFases(), { verde: true, tamanho: 36 });
-    botaoMadeira(this, 128, H - 52, 220, 58, "⬅ VOLTAR", () => this.mostrarMenu(), { tamanho: 28 });
+    botaoMadeira(this, 128, H - 68, 220, 64, "⬅ VOLTAR", () => this.mostrarMenu(), { tamanho: 28 });
   }
   mostrarFases() {
     this.limpar();
@@ -560,7 +560,7 @@ class Cena extends Phaser.Scene {
     c.add(painelMadeira(this, 905, 656, 730, 116, 0.85));
     this.cartas = ORDEM_TORRES.map((tipo, i) => {
       const t = TORRES[tipo];
-      const x = 618 + i * 118, y = 656;
+      const x = 614 + i * 116, y = 656;
       const cont = this.add.container(x, y);
       const g = this.add.graphics();
       const desenha = (sel) => {
@@ -571,10 +571,10 @@ class Cena extends Phaser.Scene {
         g.strokeRoundedRect(-54, -52, 108, 104, 12);
       };
       desenha(tipo === this.selecionada);
-      const retrato = this.add.image(0, -14, tipo);
-      alturaSprite(retrato, 62);
-      const nome = texto(this, 0, 26, t.nome.split(" ")[0] === "Dona" ? "Dona Vassoura" : t.nome.split(" ").slice(0, 2).join(" "), 16);
-      const custo = texto(this, 0, 44, "🪙 " + t.custo, 19, "#ffd94d");
+      const retrato = this.add.image(0, -20, tipo);
+      alturaSprite(retrato, 54);
+      const nome = texto(this, 0, 16, t.nome, 13).setWordWrapWidth(100);
+      const custo = texto(this, 0, 40, "🪙 " + t.custo, 19, "#ffd94d");
       cont.add([g, retrato, nome, custo]);
       cont.setSize(108, 104).setInteractive({ useHandCursor: true });
       cont.on("pointerup", () => {
@@ -587,13 +587,13 @@ class Cena extends Phaser.Scene {
       c.add(cont);
       return { tipo, container: cont, desenha };
     });
-    this.btnOnda = botaoMadeira(this, 1206, 656, 128, 104, "▶ ONDA 1", () => this.chamarOnda(), { verde: true, tamanho: 27 });
+    this.btnOnda = botaoMadeira(this, 1208, 656, 124, 104, "▶ ONDA 1", () => this.chamarOnda(), { verde: true, tamanho: 27 });
     this.btnOnda.setDepth(1000);
   }
   aviso(str, dur) {
     if (this.avisoTxt) this.avisoTxt.destroy();
-    const fundo = painelMadeira(this, W / 2, 108, Math.min(920, 30 + str.length * 13.5), 52, 0.85).setDepth(1500);
-    const t = texto(this, W / 2, 108, str, 25).setDepth(1501);
+    const fundo = painelMadeira(this, W / 2, 152, Math.min(920, 30 + str.length * 13.5), 52, 0.85).setDepth(1500);
+    const t = texto(this, W / 2, 152, str, 25).setDepth(1501);
     this.avisoTxt = this.add.container(0, 0, [fundo, t]).setDepth(1500);
     this.tweens.add({ targets: this.avisoTxt, alpha: 0, delay: dur || 2600, duration: 450, onComplete: () => this.avisoTxt && this.avisoTxt.destroy() });
   }
@@ -950,7 +950,7 @@ class Cena extends Phaser.Scene {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = "🎬 Continuar (+1 vida)";
-      b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;padding:14px 22px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 18px 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.5);cursor:pointer";
+      b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;padding:14px 22px;min-height:48px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 18px 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.5);cursor:pointer";
       b.addEventListener("click", () => {
         if (!window.ResenhaAds) return;
         ResenhaAds.offerReward({

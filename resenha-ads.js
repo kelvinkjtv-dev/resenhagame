@@ -321,7 +321,7 @@
     var amount = opts.amount || 15;
     var cap = opts.cap || 5;
     var b = document.createElement('button');
-    b.style.cssText = 'padding:11px 16px;border:none;border-radius:14px;cursor:pointer;' +
+    b.style.cssText = 'padding:11px 16px;min-height:44px;border:none;border-radius:14px;cursor:pointer;' +
       'font:800 15px system-ui,sans-serif;background:#ffc93c;color:#1b1233';
     function render() {
       var used = Fichas.dailyCount(key);
