@@ -143,7 +143,7 @@
       'font:700 18px system-ui,sans-serif;text-align:center;padding:20px';
     ov.innerHTML = '<div style="font-size:44px">🎬</div>' +
       '<div>ANÚNCIO DE TESTE</div>' +
-      '<div style="font-weight:400;font-size:14px;opacity:.85">O AdSense ainda não está ligado.<br>Isso aqui é só pra testar a recompensa.</div>' +
+      '<div style="font-weight:400;font-size:14px;opacity:.85">O site está em revisão no AdSense.<br>Isso aqui é só pra testar a recompensa.</div>' +
       '<div id="ra-count" style="font-size:30px;color:#ffc93c">3</div>';
     document.body.appendChild(ov);
     var n = 3;
