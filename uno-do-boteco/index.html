@@ -441,6 +441,23 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:n
   .tagline{font-size:12px}
 }
 </style>
+<style>
+/* ===== Auditoria de botões 2026-12-20: alvos >=44px e alturas uniformes ===== */
+#hubLink, #fullBtnMenu { min-height: 44px; }
+.backBtn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.setBtn { min-height: 44px; }
+.tgl { height: 44px; }
+.tgl::after { top: 8px; }
+.tgl.on::after { left: 32px; }
+.menuBtns .bigbtn { margin: 0; min-width: 0; box-sizing: border-box; }
+
+#hud .iconBtn { width: 44px; height: 44px; }
+
+/* Lote 2026-12-20: botao de fichas (PR #27) nunca abaixo de 44px */
+#fichasMenu button { min-height: 44px; }
+/* Lote 2026-12-20: menu deitado (com bloco de fichas do PR #27) mantem botoes >=44px */
+.menuBtns .bigbtn { min-height: 44px; }
+</style>
 </head>
 <body>
 <img id="mesaBg" data-img="assets/mesa-uno.webp" alt="" onerror="this.remove()">
