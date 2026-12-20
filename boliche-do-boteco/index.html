@@ -227,6 +227,23 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #btnVoices{min-height:48px}
 @media (orientation:landscape){.voicesScroll{width:min(880px,97vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.vCard{margin:0}.recPanel{grid-column:1/-1;margin:0}.voicesSub{display:none}}
 </style>
+<style>
+/* ===== Auditoria de botões 2026-12-20: alvos >=44px e alturas uniformes ===== */
+#hubLink, #fullBtnMenu { min-height: 44px; }
+.backBtn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.setBtn { min-height: 44px; }
+.tgl { height: 44px; }
+.tgl::after { top: 8px; }
+.tgl.on::after { left: 32px; }
+.menuBtns .bigbtn { margin: 0; min-width: 0; box-sizing: border-box; }
+
+#hud .iconBtn { width: 44px; height: 44px; }
+.pm { width: 44px; }
+#goldenBtn { min-height: 48px; }
+
+/* Lote 2026-12-20: botoes de anuncio da main (PR #27) com alvo >=44px */
+#goldenAdBtn { min-height: 48px; }
+</style>
 </head>
 <body>
 <section id="menu" class="screen">
