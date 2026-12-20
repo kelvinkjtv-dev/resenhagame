@@ -310,6 +310,27 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   border-radius:12px;padding:8px 10px}
 .localBadge{text-align:center;font-weight:800;color:#ffd94d;font-size:13px}
 </style>
+<style>
+/* ===== Auditoria de botões 2026-12-20: alvos >=44px e alturas uniformes ===== */
+#hubLink, #fullBtnMenu { min-height: 44px; }
+.backBtn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.setBtn { min-height: 44px; }
+.tgl { height: 44px; }
+.tgl::after { top: 8px; }
+.tgl.on::after { left: 32px; }
+.menuBtns .bigbtn { margin: 0; min-width: 0; box-sizing: border-box; }
+
+#hud .iconBtn, #game.overlay #hud .iconBtn { width: 44px !important; height: 44px !important; }
+.pickBtn { min-height: 44px; }
+.menuBtns .bigbtn.bot { font-size: 15.5px; white-space: nowrap; }
+@media (orientation: landscape) {
+  .menuBtns .bigbtn { font-size: 18px; white-space: nowrap; padding: 11px 6px; }
+  .menuBtns .bigbtn.bot { font-size: 16px; }
+}
+
+/* Lote 2026-12-20: botao de fichas (PR #27) com alvo >=44px */
+#sinucaFichasBtn button { min-height: 44px; }
+</style>
 </head>
 <body>
 

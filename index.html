@@ -852,7 +852,189 @@
         document.documentElement.classList.remove("rg-loading");
       }, 4000);
     </script>
-  </head>
+  <style>
+/* ===== Lote madrugada 2026-12-20: chips >=44px + hub deitado estreito (P2 do PR #26) ===== */
+.profile-chip, .install-button { min-height: 44px; }
+@media (orientation: landscape) {
+  .profile-chip, .install-button { min-height: 38px; }
+  /* P2: bloco (nao inline-flex) — o texto quebra em linhas e nunca vaza da pilula */
+  .meta { display: block; overflow-wrap: break-word; }
+}
+
+/* Lote 2026-12-20 (2): paisagem baixa com missao de fichas + rodape (PRs #27/#29)
+   cabendo sem rolagem — compacta missoes/conquistas/rodape, mantem tudo visivel */
+.hub-footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .hub { padding-top: 4px; }
+  header { margin-bottom: 2px; }
+  h1 { font-size: clamp(20px, 5.4dvh, 26px); }
+  .tagline { display: none; }
+  .mission { margin-top: 3px; padding: 4px 10px; border-radius: 14px; }
+  .mission-icon { width: 24px; height: 24px; }
+  .mission-icon svg { width: 14px; height: 14px; }
+  .mission-kicker { font-size: 8px; }
+  .mission h2 { font-size: 12.5px; }
+  #mission-hint { display: none; }
+  .mission-score strong { font-size: 14px; }
+  .progress-track { height: 5px; margin-top: 2px; }
+  .mission-done { margin-top: 2px; padding: 1px 6px; font-size: 9px; }
+  .fichas-mission { margin-top: 3px; padding: 4px 10px; border-radius: 14px; }
+  .fichas-mission-kicker { font-size: 8px; }
+  .fichas-mission-title { font-size: 12.5px; }
+  .fichas-mission-sub { display: none; }
+  .fichas-mission-score strong { font-size: 14px; }
+  .fichas-track { height: 5px; margin-top: 2px; }
+  .fichas-games { margin-top: 2px; gap: 3px; }
+  .fichas-game-dot { font-size: 8.5px; padding: 1px 6px; }
+  .fichas-mission-foot { margin-top: 2px; }
+  .fichas-mission-foot button { min-height: 28px; padding: 4px 10px !important; font-size: 11.5px !important; }
+  .games { margin-top: 3px; }
+  .achievements { margin-top: 3px; padding: 4px 8px 5px; border-radius: 14px; }
+  .section-head { margin-bottom: 2px; }
+  .section-head h2 { font-size: 12px; }
+  .achievements-count { padding: 2px 8px; font-size: 11px; }
+  .badges { gap: 4px; }
+  .badge { min-height: 0; padding: 2px 1px; gap: 0; border-radius: 9px; }
+  .medal { width: 14px; height: 14px; font-size: 7px; }
+  .badge-name { font-size: 7.5px; line-height: 1.05; }
+  .badge-progress { font-size: 8.5px; margin-top: 1px; }
+  .hub-footer { padding: 2px 8px 2px !important; font-size: 10.5px !important; }
+  .hub-footer p { display: inline; margin: 0 4px 0 0 !important; }
+  .hub-footer a { min-height: 0; padding: 5px 3px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px),
+       (orientation: landscape) and (max-height: 400px) and (max-width: 843px) {
+  .hub { padding: 3px 8px calc(3px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  h1 { font-size: clamp(16px, 4.6dvh, 21px); }
+  .tagline { display: none; }
+  .total-stars, .install-button { min-height: 23px; font-size: 10.5px; padding: 2px 8px; }
+  .fichas-chip { min-height: 23px; font-size: 10.5px; padding: 2px 8px; }
+  .profile-chip { min-height: 23px; font-size: 10.5px; }
+  .profile-chip .p-ava { width: 17px; height: 17px; font-size: 10px; }
+  .profile-chip .p-name { max-width: 76px; }
+  .mission { margin-top: 3px; padding: 3px 8px; gap: 7px; border-radius: 14px; }
+  .mission-icon { width: 22px; height: 22px; }
+  .mission-icon svg { width: 13px; height: 13px; }
+  .mission-kicker { font-size: 7.5px; letter-spacing: .7px; }
+  .mission h2 { font-size: 11.5px; }
+  .mission-score strong { font-size: 13px; }
+  .progress-track { width: 34px; height: 5px; margin-top: 2px; }
+  .mission-done { margin-top: 3px; padding: 2px 6px; font-size: 9px; }
+  .fichas-mission { margin-top: 3px; padding: 3px 8px; border-radius: 14px; }
+  .fichas-mission-kicker { font-size: 7.5px; }
+  .fichas-streak { font-size: 8px; padding: 0 5px; }
+  .fichas-mission-title { font-size: 11px; }
+  .fichas-mission-sub { display: none; }
+  .fichas-mission-score strong { font-size: 12px; }
+  .fichas-track { width: 34px; height: 5px; margin-top: 2px; }
+  .fichas-games { margin-top: 2px; gap: 3px; }
+  .fichas-game-dot { font-size: 8px; padding: 1px 5px; }
+  .fichas-mission-foot { margin-top: 2px; gap: 6px; }
+  .fichas-mission-foot button { min-height: 26px; padding: 3px 9px !important; font-size: 11px !important; }
+  .games { margin-top: 3px; gap: 5px; }
+  .card { gap: 6px; padding: 5px; border-radius: 14px; border-width: 1.5px; }
+  .capa { width: clamp(26px, 9dvh, 36px); border-radius: 9px; }
+  .info { gap: 2px; width: 100%; }
+  .nome { font-size: clamp(10.5px, 1.9dvw, 13px); line-height: 1.04; }
+  .meta { font-size: 8.5px; line-height: 1.14; padding: 2px 6px; border-radius: 8px; }
+  .play { min-height: 24px; margin-top: 2px; padding: 2px 6px; font-size: clamp(9.5px, 1.8dvw, 12px); letter-spacing: .3px; border-radius: 9px; box-shadow: 0 4px 0 #c77400, 0 8px 14px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.8); }
+  .selo { bottom: 3px; left: 3px; padding: 1px 4px; font-size: 6.5px; }
+  .achievements { margin-top: 3px; padding: 3px 6px 4px; border-radius: 14px; }
+  .section-head { margin-bottom: 2px; }
+  .section-head h2 { font-size: 11px; }
+  .achievements-count { padding: 2px 7px; font-size: 10.5px; }
+  .badges { gap: 4px; }
+  .badge { min-height: 0; padding: 2px 1px; gap: 0; border-radius: 9px; }
+  .medal { width: 13px; height: 13px; font-size: 6.5px; }
+  .badge-name { font-size: 7px; line-height: 1.05; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge-progress { font-size: 8px; margin-top: 1px; }
+  .hub-footer { padding: 3px 8px 2px !important; font-size: 10px !important; }
+  .hub-footer p { display: inline; margin: 0 4px 0 0 !important; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
+  .mission-kicker { display: none; }
+  .mission h2 { font-size: 11px; margin-top: 0; }
+  .fichas-mission-kicker { display: none; }
+  .card { padding: 4px; }
+  .meta { font-size: 8px; line-height: 1.12; padding: 1px 5px; }
+  .play { min-height: 22px; }
+  .achievements { padding: 2px 6px 3px; }
+  .section-head h2 { font-size: 10.5px; }
+  .badge-name { display: none; }
+}
+
+/* Lote 2026-12-20 (3): aperto final da paisagem baixa — cartoes/conquistas
+   mais baixos pra fechar sem rolagem com missoes + rodape na tela */
+@media (orientation: landscape) and (max-height: 560px) {
+  .fichas-games { display: none; }
+  .games { gap: 5px; }
+  .card { gap: 6px; padding: 5px; border-radius: 14px; border-width: 1.5px; }
+  .capa { width: clamp(28px, 9dvh, 36px); border-radius: 9px; }
+  .info { gap: 2px; }
+  .nome { font-size: clamp(11px, 2dvw, 13.5px); line-height: 1.04; }
+  .meta { font-size: 8.5px; line-height: 1.14; padding: 2px 6px; border-radius: 8px; }
+  .play { min-height: 23px; margin-top: 2px; padding: 2px 6px; font-size: clamp(10px, 1.8dvw, 12px); border-radius: 9px; }
+  .achievements { display: flex; align-items: center; gap: 8px; }
+  .section-head { margin-bottom: 0; flex: none; }
+  .badges { flex: 1; }
+  .badge-name { display: none; }
+  .medal { width: 15px; height: 15px; font-size: 7.5px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
+  .card { padding: 4px; gap: 5px; }
+  .capa { width: 24px; }
+  .nome { font-size: 9.5px; }
+  .meta { font-size: 7.5px; padding: 1px 5px; }
+  .play { min-height: 20px; font-size: 9.5px; padding: 1px 5px; }
+  .mission h2 { font-size: 10.5px; }
+  .fichas-mission-title { font-size: 10.5px; }
+  .achievements { padding: 2px 6px; }
+  .section-head h2 { font-size: 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .hub { padding-bottom: 2px; }
+  .mission, .fichas-mission { padding: 3px 9px; margin-top: 2px; }
+  .fichas-mission-foot button { min-height: 24px; }
+  .games { gap: 4px; margin-top: 2px; }
+  .card { padding: 4px; }
+  .capa { width: clamp(24px, 8dvh, 32px); }
+  .nome { line-height: 1.0; }
+  .meta { padding: 1px 5px; }
+  .play { min-height: 21px; margin-top: 1px; }
+  .achievements { margin-top: 2px; padding: 3px 7px; }
+  .medal { width: 13px; height: 13px; }
+  .hub-footer { padding: 1px 8px 1px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .fichas-mission { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+  .fichas-mission-head { flex: 1 1 auto; }
+  .fichas-mission-foot { margin-top: 0; flex: none; }
+  .hub-footer { font-size: 9.5px !important; }
+  .hub-footer a { padding: 3px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) {
+  .nome { font-size: 10.5px; }
+  .meta { font-size: 8px; }
+  .mission h2, .fichas-mission-title { font-size: 11px; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 600px) {
+  .mission-icon { width: 18px; height: 18px; }
+  .fichas-mission-title { font-size: 10px; }
+  .fichas-mission-foot button { font-size: 10px !important; padding: 2px 7px !important; min-height: 22px; }
+  .nome { font-size: 9px; }
+  .meta { font-size: 7px; }
+  .play { min-height: 19px; font-size: 9px; }
+  .capa { width: 20px; }
+  .section-head h2 { display: none; }
+  .achievements-count { font-size: 9.5px; padding: 1px 6px; }
+  .badge-progress { font-size: 7.5px; }
+}
+</style>
+</head>
   <body>
     <main class="hub">
       <header>
@@ -861,7 +1043,7 @@
           <p class="tagline">Jogos pra rir e jogar 🎮</p>
         </div>
         <div class="top-actions">
-          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos sete jogos">★ …/411</div>
+          <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos sete jogos">★ …/447</div>
           <div class="fichas-chip" id="fichas-chip" aria-label="Saldo de fichas">🪙 <span id="fichas-balance">0</span> fichas</div>
           <button class="profile-chip" id="profile-chip" type="button" aria-label="Meu perfil"><span class="p-ava" id="profile-ava"></span><span class="p-name" id="profile-name">Jogador</span></button>
           <button class="install-button" id="install-button" type="button">📱 Adicionar à tela inicial</button>
@@ -947,7 +1129,7 @@
         <div class="ava-grid" id="ava-grid"></div>
         <input class="nick-input" id="nick-input" maxlength="14" placeholder="Teu apelido no boteco" aria-label="Apelido">
         <button class="modal-ok" id="profile-ok" type="button">SALVAR</button>
-        <div class="ads-panel" id="ads-panel">
+        <div class="ads-panel" id="ads-panel" hidden>
           <h3>Anúncios (teste)</h3>
           <div class="ads-stats">
             <div class="ads-stat"><span>Premiados pedidos</span><strong id="ads-req">0</strong></div>
@@ -984,22 +1166,6 @@
 <script defer src="assets/xixi-certeiro-0.js"></script>
 <script defer src="assets/xixi-certeiro-1.js"></script>
 <script defer src="assets/xixi-certeiro-2.js"></script>
-<script defer src="assets/avatar-0-0.js"></script>
-<script defer src="assets/avatar-1-0.js"></script>
-<script defer src="assets/avatar-10-0.js"></script>
-<script defer src="assets/avatar-11-0.js"></script>
-<script defer src="assets/avatar-12-0.js"></script>
-<script defer src="assets/avatar-13-0.js"></script>
-<script defer src="assets/avatar-14-0.js"></script>
-<script defer src="assets/avatar-15-0.js"></script>
-<script defer src="assets/avatar-2-0.js"></script>
-<script defer src="assets/avatar-3-0.js"></script>
-<script defer src="assets/avatar-4-0.js"></script>
-<script defer src="assets/avatar-5-0.js"></script>
-<script defer src="assets/avatar-6-0.js"></script>
-<script defer src="assets/avatar-7-0.js"></script>
-<script defer src="assets/avatar-8-0.js"></script>
-<script defer src="assets/avatar-9-0.js"></script>
 <script>
       // ── Estatísticas compartilhadas pelos jogos ───────────────────────────
       // Os jogos atualizam esta chave ao vencer fases. O hub só lê: se ela
@@ -1033,7 +1199,7 @@
         totalWins: statsBrutos ? numero(statsBrutos.totalWins) : 0,
         xixiStars: statsBrutos ? limitar(statsBrutos.xixiStars, 96) : 0,
         bolicheStars: statsBrutos ? limitar(statsBrutos.bolicheStars, 72) : 0,
-        correStars: statsBrutos ? limitar(statsBrutos.correStars, 90) : 0,
+        correStars: statsBrutos ? limitar(statsBrutos.correStars, 126) : 0,
         sinucaStars: statsBrutos ? limitar(statsBrutos.sinucaStars, 72) : 0,
         dominoStars: statsBrutos ? limitar(statsBrutos.dominoStars, 36) : 0,
         unoStars: statsBrutos ? limitar(statsBrutos.unoStars, 36) : 0,
@@ -1047,9 +1213,9 @@
         jogouDefende: !!(statsBrutos && statsBrutos.jogouDefende),
         totalStars: 0
       };
-      // Total do hub: soma das estrelas dos sete jogos (96 + 72 + 90 + 72 + 36 + 36 + 9).
+      // Total do hub: soma das estrelas dos sete jogos (96 + 72 + 126 + 72 + 36 + 36 + 9).
       stats.totalStars = limitar(
-        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars + stats.unoStars + stats.defendeStars, 411);
+        stats.xixiStars + stats.bolicheStars + stats.correStars + stats.sinucaStars + stats.dominoStars + stats.unoStars + stats.defendeStars, 447);
 
       // ── Missão do dia ─────────────────────────────────────────────────────
       // Gira por data; o progresso vem das vitórias de hoje em winsByDate.
@@ -1132,7 +1298,7 @@
             : missao.dica);
       if (missaoCumprida) document.getElementById("mission").classList.add("cumprida");
 
-      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/411";
+      document.getElementById("total-stars").textContent = "★ " + stats.totalStars + "/447";
 
       // ── Lista de jogos do hub ─────────────────────────────────────────────
       // Pra adicionar um jogo novo: copia um bloco, troca nome/capa/descrição,
@@ -1175,9 +1341,9 @@
           capaAlt: "Capa do Corre pro Bar: Zé pulando pelos telhados atrás das latinhas, rumo ao bar",
           capaPos: "50% 30%",
           descricao: "Corre e pula pro bar antes do happy hour acabar!",
-          fases: 30,
+          fases: 42,
           estrelas: stats.correStars,
-          maxEstrelas: 90,
+          maxEstrelas: 126,
           link: "corre-pro-bar/",
           cor: "roxo",
           emBreve: false,
@@ -1399,6 +1565,24 @@
       var profileOk = document.getElementById("profile-ok");
       var nickInput = document.getElementById("nick-input");
       var avaGrid = document.getElementById("ava-grid");
+      /* Lote 2026-12-20: avatares sob demanda — no boot so o avatar
+         escolhido (chip do perfil); os 16 so quando o modal abre. */
+      var avaCarregados = {};
+      function aplicarAvatares() {
+        document.querySelectorAll("img[data-img]").forEach(function (im) {
+          var u = window.__IMG && __IMG[im.getAttribute("data-img")];
+          if (u && im.getAttribute("src") !== u) im.src = u;
+        });
+      }
+      function carregarAvatar(id) {
+        if (avaCarregados[id]) return;
+        avaCarregados[id] = true;
+        var s = document.createElement("script");
+        s.src = "assets/avatar-" + id + "-0.js";
+        s.onload = aplicarAvatares;
+        document.head.appendChild(s);
+      }
+      function carregarTodosAvatares() { for (var i = 0; i < 16; i++) carregarAvatar(i); }
       function avatarImgHTML(id) {
         var chave = "assets/avatar-" + id + ".png";
         var u = (window.__IMG && __IMG[chave]) || (!window.__RG_DEFER_IMGS__ ? chave : "");
@@ -1427,7 +1611,8 @@
         avaGrid.appendChild(b);
       });
       pintarPerfil();
-      profileChip.addEventListener("click", function () { pintarPerfil(); profileModal.hidden = false; profileClose.focus(); });
+      carregarAvatar(perfil.avatarId);
+      profileChip.addEventListener("click", function () { pintarPerfil(); carregarTodosAvatares(); profileModal.hidden = false; profileClose.focus(); });
       function fecharPerfil() { if (!profileModal.hidden) { profileModal.hidden = true; profileChip.focus(); } }
       profileClose.addEventListener("click", fecharPerfil);
       profileOk.addEventListener("click", function () { salvarPerfil(); fecharPerfil(); });
@@ -1435,7 +1620,7 @@
       profileModal.addEventListener("click", function (event) { if (event.target === profileModal) fecharPerfil(); });
       document.addEventListener("keydown", function (event) { if (event.key === "Escape") fecharPerfil(); });
       window.addEventListener("storage", function (event) {
-        if (event.key === PROFILE_KEY) { perfil = lerPerfil(); pintarPerfil(); }
+        if (event.key === PROFILE_KEY) { perfil = lerPerfil(); pintarPerfil(); carregarAvatar(perfil.avatarId); }
       });
 
       // ── Adicionar à tela inicial ──────────────────────────────────────────
@@ -1657,5 +1842,6 @@
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",aplicar);else aplicar();
 window.addEventListener("load",aplicar);})();
 </script>
+<script>try{if(new URLSearchParams(location.search).has("adsdebug")||localStorage.getItem("resenhaAdsDebug")==="1"){var p=document.getElementById("ads-panel");if(p)p.hidden=false;}}catch(e){}</script>
 </body>
 </html>
