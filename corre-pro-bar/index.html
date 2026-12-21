@@ -888,49 +888,7 @@ window.RH=window.RH||(function(){
 <script src="assets/a83.js"></script>
 <script src="assets/a84.js"></script>
 <script src="assets/a85.js"></script>
-<script src="assets/a86.js"></script>
-<script src="assets/a87.js"></script>
-<script src="assets/a88.js"></script>
-<script src="assets/a89.js"></script>
-<script src="assets/a90.js"></script>
-<script src="assets/a91.js"></script>
-<script src="assets/a92.js"></script>
-<script src="assets/a93.js"></script>
-<script src="assets/a94.js"></script>
-<script src="assets/a95.js"></script>
-<script src="assets/a96.js"></script>
-<script src="assets/a97.js"></script>
-<script src="assets/a98.js"></script>
-<script src="assets/a99.js"></script>
-<script src="assets/a100.js"></script>
-<script src="assets/a101.js"></script>
-<script src="assets/a102.js"></script>
-<script src="assets/a103.js"></script>
-<script src="assets/a104.js"></script>
-<script src="assets/a105.js"></script>
-<script src="assets/a106.js"></script>
-<script src="assets/a107.js"></script>
-<script src="assets/a108.js"></script>
-<script src="assets/a109.js"></script>
-<script src="assets/a110.js"></script>
-<script src="assets/a111.js"></script>
-<script src="assets/a112.js"></script>
-<script src="assets/a113.js"></script>
-<script src="assets/a114.js"></script>
-<script src="assets/a115.js"></script>
-<script src="assets/a116.js"></script>
-<script src="assets/a117.js"></script>
-<script src="assets/a118.js"></script>
-<script src="assets/a119.js"></script>
-<script src="assets/a120.js"></script>
-<script src="assets/a121.js"></script>
-<script src="assets/a122.js"></script>
-<script src="assets/a123.js"></script>
-<script src="assets/a124.js"></script>
-<script src="assets/a125.js"></script>
-<script src="assets/a126.js"></script>
-<script src="assets/a127.js"></script>
-<script src="assets/a128.js"></script>
+<!-- a86–a128 (visual novo) carregam sob demanda via visChunk(): fora do caminho de abertura do menu -->
 <script src="assets/voz-bebado-0.js"></script>
 <script src="assets/voz-bike-0.js"></script>
 <script src="assets/voz-bode-fale-0.js"></script>
@@ -2144,7 +2102,7 @@ function bgmSetCustom(file){
      inválido mantém a música atual. Retorna Promise<{ok,msg}> */
   if(!file) return Promise.resolve({ok:false,msg:"Nenhum arquivo escolhido."});
   if(file.size>BGM_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 8 MB — manda uma versão menor."});
-  if(file.type&&file.type.indexOf("audio/")!==0&&!/\\.(mp3|ogg|m4a)$/i.test(file.name||""))
+  if(file.type&&file.type.indexOf("audio/")!==0&&!/\.(mp3|ogg|m4a)$/i.test(file.name||""))
     return Promise.resolve({ok:false,msg:"Isso não parece uma música 😕 Envia mp3, ogg ou m4a."});
   return bgmDecodeBlob(file).then(function(buf){
     if(!buf) return {ok:false,msg:"Não consegui ler essa música 😕 Tenta outro arquivo (mp3, ogg ou m4a)."};
@@ -2483,12 +2441,44 @@ var VISIDX={bg1far:86,bg1mid:87,piso1:88,bg2far:89,bg2mid:90,piso2:91,
  caixasSom:116,carrinhoBagagem:117,carrinhoSorvete:118,catraca:119,cerca:120,
  engradado:121,fardo:122,guardaSol:123,malao:124,marquise:125,pilhaMalas:126,tetoOnibus:127};
 var VIS={};
+/* Chunks visuais 86–128 fora do boot: o <script> de cada um só baixa
+   quando o mundo/prop é pedido (visImg/visPreload) ou no pré-carregamento
+   ocioso depois do menu. Enquanto o chunk não chega, visReady() fica
+   falso e o desenho vetorial antigo cobre a tela; quando a imagem entra,
+   o onload invalida PX.staticKey e o cenário troca sozinho. */
+var VISCH={};
+function visChunk(n){
+  if(window.__A&&__A[n]) return Promise.resolve(true);
+  if(VISCH[n]) return VISCH[n];
+  VISCH[n]=new Promise(function(res){
+    var sc=document.createElement("script");
+    sc.src="assets/a"+n+".js";
+    sc.onload=function(){ res(!!(window.__A&&__A[n])); };
+    sc.onerror=function(){ delete VISCH[n]; res(false); };
+    document.head.appendChild(sc);
+  });
+  return VISCH[n];
+}
+function visChunks(list){ return Promise.all(list.map(visChunk)); }
+function visWorldChunks(m){ return [VISIDX["bg"+m+"far"],VISIDX["bg"+m+"mid"],VISIDX["piso"+m]]; }
+function visPropChunks(){ return Object.keys(VISIDX).filter(function(k){ return !/^(bg|piso)/.test(k); }).map(function(k){ return VISIDX[k]; }); }
 function visImg(key){
   if(!VIS[key]){ var i=new Image();
     i.onload=function(){ if(typeof PX!=="undefined"&&PX) PX.staticKey=""; };
-    try{ i.src=__A[VISIDX[key]]; }catch(e){}
+    var idx=VISIDX[key];
+    if(window.__A&&__A[idx]){ try{ i.src=__A[idx]; }catch(e){} }
+    else visChunk(idx).then(function(){ if(window.__A&&__A[idx]&&!i.naturalWidth){ try{ i.src=__A[idx]; }catch(e){} } });
     VIS[key]=i; }
   return VIS[key];
+}
+function visIdlePreload(){
+  var list=[]; for(var n=86;n<=128;n++) list.push(n);
+  var step=function(){
+    var n=list.shift(); if(n===undefined) return;
+    visChunk(n).then(function(){ setTimeout(step,30); });
+  };
+  if(window.requestIdleCallback) requestIdleCallback(function(){ step(); },{timeout:3000});
+  else setTimeout(step,1200);
 }
 function visReady(img){ return !!(img&&img.complete&&img.naturalWidth); }
 function visWorld(m){ m=m||1; return {far:visImg("bg"+m+"far"),mid:visImg("bg"+m+"mid"),piso:visImg("piso"+m)}; }
@@ -2544,19 +2534,23 @@ function visPreload(m){
     cx.getImageData(0,0,1,1);
   });
   visWarmKick();
-  [[v.far,240],[v.far,280],[v.mid,560],[v.piso,100,512]].forEach(function(pair){
-    var img=pair[0]; if(!img) return;
-    var done=function(){ visRasterWarm(img,pair[1],pair[2],1); };
-    if(img.decode) img.decode().then(done).catch(done); else done();
+  visChunks(visWorldChunks(m)).then(function(){
+    [[v.far,240],[v.far,280],[v.mid,560],[v.piso,100,512]].forEach(function(pair){
+      var img=pair[0]; if(!img) return;
+      var done=function(){ visRasterWarm(img,pair[1],pair[2],1); };
+      if(img.decode) img.decode().then(done).catch(done); else done();
+    });
   });
 }
 function visPreloadProps(){ /* sprites de props/personagens: decode+raster adiantados, 1x */
   if(VISPRE.props) return; VISPRE.props=1;
-  Object.keys(VISIDX).forEach(function(k){
-    if(/^(bg|piso)/.test(k)) return;
-    var img=visImg(k); if(!img) return;
-    var done=function(){ visRasterWarm(img,220); };
-    if(img.decode) img.decode().then(done).catch(done); else done();
+  visChunks(visPropChunks()).then(function(){
+    Object.keys(VISIDX).forEach(function(k){
+      if(/^(bg|piso)/.test(k)) return;
+      var img=visImg(k); if(!img) return;
+      var done=function(){ visRasterWarm(img,220); };
+      if(img.decode) img.decode().then(done).catch(done); else done();
+    });
   });
 }
 function visMundoOf(L){ /* mundo visual pelo tema (o infinito troca de tema sem trocar L.mundo) */
@@ -8843,7 +8837,7 @@ function uploadValidate(file){
   /* retorna Promise<{ok,msg,dur}> */
   if(!file) return Promise.resolve({ok:false,msg:"Nenhum arquivo escolhido."});
   if(file.size>UPLOAD_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto."});
-  if(file.type&&file.type.indexOf("audio/")!==0&&!/\\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||""))
+  if(file.type&&file.type.indexOf("audio/")!==0&&!/\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||""))
     return Promise.resolve({ok:false,msg:"Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav."});
   return decodeBlobDur(file).then(function(dur){
     if(dur<0) return {ok:false,msg:"Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…)."};
@@ -9177,6 +9171,7 @@ G={L:cloneLevel(0),t:0,timeLeft:60,hearts:3,cansGot:0,score:0,particles:[],float
    vira a base (menu, depth 0), ignorando qualquer estado anterior */
 navReplaceState({screen:"menu"},0);
 resize(); showScreen("menu",{replace:true});
+visIdlePreload(); /* chunks visuais 86–128 em segundo plano, menu já aberto */
 requestAnimationFrame(frame);
 
 /* ganchos de teste (verificação automatizada) */
