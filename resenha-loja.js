@@ -12,8 +12,9 @@
    Compra real (Pix) ainda NÃO está ligada: o botão "Comprar no
    Pix" mostra o estado "em breve" (Mercado Pago sendo ligado) e
    NUNCA simula pagamento aprovado. O desbloqueio de teste só
-   existe com window.RESENHA_TEST_MODE === true e grava
-   source:'teste'. Ver patches/loja/PIX-REMAINDER.md.
+   existe em modo teste (window.RESENHA_TEST_MODE === true ou
+   opt-in exato ?teste=1 na URL) e grava source:'teste'.
+   Ver patches/loja/PIX-REMAINDER.md.
 
    Storage: resenha_entitlements
      {version:1, uid:null,
@@ -52,7 +53,13 @@
     function pad(n) { return (n < 10 ? '0' : '') + n; }
     return f.getUTCFullYear() + '-' + pad(f.getUTCMonth() + 1) + '-' + pad(f.getUTCDate());
   }
-  function isTestMode() { return root.RESENHA_TEST_MODE === true; }
+  function isTestMode() {
+    if (root.RESENHA_TEST_MODE === true) return true;
+    try {
+      var s = (root.location && root.location.search) || '';
+      return new URLSearchParams(s).get('teste') === '1';
+    } catch (e) { return false; }
+  }
 
   /* ---------- storage ---------- */
   var memStore = {};
