@@ -66,7 +66,7 @@ window.RH=window.RH||(function(){
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="/api/img?g=favicon">
+<link rel="icon" type="image/png" href="/api/img?g=favicon&v=5b20261221">
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -322,18 +322,12 @@ window.RH=window.RH||(function(){
         border-radius: 18px; box-shadow: 0 5px 0 rgba(30,42,58,.5);
         padding: .65rem .8rem; margin: 0 0 .6rem;
       }
-      .voice-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+      .voice-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .55rem; }
       .voice-label { font-weight: 800; font-size: 18px; flex: 1; min-width: 140px; line-height: 1.15; }
-      .voice-chip {
-        font-size: 12.5px; font-weight: 800; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
-        background: var(--bg); border: 1.5px solid var(--border); color: var(--dim);
-      }
-      .voice-chip.custom { background: #dff3df; border-color: #58b368; color: #2e7d32; }
       /* badges do gate de vozes (espelho do resenha-vozes-gate.js) */
       .rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle}
       .rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
       .rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}
-      .voice-phrase { font-size: 13.5px; font-weight: 700; color: var(--dim); margin: .25rem 0 .55rem; line-height: 1.3; }
       .voice-btns { display: flex; gap: .45rem; flex-wrap: wrap; }
       .vbtn {
         flex: 1 1 100px; min-height: 48px; border: 2.5px solid var(--ink); border-radius: 13px;
@@ -1874,7 +1868,7 @@ function renderVoices() {
   box.innerHTML = "";
   const note = document.createElement("p");
   note.className = "voices-note";
-  note.textContent = "Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo. Grava com a tua voz ou envia um áudio curto pra cada ação do xixi. Sem personalizar, vale a voz padrão do jogo.";
+  note.textContent = "🎙️ Grava tua voz pra cada ação — personalizar é pra sócio da Carteirinha.";
   box.appendChild(note);
   const panel = document.createElement("div");
   panel.className = "rec-panel"; panel.id = "rec-panel";
@@ -1890,9 +1884,7 @@ function renderVoices() {
     const card = document.createElement("div");
     card.className = "voice-card";
     card.innerHTML =
-      '<div class="voice-top"><span class="voice-label font-display">' + v.emoji + " " + v.label + " " + vgBadge(v.id) + "</span>" +
-      '<span class="voice-chip' + (custom ? " custom" : "") + '">' + (custom ? "🎙️ Tua voz • " + fmtDur(customDur[v.id]) : "Padrão") + "</span></div>" +
-      '<div class="voice-phrase">Fala padrão: “' + v.phrase + '”</div>' +
+      '<div class="voice-top"><span class="voice-label font-display">' + v.emoji + " " + v.label + " " + vgBadge(v.id) + "</span></div>" +
       '<div class="voice-btns">' +
         '<button type="button" class="vbtn" data-act="play">▶ Ouvir</button>' +
         '<button type="button" class="vbtn rec" data-act="rec">🎙️ Gravar</button>' +
