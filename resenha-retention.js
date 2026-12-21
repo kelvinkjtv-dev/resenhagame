@@ -349,15 +349,89 @@
   }
 
   var doubleInFlight = false;
+
+  /* Reserva do claim de login ENTRE ABAS: doubleInFlight e local a
+     pagina; sem reserva compartilhada, outra aba do hub pegava o
+     premio normal durante o anuncio de dobrar e o dobrado caia em
+     already-claimed. Uma chave por aba no localStorage + varredura
+     apos escrever (vencedora = menor ts/id), igual a reserva do
+     rewarded em resenha-ads.js. TTL cobre o anuncio; heartbeat
+     renova enquanto o dobrado roda. */
+  var loginReservationId = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  var loginReservationTs = 0;
+  var LOGIN_RESERVATION_PREFIX = 'resenha_retention_login_reservation:';
+  var LOGIN_RESERVATION_TTL_MS = 180000;
+  function lsRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  function listLoginReservations() {
+    var out = [];
+    var now = Date.now();
+    var today = todayKey();
+    try {
+      var keys = [];
+      if (typeof localStorage.key === 'function' && typeof localStorage.length === 'number') {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(LOGIN_RESERVATION_PREFIX) === 0) keys.push(k);
+        }
+      } else {
+        /* ambiente sem enumeracao (harness): le a propria chave */
+        keys.push(LOGIN_RESERVATION_PREFIX + loginReservationId);
+      }
+      keys.forEach(function (k) {
+        var r = lsGet(k, null);
+        if (r && typeof r.expiresAt === 'number' && r.expiresAt > now && r.date === today) {
+          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, expiresAt: r.expiresAt });
+        } else {
+          lsRemove(k);
+        }
+      });
+    } catch (e) {}
+    return out;
+  }
+  function foreignLoginReservation() {
+    var list = listLoginReservations();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id !== loginReservationId) return list[i];
+    }
+    return null;
+  }
+  function acquireLoginReservation() {
+    loginReservationTs = Date.now();
+    lsSet(LOGIN_RESERVATION_PREFIX + loginReservationId, {
+      id: loginReservationId, ts: loginReservationTs, date: todayKey(),
+      expiresAt: loginReservationTs + LOGIN_RESERVATION_TTL_MS
+    });
+    var list = listLoginReservations();
+    var winner = null;
+    list.forEach(function (r) {
+      if (!winner || r.ts < winner.ts || (r.ts === winner.ts && String(r.id) < String(winner.id))) winner = r;
+    });
+    if (winner && winner.id === loginReservationId) return true;
+    lsRemove(LOGIN_RESERVATION_PREFIX + loginReservationId);
+    return false;
+  }
+  function releaseLoginReservation() {
+    lsRemove(LOGIN_RESERVATION_PREFIX + loginReservationId);
+  }
+
   function claimLogin() {
-    /* Com o anuncio de dobrar rodando, o claim normal espera:
-       senao ele marcava lastClaim e o dobrado chegava em
-       already-claimed (jogador assistia ao anuncio e nao ganhava). */
-    if (doubleInFlight) {
+    /* Com o anuncio de dobrar rodando (nesta aba ou em outra), o
+       claim normal espera: senao ele marcava lastClaim e o dobrado
+       chegava em already-claimed (jogador assistia ao anuncio e
+       nao ganhava o dobro). */
+    if (doubleInFlight || foreignLoginReservation()) {
       var ev0 = evaluateLogin(loadLogin());
       return { ok: false, fichas: 0, day: ev0.day, doubled: false, reason: 'busy' };
     }
-    return applyClaim(1);
+    if (!acquireLoginReservation()) {
+      var ev1 = evaluateLogin(loadLogin());
+      return { ok: false, fichas: 0, day: ev1.day, doubled: false, reason: 'busy' };
+    }
+    var r = applyClaim(1);
+    releaseLoginReservation();
+    return r;
   }
   function claimLoginDouble() {
     return new Promise(function (resolve) {
@@ -375,14 +449,35 @@
         resolve({ ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' });
         return;
       }
+      if (!acquireLoginReservation()) {
+        resolve({ ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' });
+        return;
+      }
       doubleInFlight = true;
       var settled = false;
+      var heartbeat = null;
+      try {
+        heartbeat = setInterval(function () {
+          lsSet(LOGIN_RESERVATION_PREFIX + loginReservationId, {
+            id: loginReservationId, ts: loginReservationTs, date: todayKey(),
+            expiresAt: Date.now() + LOGIN_RESERVATION_TTL_MS
+          });
+        }, 30000);
+      } catch (e) {}
+      function finish() {
+        doubleInFlight = false;
+        if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+        releaseLoginReservation();
+      }
       function onOk() {
-        if (settled) return; settled = true; doubleInFlight = false;
-        resolve(applyClaim(2));
+        if (settled) return; settled = true;
+        var r = applyClaim(2);
+        finish();
+        resolve(r);
       }
       function onFail(reason) {
-        if (settled) return; settled = true; doubleInFlight = false;
+        if (settled) return; settled = true;
+        finish();
         resolve({
           ok: false, fichas: 0, day: ev.day, doubled: false,
           reason: reason || 'ad-failed'
@@ -675,7 +770,7 @@
     var actions = '';
     if (l.claimedToday) {
       actions = '<button class="rr-btn primary" disabled>✓ Prêmio de hoje pego — volta amanhã!</button>';
-    } else if (doubleInFlight) {
+    } else if (doubleInFlight || foreignLoginReservation()) {
       actions = '<button class="rr-btn primary" disabled>🎬 Anúncio rodando…</button>' +
         '<button class="rr-btn ad" disabled>Dobrando +' + (l.nextReward * 2) + '…</button>';
     } else {

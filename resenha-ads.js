@@ -356,29 +356,79 @@
      tem TTL + heartbeat pra nao travar o dia se uma aba morrer. */
   var rewardedInFlight = 0;
   var rewardedReservationId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  var REWARDED_RESERVATION_KEY = 'resenha_ads_rewarded_reservation';
+  var rewardedReservationTs = 0;
+  /* Uma chave POR ABA (prefixo + id): chave unica era sobrescrita na
+     corrida entre abas e as duas se viam donas. Com chave por aba,
+     cada uma escreve a sua e depois varre as chaves: a vencedora e
+     a de menor (ts, id) — deterministico mesmo sem Web Locks,
+     porque a escrita no localStorage e visivel na hora pras outras
+     abas: quem escreve depois ve a chave anterior na varredura, e
+     quem escreveu antes ve a posterior e compara o ts. */
+  var REWARDED_RESERVATION_PREFIX = 'resenha_ads_rewarded_reservation:';
+  var REWARDED_RESERVATION_LEGACY_KEY = 'resenha_ads_rewarded_reservation';
   var REWARDED_RESERVATION_TTL_MS = 180000;
-  function sharedRewardedReservation() {
-    var r = lsGet(REWARDED_RESERVATION_KEY, null);
-    if (r && typeof r.expiresAt === 'number' && r.expiresAt > Date.now()) return r;
+  function lsRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  function listRewardedReservations() {
+    var out = [];
+    var now = Date.now();
+    try {
+      var legacy = lsGet(REWARDED_RESERVATION_LEGACY_KEY, null);
+      if (legacy && typeof legacy.expiresAt === 'number' && legacy.expiresAt > now) {
+        out.push({ id: legacy.id || 'legacy', ts: 0, expiresAt: legacy.expiresAt });
+      }
+      var keys = [];
+      if (typeof localStorage.key === 'function' && typeof localStorage.length === 'number') {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(REWARDED_RESERVATION_PREFIX) === 0) keys.push(k);
+        }
+      } else {
+        /* ambiente sem enumeracao (harness): le a propria chave */
+        keys.push(REWARDED_RESERVATION_PREFIX + rewardedReservationId);
+      }
+      keys.forEach(function (k) {
+        var r = lsGet(k, null);
+        if (r && typeof r.expiresAt === 'number' && r.expiresAt > now) {
+          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, expiresAt: r.expiresAt });
+        } else {
+          lsRemove(k);
+        }
+      });
+    } catch (e) {}
+    return out;
+  }
+  function foreignRewardedReservation() {
+    var list = listRewardedReservations();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id !== rewardedReservationId) return list[i];
+    }
     return null;
   }
   function acquireRewardedReservation() {
-    var cur = sharedRewardedReservation();
-    if (cur && cur.id !== rewardedReservationId) return false;
-    lsSet(REWARDED_RESERVATION_KEY, { id: rewardedReservationId, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
-    var after = sharedRewardedReservation();
-    return !!(after && after.id === rewardedReservationId);
+    rewardedReservationTs = Date.now();
+    lsSet(REWARDED_RESERVATION_PREFIX + rewardedReservationId, {
+      id: rewardedReservationId, ts: rewardedReservationTs,
+      expiresAt: rewardedReservationTs + REWARDED_RESERVATION_TTL_MS
+    });
+    var list = listRewardedReservations();
+    var winner = null;
+    list.forEach(function (r) {
+      if (!winner || r.ts < winner.ts || (r.ts === winner.ts && String(r.id) < String(winner.id))) winner = r;
+    });
+    if (winner && winner.id === rewardedReservationId) return true;
+    lsRemove(REWARDED_RESERVATION_PREFIX + rewardedReservationId);
+    return false;
   }
   function releaseRewardedReservation() {
-    var cur = sharedRewardedReservation();
-    if (cur && cur.id === rewardedReservationId) lsSet(REWARDED_RESERVATION_KEY, null);
+    lsRemove(REWARDED_RESERVATION_PREFIX + rewardedReservationId);
   }
   function canRewarded() {
     var s = sessionState();
     var st = stats();
     var sessionLeft = Math.max(0, CAPS.rewardedSession - s.rewarded - rewardedInFlight);
-    var dailyReserved = sharedRewardedReservation() ? 1 : 0;
+    var dailyReserved = foreignRewardedReservation() ? 1 : 0;
     var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded - dailyReserved);
     if (sessionLeft <= 0) return { ok: false, reason: 'limite-sessao', sessionLeft: 0, dailyLeft: dailyLeft };
     if (dailyLeft <= 0) return { ok: false, reason: 'limite-dia', sessionLeft: sessionLeft, dailyLeft: 0 };
@@ -446,7 +496,7 @@
     reserved = true; rewardedInFlight++;
     try {
       heartbeat = setInterval(function () {
-        if (reserved) lsSet(REWARDED_RESERVATION_KEY, { id: rewardedReservationId, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
+        if (reserved) lsSet(REWARDED_RESERVATION_PREFIX + rewardedReservationId, { id: rewardedReservationId, ts: rewardedReservationTs, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
       }, 30000);
     } catch (e) {}
 
