@@ -1977,7 +1977,7 @@ var BGM_MAX_GAIN=0.3,BGM_DUCK=0.45,BGM_MENU_F=0.65;
 var BGM_MAX_BYTES=8*1024*1024,BGM_MAX_S=900,BGM_MIN_S=2;
 var bgmGain=null,bgmSrcNode=null,bgmBufDefault=null,bgmBufCustom=null,bgmCustomMeta=null,bgmCurBuf=null;
 var bgmPlaying=false,bgmDucked=false,bgmStartedAt=0,bgmOffset=0,bgmDefaultLoading=false,bgmCustomLoaded=false;
-var bgmMem=null,bgmIdbPromise=null;
+var bgmMem=null,bgmIdbPromise=null,bgmCustomGen=0; /* geração: invalida loads/decodes antigos quando uma música nova entra ou é removida */
 function bgmBus(ac){ if(!bgmGain){ bgmGain=ac.createGain(); bgmGain.gain.value=0; bgmGain.connect(ac.destination); } return bgmGain; }
 function bgmTargetGain(){
   if(!S.settings.sound||!S.settings.music) return 0;
@@ -2085,17 +2085,21 @@ function bgmDecodeBlob(blob){
 function bgmLoadCustom(){
   if(bgmCustomLoaded) return;
   bgmCustomLoaded=true;
+  var gen=bgmCustomGen; /* se uma música nova entrar (ou a antiga sair) no meio, este load morre */
   var apply=function(rec){
+    if(gen!==bgmCustomGen) return;
     if(!rec||!rec.blob){ refreshBgmUI(); return; }
     bgmMem=rec; bgmCustomMeta={name:rec.name||"minha música",dur:rec.dur||0};
     bgmDecodeBlob(rec.blob).then(function(b){
+      if(gen!==bgmCustomGen) return; /* decode velho não sobrescreve a música nova */
       if(b){ bgmBufCustom=b; if(bgmCustomMeta) bgmCustomMeta.dur=b.duration; }
       refreshBgmUI(); bgmEnsure();
     });
   };
   bgmIdbReq("readonly",function(st){ return st.get("custom"); }).then(function(rec){
+    if(gen!==bgmCustomGen) return;
     if(rec) apply(rec); else if(bgmMem) apply(bgmMem); else refreshBgmUI();
-  }).catch(function(){ refreshBgmUI(); });
+  }).catch(function(){ if(gen===bgmCustomGen) refreshBgmUI(); });
 }
 function bgmSetCustom(file){
   /* valida (tamanho/formato/decode) e só troca se der certo — arquivo
@@ -2104,10 +2108,16 @@ function bgmSetCustom(file){
   if(file.size>BGM_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 8 MB — manda uma versão menor."});
   if(file.type&&file.type.indexOf("audio/")!==0&&!/\.(mp3|ogg|m4a)$/i.test(file.name||""))
     return Promise.resolve({ok:false,msg:"Isso não parece uma música 😕 Envia mp3, ogg ou m4a."});
+  var gen=++bgmCustomGen; /* esta tentativa manda: loads e tentativas anteriores viram obsoletos */
+  var fail=function(msg){ /* arquivo inválido mantém a música atual: religa o load da salva se ele foi invalidado */
+    if(gen===bgmCustomGen&&!bgmBufCustom){ bgmCustomLoaded=false; bgmLoadCustom(); }
+    return {ok:false,msg:msg};
+  };
   return bgmDecodeBlob(file).then(function(buf){
-    if(!buf) return {ok:false,msg:"Não consegui ler essa música 😕 Tenta outro arquivo (mp3, ogg ou m4a)."};
-    if(buf.duration<BGM_MIN_S) return {ok:false,msg:"Música curtinha demais ("+fmtDur(buf.duration)+") 😕 Manda uma com pelo menos "+BGM_MIN_S+"s."};
-    if(buf.duration>BGM_MAX_S) return {ok:false,msg:"Música longa demais 😕 Máximo 15 min."};
+    if(gen!==bgmCustomGen) return {ok:false,msg:"Troca substituída por outra música 🎧"};
+    if(!buf) return fail("Não consegui ler essa música 😕 Tenta outro arquivo (mp3, ogg ou m4a).");
+    if(buf.duration<BGM_MIN_S) return fail("Música curtinha demais ("+fmtDur(buf.duration)+") 😕 Manda uma com pelo menos "+BGM_MIN_S+"s.");
+    if(buf.duration>BGM_MAX_S) return fail("Música longa demais 😕 Máximo 15 min.");
     var rec={id:"custom",blob:file,name:file.name||"minha música",dur:buf.duration,ts:Date.now()};
     bgmMem=rec; bgmCustomMeta={name:rec.name,dur:buf.duration}; bgmBufCustom=buf; bgmCustomLoaded=true;
     S.settings.musicSrc="minha"; S.settings.music=true; store.save();
@@ -2118,6 +2128,8 @@ function bgmSetCustom(file){
   });
 }
 function bgmRemoveCustom(){
+  bgmCustomGen++; /* load/decode pendente não ressuscita a música removida */
+  bgmCustomLoaded=true;
   bgmMem=null; bgmBufCustom=null; bgmCustomMeta=null;
   if(S.settings.musicSrc==="minha"){ S.settings.musicSrc="padrao"; store.save(); }
   bgmOffset=0; bgmStop(false); bgmEnsure(); refreshBgmUI();
