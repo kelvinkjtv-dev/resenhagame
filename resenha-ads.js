@@ -347,11 +347,15 @@
      canRewarded() -> {ok, reason, sessionLeft, dailyLeft}
      reason: 'limite-sessao' | 'limite-dia' | 'ok'
      ============================================================ */
+  /* Rewarded em andamento reserva capacidade: sem isso, toques
+     repetidos antes da 1a recompensa cair passavam todos no teto
+     (contador so sobe na entrega) e creditavam varias vezes. */
+  var rewardedInFlight = 0;
   function canRewarded() {
     var s = sessionState();
     var st = stats();
-    var sessionLeft = Math.max(0, CAPS.rewardedSession - s.rewarded);
-    var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded);
+    var sessionLeft = Math.max(0, CAPS.rewardedSession - s.rewarded - rewardedInFlight);
+    var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded - rewardedInFlight);
     if (sessionLeft <= 0) return { ok: false, reason: 'limite-sessao', sessionLeft: 0, dailyLeft: dailyLeft };
     if (dailyLeft <= 0) return { ok: false, reason: 'limite-dia', sessionLeft: sessionLeft, dailyLeft: 0 };
     return { ok: true, reason: 'ok', sessionLeft: sessionLeft, dailyLeft: dailyLeft };
@@ -381,22 +385,31 @@
     onFail = onFail || function () {};
     var d = deferred();
     var settled = false;
+    var reserved = false;
+    function release() { if (reserved) { reserved = false; rewardedInFlight--; } }
     function reward() {
       if (settled) return; settled = true;
+      release();
       countRewardedDone(placement);
       try { onReward(); } catch (e) {}
       d.resolve({ ok: true, reason: 'ok', placement: placement });
     }
     function fail(reason) {
       if (settled) return; settled = true;
+      release();
       reason = reason || 'indisponivel';
       try { onFail(reason); } catch (e) {}
       d.resolve({ ok: false, reason: reason, placement: placement });
     }
 
+    /* Um rewarded por vez: pedido concorrente (toque repetido no
+       botao enquanto o anuncio roda) nao empilha nem fura o teto. */
+    if (rewardedInFlight > 0) { fail('em-andamento'); return d.promise; }
+
     /* Teto antes de qualquer pedido: nem chama o SDK. */
     var gate = canRewarded();
     if (!gate.ok) { fail(gate.reason); return d.promise; }
+    reserved = true; rewardedInFlight++;
 
     bumpStat(function (st) {
       st.rewarded[placement] = st.rewarded[placement] || { req: 0, done: 0 };

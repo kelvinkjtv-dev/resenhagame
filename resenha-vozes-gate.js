@@ -201,7 +201,7 @@
   }
   function maybeTestBar() {
     try {
-      if (!new URLSearchParams(location.search).has('teste')) return;
+      if (new URLSearchParams(location.search).get('teste') !== '1') return; /* opt-in exato: ?teste=0 nao abre o painel */
     } catch (e) { return; }
     ensureStyle();
     var bar = document.createElement('div');
