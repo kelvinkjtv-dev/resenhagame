@@ -355,6 +355,7 @@
      abas abertas, so uma reserva a vaga; a outra espera. A reserva
      tem TTL + heartbeat pra nao travar o dia se uma aba morrer. */
   var rewardedInFlight = 0;
+  var rewardedLockHeld = false;
   var rewardedReservationId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   var rewardedReservationTs = 0;
   /* Uma chave POR ABA (prefixo + id): chave unica era sobrescrita na
@@ -376,7 +377,7 @@
     try {
       var legacy = lsGet(REWARDED_RESERVATION_LEGACY_KEY, null);
       if (legacy && typeof legacy.expiresAt === 'number' && legacy.expiresAt > now) {
-        out.push({ id: legacy.id || 'legacy', ts: 0, expiresAt: legacy.expiresAt });
+        out.push({ id: legacy.id || 'legacy', ts: 0, state: 'active', expiresAt: legacy.expiresAt });
       }
       var keys = [];
       if (typeof localStorage.key === 'function' && typeof localStorage.length === 'number') {
@@ -391,7 +392,7 @@
       keys.forEach(function (k) {
         var r = lsGet(k, null);
         if (r && typeof r.expiresAt === 'number' && r.expiresAt > now) {
-          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, expiresAt: r.expiresAt });
+          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, state: r.state === 'active' ? 'active' : 'pending', expiresAt: r.expiresAt });
         } else {
           lsRemove(k);
         }
@@ -399,27 +400,40 @@
     } catch (e) {}
     return out;
   }
-  function foreignRewardedReservation() {
-    var list = listRewardedReservations();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id !== rewardedReservationId) return list[i];
-    }
-    return null;
+  function foreignRewardedReservations() {
+    return listRewardedReservations().filter(function (r) { return r.id !== rewardedReservationId; });
   }
-  function acquireRewardedReservation() {
+  /* Arbitragem em 2 fases (sem timer, vale com ou sem Web Locks):
+     escreve 'pending', varre, marca 'active', varre de novo. Uma
+     reserva 'active' com ts <= o meu sempre me derrota; entre
+     'pending', vence o menor (ts, id). Assim nenhuma aba destrona
+     outra que ja passou da arbitragem, nem no mesmo milissegundo:
+     quem marcou 'active' so perde pra outro 'active' mais antigo,
+     e quem chega depois encontra o 'active' na 1a varredura. */
+  function writeRewardedPending() {
     rewardedReservationTs = Date.now();
     lsSet(REWARDED_RESERVATION_PREFIX + rewardedReservationId, {
-      id: rewardedReservationId, ts: rewardedReservationTs,
+      id: rewardedReservationId, ts: rewardedReservationTs, state: 'pending',
       expiresAt: rewardedReservationTs + REWARDED_RESERVATION_TTL_MS
     });
-    var list = listRewardedReservations();
-    var winner = null;
-    list.forEach(function (r) {
-      if (!winner || r.ts < winner.ts || (r.ts === winner.ts && String(r.id) < String(winner.id))) winner = r;
-    });
-    if (winner && winner.id === rewardedReservationId) return true;
-    lsRemove(REWARDED_RESERVATION_PREFIX + rewardedReservationId);
-    return false;
+  }
+  function arbitrateRewardedReservation() {
+    var myKey = REWARDED_RESERVATION_PREFIX + rewardedReservationId;
+    var myTs = rewardedReservationTs;
+    var myId = String(rewardedReservationId);
+    var list = foreignRewardedReservations();
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r.state === 'active' && r.ts <= myTs) { lsRemove(myKey); return false; }
+      if (r.state !== 'active' && (r.ts < myTs || (r.ts === myTs && String(r.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    lsSet(myKey, { id: rewardedReservationId, ts: myTs, state: 'active', expiresAt: myTs + REWARDED_RESERVATION_TTL_MS });
+    list = foreignRewardedReservations();
+    for (var j = 0; j < list.length; j++) {
+      var r2 = list[j];
+      if (r2.state === 'active' && (r2.ts < myTs || (r2.ts === myTs && String(r2.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    return true;
   }
   function releaseRewardedReservation() {
     lsRemove(REWARDED_RESERVATION_PREFIX + rewardedReservationId);
@@ -428,7 +442,8 @@
     var s = sessionState();
     var st = stats();
     var sessionLeft = Math.max(0, CAPS.rewardedSession - s.rewarded - rewardedInFlight);
-    var dailyReserved = foreignRewardedReservation() ? 1 : 0;
+    /* cada reserva ativa de outra aba consome 1 vaga do teto diario */
+    var dailyReserved = foreignRewardedReservations().length;
     var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded - dailyReserved);
     if (sessionLeft <= 0) return { ok: false, reason: 'limite-sessao', sessionLeft: 0, dailyLeft: dailyLeft };
     if (dailyLeft <= 0) return { ok: false, reason: 'limite-dia', sessionLeft: sessionLeft, dailyLeft: 0 };
@@ -485,20 +500,39 @@
     /* Um rewarded por vez: pedido concorrente (toque repetido no
        botao enquanto o anuncio roda) nao empilha nem fura o teto. */
     if (rewardedInFlight > 0) { fail('em-andamento'); return d.promise; }
+    rewardedLockHeld = false;
 
     function startRewarded() {
     /* Teto antes de qualquer pedido: nem chama o SDK. */
     var gate = canRewarded();
     if (!gate.ok) { fail(gate.reason); return; }
     /* Reserva a vaga diaria entre abas; outra aba com anuncio
-       rodando segura a reserva e esta espera (em-andamento). */
-    if (!acquireRewardedReservation()) { fail('em-andamento'); return; }
+       rodando segura a reserva e esta espera (em-andamento).
+       Com Web Locks a trava ja exclui as outras abas; sem locks,
+       espera um settle assincrono pra escrita alheia ficar visivel
+       (o cache de localStorage por renderer atrasa a visibilidade,
+       e busy-wait bloquearia justamente a atualizacao do cache). */
+    writeRewardedPending();
     reserved = true; rewardedInFlight++;
-    try {
-      heartbeat = setInterval(function () {
-        if (reserved) lsSet(REWARDED_RESERVATION_PREFIX + rewardedReservationId, { id: rewardedReservationId, ts: rewardedReservationTs, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
-      }, 30000);
-    } catch (e) {}
+    function proceedRewarded() {
+      if (settled) return;
+      if (!arbitrateRewardedReservation()) { fail('em-andamento'); return; }
+      try {
+        heartbeat = setInterval(function () {
+          if (reserved) lsSet(REWARDED_RESERVATION_PREFIX + rewardedReservationId, { id: rewardedReservationId, ts: rewardedReservationTs, state: 'active', expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
+        }, 30000);
+      } catch (e) {}
+      startRewardedAd();
+    }
+    var hasEnum = false;
+    try { hasEnum = typeof localStorage.key === 'function' && typeof localStorage.length === 'number'; } catch (e) {}
+    if (!rewardedLockHeld && hasEnum) {
+      setTimeout(proceedRewarded, 80);
+      return;
+    }
+    proceedRewarded();
+  }
+  function startRewardedAd() {
 
     bumpStat(function (st) {
       st.rewarded[placement] = st.rewarded[placement] || { req: 0, done: 0 };
@@ -536,7 +570,7 @@
       clearTimeout(timer);
       if (CONFIG.testMode) fakeTestAd(reward, fail); else fail('erro');
     }
-    } /* fim startRewarded */
+    } /* fim startRewardedAd */
 
     /* Trava entre abas (Web Locks) quando disponivel: so uma aba
        roda rewarded por vez, sem janela de corrida na reserva do
@@ -549,6 +583,7 @@
       try {
         locksApi.request('resenha-ads-rewarded', { ifAvailable: true }, function (lock) {
           if (!lock) { fail('em-andamento'); return null; }
+          rewardedLockHeld = true;
           startRewarded();
           return new Promise(function (res) { d.promise.then(res); });
         }).catch(function () { if (!settled && !reserved) startRewarded(); });

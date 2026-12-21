@@ -359,6 +359,7 @@
      renova enquanto o dobrado roda. */
   var loginReservationId = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   var loginReservationTs = 0;
+  var loginReservationKind = 'claim';
   var LOGIN_RESERVATION_PREFIX = 'resenha_retention_login_reservation:';
   var LOGIN_RESERVATION_TTL_MS = 180000;
   function lsRemove(key) {
@@ -382,7 +383,7 @@
       keys.forEach(function (k) {
         var r = lsGet(k, null);
         if (r && typeof r.expiresAt === 'number' && r.expiresAt > now && r.date === today) {
-          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, expiresAt: r.expiresAt });
+          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, state: r.state === 'active' ? 'active' : 'pending', kind: r.kind || 'claim', expiresAt: r.expiresAt });
         } else {
           lsRemove(k);
         }
@@ -390,48 +391,266 @@
     } catch (e) {}
     return out;
   }
+  function foreignLoginReservations() {
+    return listLoginReservations().filter(function (r) { return r.id !== loginReservationId; });
+  }
   function foreignLoginReservation() {
-    var list = listLoginReservations();
+    var list = foreignLoginReservations();
+    return list.length ? list[0] : null;
+  }
+  function foreignDoubleLoginReservation() {
+    var list = foreignLoginReservations();
     for (var i = 0; i < list.length; i++) {
-      if (list[i].id !== loginReservationId) return list[i];
+      if (list[i].kind === 'double') return list[i];
     }
     return null;
   }
-  function acquireLoginReservation() {
+  function locksApi() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') return navigator.locks;
+    } catch (e) {}
+    return null;
+  }
+  function hasStorageEnumeration() {
+    try { return typeof localStorage.key === 'function' && typeof localStorage.length === 'number'; } catch (e) { return false; }
+  }
+  function delayMs(ms) {
+    return new Promise(function (res) { setTimeout(res, ms); });
+  }
+  function busyWaitMs(ms) {
+    var nowFn = (typeof performance !== 'undefined' && performance && typeof performance.now === 'function')
+      ? function () { return performance.now(); }
+      : function () { return Date.now(); };
+    var t0 = nowFn();
+    var guard = 0;
+    while (nowFn() - t0 < ms && guard++ < 20000000) {}
+  }
+  /* Arbitragem em 2 fases (pending -> active -> varre de novo),
+     igual a do rewarded: reserva 'active' com ts <= o meu sempre
+     me derrota; entre 'pending', vence o menor (ts, id). Nenhuma
+     aba destrona outra que ja passou da arbitragem, nem no mesmo
+     milissegundo. */
+  function writeLoginPending(kind) {
     loginReservationTs = Date.now();
+    loginReservationKind = kind || 'claim';
+    var ttl = loginReservationKind === 'double' ? LOGIN_RESERVATION_TTL_MS : 30000;
     lsSet(LOGIN_RESERVATION_PREFIX + loginReservationId, {
-      id: loginReservationId, ts: loginReservationTs, date: todayKey(),
-      expiresAt: loginReservationTs + LOGIN_RESERVATION_TTL_MS
+      id: loginReservationId, ts: loginReservationTs, state: 'pending', kind: loginReservationKind, date: todayKey(),
+      expiresAt: loginReservationTs + ttl
     });
-    var list = listLoginReservations();
-    var winner = null;
-    list.forEach(function (r) {
-      if (!winner || r.ts < winner.ts || (r.ts === winner.ts && String(r.id) < String(winner.id))) winner = r;
+  }
+  function arbitrateLoginReservation() {
+    var myKey = LOGIN_RESERVATION_PREFIX + loginReservationId;
+    var myTs = loginReservationTs;
+    var myId = String(loginReservationId);
+    var ttl = loginReservationKind === 'double' ? LOGIN_RESERVATION_TTL_MS : 30000;
+    var list = foreignLoginReservations();
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r.state === 'active' && r.ts <= myTs) { lsRemove(myKey); return false; }
+      if (r.state !== 'active' && (r.ts < myTs || (r.ts === myTs && String(r.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    lsSet(myKey, {
+      id: loginReservationId, ts: myTs, state: 'active', kind: loginReservationKind, date: todayKey(),
+      expiresAt: myTs + ttl
     });
-    if (winner && winner.id === loginReservationId) return true;
-    lsRemove(LOGIN_RESERVATION_PREFIX + loginReservationId);
-    return false;
+    list = foreignLoginReservations();
+    for (var j = 0; j < list.length; j++) {
+      var r2 = list[j];
+      if (r2.state === 'active' && (r2.ts < myTs || (r2.ts === myTs && String(r2.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    return true;
+  }
+  function acquireLoginReservation(kind) {
+    writeLoginPending(kind);
+    return arbitrateLoginReservation();
   }
   function releaseLoginReservation() {
     lsRemove(LOGIN_RESERVATION_PREFIX + loginReservationId);
   }
 
+  function busyLoginResult() {
+    var ev = evaluateLogin(loadLogin());
+    return { ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' };
+  }
+  function claimLoginLocked() {
+    if (doubleInFlight || foreignDoubleLoginReservation()) return busyLoginResult();
+    if (!acquireLoginReservation('claim')) return busyLoginResult();
+    var r = applyClaim(1);
+    releaseLoginReservation();
+    return r;
+  }
+  function claimLoginAsync() {
+    var deadline = Date.now() + 1500;
+    function attempt() {
+      if (doubleInFlight || foreignDoubleLoginReservation()) return busyLoginResult();
+      writeLoginPending('claim');
+      /* settle assincrono: libera a thread pra notificacao de
+         storage da outra aba atualizar o cache de localStorage
+         antes da varredura (busy-wait bloquearia essa atualizacao). */
+      return delayMs(80).then(function () {
+        if (arbitrateLoginReservation()) {
+          var r = applyClaim(1);
+          releaseLoginReservation();
+          return r;
+        }
+        if (!foreignLoginReservation() || foreignDoubleLoginReservation() || Date.now() >= deadline) {
+          return busyLoginResult();
+        }
+        return delayMs(30).then(attempt);
+      });
+    }
+    return attempt();
+  }
   function claimLogin() {
     /* Com o anuncio de dobrar rodando (nesta aba ou em outra), o
-       claim normal espera: senao ele marcava lastClaim e o dobrado
-       chegava em already-claimed (jogador assistia ao anuncio e
-       nao ganhava o dobro). */
-    if (doubleInFlight || foreignLoginReservation()) {
-      var ev0 = evaluateLogin(loadLogin());
-      return { ok: false, fichas: 0, day: ev0.day, doubled: false, reason: 'busy' };
+       claim normal retorna busy: senao ele marcava lastClaim e o
+       dobrado chegava em already-claimed (jogador assistia ao
+       anuncio e nao ganhava o dobro). Web Locks serializa entre
+       abas; sem locks, settle assincrono + arbitragem 2 fases;
+       sem enumeracao de storage (harness), caminho sincrono. */
+    if (doubleInFlight) return busyLoginResult();
+    var locks = locksApi();
+    if (locks) {
+      try {
+        return locks.request('resenha-retention-login', { ifAvailable: true }, function (lock) {
+          if (!lock) return busyLoginResult();
+          return claimLoginLocked();
+        }).catch(function () {
+          return hasStorageEnumeration() ? claimLoginAsync() : claimLoginLocked();
+        });
+      } catch (e) {
+        return hasStorageEnumeration() ? claimLoginAsync() : claimLoginLocked();
+      }
     }
-    if (!acquireLoginReservation()) {
-      var ev1 = evaluateLogin(loadLogin());
-      return { ok: false, fichas: 0, day: ev1.day, doubled: false, reason: 'busy' };
+    if (hasStorageEnumeration()) return claimLoginAsync();
+    var deadline = Date.now() + 800;
+    while (!acquireLoginReservation('claim')) {
+      if (!foreignLoginReservation() || foreignDoubleLoginReservation() || Date.now() >= deadline) {
+        return busyLoginResult();
+      }
+      busyWaitMs(10);
     }
     var r = applyClaim(1);
     releaseLoginReservation();
     return r;
+  }
+
+  /* ---------- reservas de claim (missoes/bau) entre abas ----------
+     claimMission/claimWeeklyChest sao read-then-write: duas abas
+     podiam ler claimed=false e pagar 2x. A reserva serializa: quem
+     perde espera a vencedora aplicar e liberar, e ai roda com o
+     estado fresco (already-claimed natural, sem pagar de novo). */
+  var CLAIM_RESERVATION_PREFIX = 'resenha_retention_claim_reservation:';
+  function listClaimReservations(scope) {
+    var out = [];
+    var now = Date.now();
+    var prefix = CLAIM_RESERVATION_PREFIX + scope + ':';
+    try {
+      var keys = [];
+      if (typeof localStorage.key === 'function' && typeof localStorage.length === 'number') {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(prefix) === 0) keys.push(k);
+        }
+      } else {
+        keys.push(prefix + loginReservationId);
+      }
+      keys.forEach(function (k) {
+        var r = lsGet(k, null);
+        if (r && typeof r.expiresAt === 'number' && r.expiresAt > now) {
+          out.push({ id: r.id, ts: typeof r.ts === 'number' ? r.ts : 0, state: r.state === 'active' ? 'active' : 'pending', expiresAt: r.expiresAt });
+        } else {
+          lsRemove(k);
+        }
+      });
+    } catch (e) {}
+    return out;
+  }
+  function writeClaimPending(scope) {
+    var myTs = Date.now();
+    lsSet(CLAIM_RESERVATION_PREFIX + scope + ':' + loginReservationId, {
+      id: loginReservationId, ts: myTs, state: 'pending', expiresAt: myTs + 30000
+    });
+    return myTs;
+  }
+  function arbitrateClaimReservation(scope, myTs) {
+    var myKey = CLAIM_RESERVATION_PREFIX + scope + ':' + loginReservationId;
+    var myId = String(loginReservationId);
+    var list = listClaimReservations(scope).filter(function (r) { return r.id !== loginReservationId; });
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r.state === 'active' && r.ts <= myTs) { lsRemove(myKey); return false; }
+      if (r.state !== 'active' && (r.ts < myTs || (r.ts === myTs && String(r.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    lsSet(myKey, { id: loginReservationId, ts: myTs, state: 'active', expiresAt: myTs + 30000 });
+    list = listClaimReservations(scope).filter(function (r) { return r.id !== loginReservationId; });
+    for (var j = 0; j < list.length; j++) {
+      var r2 = list[j];
+      if (r2.state === 'active' && (r2.ts < myTs || (r2.ts === myTs && String(r2.id) < myId))) { lsRemove(myKey); return false; }
+    }
+    return true;
+  }
+  function acquireClaimReservation(scope) {
+    return arbitrateClaimReservation(scope, writeClaimPending(scope));
+  }
+  function releaseClaimReservation(scope) {
+    lsRemove(CLAIM_RESERVATION_PREFIX + scope + ':' + loginReservationId);
+  }
+  function foreignClaimReservations(scope) {
+    return listClaimReservations(scope).filter(function (r) { return r.id !== loginReservationId; });
+  }
+  function withClaimReservationSync(scope, fn) {
+    var deadline = Date.now() + 800;
+    while (!acquireClaimReservation(scope)) {
+      if (!foreignClaimReservations(scope).length || Date.now() >= deadline) return null;
+      busyWaitMs(10);
+    }
+    try {
+      return fn();
+    } finally {
+      releaseClaimReservation(scope);
+    }
+  }
+  function withClaimReservationAsync(scope, fn) {
+    var deadline = Date.now() + 1500;
+    function attempt() {
+      var myTs = writeClaimPending(scope);
+      /* settle assincrono: ver claimLoginAsync */
+      return delayMs(80).then(function () {
+        if (arbitrateClaimReservation(scope, myTs)) {
+          try {
+            return fn();
+          } finally {
+            releaseClaimReservation(scope);
+          }
+        }
+        if (!foreignClaimReservations(scope).length || Date.now() >= deadline) return null;
+        return delayMs(30).then(attempt);
+      });
+    }
+    return attempt();
+  }
+  function withClaimReservation(scope, fn) {
+    var locks = locksApi();
+    if (locks) {
+      try {
+        return locks.request('resenha-retention-claim-' + scope, function () {
+          if (!acquireClaimReservation(scope)) return null;
+          try {
+            return fn();
+          } finally {
+            releaseClaimReservation(scope);
+          }
+        }).catch(function () {
+          return hasStorageEnumeration() ? withClaimReservationAsync(scope, fn) : withClaimReservationSync(scope, fn);
+        });
+      } catch (e) {
+        return hasStorageEnumeration() ? withClaimReservationAsync(scope, fn) : withClaimReservationSync(scope, fn);
+      }
+    }
+    if (hasStorageEnumeration()) return withClaimReservationAsync(scope, fn);
+    return withClaimReservationSync(scope, fn);
   }
   function claimLoginDouble() {
     return new Promise(function (resolve) {
@@ -449,25 +668,25 @@
         resolve({ ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' });
         return;
       }
-      if (!acquireLoginReservation()) {
-        resolve({ ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' });
-        return;
-      }
       doubleInFlight = true;
       var settled = false;
       var heartbeat = null;
-      try {
-        heartbeat = setInterval(function () {
-          lsSet(LOGIN_RESERVATION_PREFIX + loginReservationId, {
-            id: loginReservationId, ts: loginReservationTs, date: todayKey(),
-            expiresAt: Date.now() + LOGIN_RESERVATION_TTL_MS
-          });
-        }, 30000);
-      } catch (e) {}
+      var adStarted = false;
+      var lockSettleResolve = null;
       function finish() {
         doubleInFlight = false;
         if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
         releaseLoginReservation();
+        if (lockSettleResolve) {
+          var res = lockSettleResolve;
+          lockSettleResolve = null;
+          res();
+        }
+      }
+      function failBusy() {
+        if (settled) return; settled = true;
+        finish();
+        resolve({ ok: false, fichas: 0, day: ev.day, doubled: false, reason: 'busy' });
       }
       function onOk() {
         if (settled) return; settled = true;
@@ -483,15 +702,69 @@
           reason: reason || 'ad-failed'
         });
       }
-      try {
-        /* aceita as duas assinaturas: callback (atual) e Promise (SPEC nova) */
-        var ret = window.ResenhaAds.rewarded('double-login', onOk, onFail);
-        if (ret && typeof ret.then === 'function') {
-          ret.then(function (r) {
-            if (r && r.ok) onOk(); else onFail(r && r.reason);
-          }, function () { onFail('ad-failed'); });
+      function startAd() {
+        adStarted = true;
+        try {
+          heartbeat = setInterval(function () {
+            lsSet(LOGIN_RESERVATION_PREFIX + loginReservationId, {
+              id: loginReservationId, ts: loginReservationTs, state: 'active', kind: 'double', date: todayKey(),
+              expiresAt: Date.now() + LOGIN_RESERVATION_TTL_MS
+            });
+          }, 30000);
+        } catch (e) {}
+        try {
+          /* aceita as duas assinaturas: callback (atual) e Promise (SPEC nova) */
+          var ret = window.ResenhaAds.rewarded('double-login', onOk, onFail);
+          if (ret && typeof ret.then === 'function') {
+            ret.then(function (r) {
+              if (r && r.ok) onOk(); else onFail(r && r.reason);
+            }, function () { onFail('ad-failed'); });
+          }
+        } catch (e) { onFail('ad-failed'); }
+      }
+      function beginDoubleAd() {
+        /* outra aba pode ter pegado o premio entre o check inicial
+           e a aquisicao da trava: re-checa antes de rodar o anuncio */
+        var ev2 = evaluateLogin(loadLogin());
+        if (!ev2.canClaim) {
+          if (settled) return; settled = true;
+          finish();
+          resolve({ ok: false, fichas: 0, day: ev2.day, doubled: false, reason: 'already-claimed' });
+          return;
         }
-      } catch (e) { onFail('ad-failed'); }
+        startAd();
+      }
+      function fallbackAcquire() {
+        if (hasStorageEnumeration()) {
+          writeLoginPending('double');
+          delayMs(80).then(function () {
+            if (settled) return;
+            if (arbitrateLoginReservation()) beginDoubleAd();
+            else failBusy();
+          });
+        } else if (acquireLoginReservation('double')) {
+          beginDoubleAd();
+        } else {
+          failBusy();
+        }
+      }
+      var locks = locksApi();
+      if (locks) {
+        try {
+          locks.request('resenha-retention-login', { ifAvailable: true }, function (lock) {
+            if (!lock) { failBusy(); return null; }
+            if (!acquireLoginReservation('double')) { failBusy(); return null; }
+            beginDoubleAd();
+            return new Promise(function (res) { lockSettleResolve = res; });
+          }).catch(function () {
+            if (!settled && !adStarted) fallbackAcquire();
+          });
+        } catch (e) {
+          fallbackAcquire();
+        }
+      } else {
+        fallbackAcquire();
+      }
     });
   }
 
@@ -576,33 +849,53 @@
   }
 
   function claimMission(id) {
-    var ms = loadMissions();
-    var it = null;
-    ms.list.forEach(function (x) { if (x.id === id) it = x; });
-    if (!it) return { ok: false, fichas: 0, reason: 'not-found' };
-    var m = POOL_BY_ID[it.id];
-    if (it.claimed) return { ok: false, fichas: 0, reason: 'already-claimed' };
-    if (it.progress < m.target) return { ok: false, fichas: 0, reason: 'incomplete' };
-    it.claimed = true;
-    saveMissions(ms);
-    addFichas(m.reward, 'missao-' + m.id);
-    emit();
-    return { ok: true, fichas: m.reward, id: m.id };
+    var r = withClaimReservation('mission-' + id, function () {
+      var ms = loadMissions();
+      var it = null;
+      ms.list.forEach(function (x) { if (x.id === id) it = x; });
+      if (!it) return { ok: false, fichas: 0, reason: 'not-found' };
+      var m = POOL_BY_ID[it.id];
+      if (it.claimed) return { ok: false, fichas: 0, reason: 'already-claimed' };
+      if (it.progress < m.target) return { ok: false, fichas: 0, reason: 'incomplete' };
+      it.claimed = true;
+      saveMissions(ms);
+      addFichas(m.reward, 'missao-' + m.id);
+      emit();
+      return { ok: true, fichas: m.reward, id: m.id };
+    });
+    if (r && typeof r.then === 'function') {
+      return r.then(function (v) {
+        return v || { ok: false, fichas: 0, reason: 'busy' };
+      }, function () {
+        return { ok: false, fichas: 0, reason: 'busy' };
+      });
+    }
+    return r || { ok: false, fichas: 0, reason: 'busy' };
   }
 
   function claimWeeklyChest() {
-    var l = loadLogin();
-    if (l.chestClaimedFor === l.weekKey) {
-      return { ok: false, fichas: 0, reason: 'already-claimed', days: l.weekDays.length };
+    var r = withClaimReservation('chest', function () {
+      var l = loadLogin();
+      if (l.chestClaimedFor === l.weekKey) {
+        return { ok: false, fichas: 0, reason: 'already-claimed', days: l.weekDays.length };
+      }
+      if (l.weekDays.length < 7) {
+        return { ok: false, fichas: 0, reason: 'incomplete', days: l.weekDays.length };
+      }
+      l.chestClaimedFor = l.weekKey;
+      saveLogin(l);
+      addFichas(WEEKLY_CHEST, 'bau-semanal');
+      emit();
+      return { ok: true, fichas: WEEKLY_CHEST };
+    });
+    if (r && typeof r.then === 'function') {
+      return r.then(function (v) {
+        return v || { ok: false, fichas: 0, reason: 'busy' };
+      }, function () {
+        return { ok: false, fichas: 0, reason: 'busy' };
+      });
     }
-    if (l.weekDays.length < 7) {
-      return { ok: false, fichas: 0, reason: 'incomplete', days: l.weekDays.length };
-    }
-    l.chestClaimedFor = l.weekKey;
-    saveLogin(l);
-    addFichas(WEEKLY_CHEST, 'bau-semanal');
-    emit();
-    return { ok: true, fichas: WEEKLY_CHEST };
+    return r || { ok: false, fichas: 0, reason: 'busy' };
   }
 
   function getState() {
@@ -858,16 +1151,21 @@
   function bindPanel(st) {
     var claimBtn = ui.cardBody.querySelector('#rr-claim-login');
     if (claimBtn) claimBtn.addEventListener('click', function () {
-      var r = claimLogin();
-      if (r.ok) {
-        ui.feedback = '🪙 +' + r.fichas + ' fichas! ' + (r.freezeUsed ? 'O gelo salvou tua sequência 🧊' : 'Sequência: ' + r.streak + ' dias 🔥');
-        toast('🪙 +' + r.fichas + ' fichas do prêmio de login!');
-      } else if (r.reason === 'busy') {
-        ui.feedback = '🎬 Anúncio rodando — espera ele terminar pra pegar o prêmio.';
-      } else {
-        ui.feedback = 'Já pegou hoje. Volta amanhã!';
-      }
-      renderAll();
+      claimBtn.disabled = true;
+      Promise.resolve(claimLogin()).then(function (r) {
+        if (r.ok) {
+          ui.feedback = '🪙 +' + r.fichas + ' fichas! ' + (r.freezeUsed ? 'O gelo salvou tua sequência 🧊' : 'Sequência: ' + r.streak + ' dias 🔥');
+          toast('🪙 +' + r.fichas + ' fichas do prêmio de login!');
+        } else if (r.reason === 'busy') {
+          ui.feedback = '🎬 Anúncio rodando — espera ele terminar pra pegar o prêmio.';
+        } else {
+          ui.feedback = 'Já pegou hoje. Volta amanhã!';
+        }
+        renderAll();
+      }, function () {
+        ui.feedback = '⏳ Espera um segundinho e tenta de novo.';
+        renderAll();
+      });
     });
     var doubleBtn = ui.cardBody.querySelector('#rr-double-login');
     if (doubleBtn) doubleBtn.addEventListener('click', function () {
@@ -891,18 +1189,30 @@
     var claimBtns = ui.cardBody.querySelectorAll('[data-claim]');
     Array.prototype.forEach.call(claimBtns, function (b) {
       b.addEventListener('click', function () {
-        var r = claimMission(b.getAttribute('data-claim'));
-        ui.feedback = r.ok ? '🪙 +' + r.fichas + ' fichas da missão!' : 'Essa missão ainda não tá pronta.';
-        if (r.ok) toast('🪙 +' + r.fichas + ' fichas da missão!');
-        renderAll();
+        b.disabled = true;
+        Promise.resolve(claimMission(b.getAttribute('data-claim'))).then(function (r) {
+          ui.feedback = r.ok ? '🪙 +' + r.fichas + ' fichas da missão!'
+            : (r.reason === 'busy' ? '⏳ Espera um segundinho e tenta de novo.' : 'Essa missão ainda não tá pronta.');
+          if (r.ok) toast('🪙 +' + r.fichas + ' fichas da missão!');
+          renderAll();
+        }, function () {
+          ui.feedback = '⏳ Espera um segundinho e tenta de novo.';
+          renderAll();
+        });
       });
     });
     var chestBtn = ui.cardBody.querySelector('#rr-chest');
     if (chestBtn) chestBtn.addEventListener('click', function () {
-      var r = claimWeeklyChest();
-      ui.feedback = r.ok ? '🎁 Baú aberto: +150 fichas! Semana perfeita!' : 'Baú ainda não tá pronto.';
-      if (r.ok) toast('🎁 Baú da semana: +150 fichas!');
-      renderAll();
+      chestBtn.disabled = true;
+      Promise.resolve(claimWeeklyChest()).then(function (r) {
+        ui.feedback = r.ok ? '🎁 Baú aberto: +150 fichas! Semana perfeita!'
+          : (r.reason === 'busy' ? '⏳ Espera um segundinho e tenta de novo.' : 'Baú ainda não tá pronto.');
+        if (r.ok) toast('🎁 Baú da semana: +150 fichas!');
+        renderAll();
+      }, function () {
+        ui.feedback = '⏳ Espera um segundinho e tenta de novo.';
+        renderAll();
+      });
     });
   }
 
