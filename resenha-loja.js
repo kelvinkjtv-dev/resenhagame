@@ -140,10 +140,10 @@
     {
       id: 'patroa-completa', nome: 'Patroa Completa', emoji: '👩🩴',
       precoCentavos: 490, precoLabel: 'R$ 4,90', tipo: 'vozes',
-      falasHoje: 8, falasBreve: 0, /* 8 falas: 3 gritos + "Foge!" + peguei + tonto + bike + sinal + feira + sítio — os gritos sorteiam em TODAS as fases (Kelvin 2026-12-21) */
+      falasHoje: 10, falasBreve: 0, /* 10 falas: 3 gritos + "Foge!" + peguei + tonto + bike + sinal + feira + sítio — os gritos sorteiam em TODAS as fases (Kelvin 2026-12-21) */
       tagline: 'O conjunto completo da esposa do Zé',
       incluiHoje: [
-        '8 falas da Patroa com áudio do Kelvin: 3 gritos de perseguição + o "Foge!", quando pega o Zé, rindo do Zé tonto, bike, sinal, feira e sítio',
+        '10 falas da Patroa com áudio do Kelvin: 3 gritos de perseguição + o "Foge!", quando pega o Zé, rindo do Zé tonto, bike, sinal, feira e sítio',
         '🔒 O "Foge!", sinal, feira e sítio entram NO JOGO com este pacote — sem ele, tu ouve as prévias nas Vozes e no jogo tocam os gritos grátis',
         'Personaliza qualquer fala dela com a tua voz'
       ],
@@ -263,6 +263,11 @@
   CATALOG.forEach(function (p) {
     PACK_BY_ID[p.id] = p;
     (p.slots || []).forEach(function (s) { SLOT_INDEX[s.key] = { pack: p, slot: s }; });
+    /* contagem do card sempre derivada dos slots: nunca diverge do catálogo */
+    if ((p.slots || []).length) {
+      p.falasHoje = p.slots.filter(function (s) { return s.kelvin; }).length;
+      p.falasBreve = p.slots.filter(function (s) { return !s.kelvin; }).length;
+    }
   });
 
   /* ---------- entitlements ---------- */
