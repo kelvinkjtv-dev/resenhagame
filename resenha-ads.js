@@ -349,13 +349,37 @@
      ============================================================ */
   /* Rewarded em andamento reserva capacidade: sem isso, toques
      repetidos antes da 1a recompensa cair passavam todos no teto
-     (contador so sobe na entrega) e creditavam varias vezes. */
+     (contador so sobe na entrega) e creditavam varias vezes.
+     A reserva do teto DIARIO e compartilhada entre abas via
+     localStorage (dailyRewarded vive la): com 1 vaga no dia e 2
+     abas abertas, so uma reserva a vaga; a outra espera. A reserva
+     tem TTL + heartbeat pra nao travar o dia se uma aba morrer. */
   var rewardedInFlight = 0;
+  var rewardedReservationId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  var REWARDED_RESERVATION_KEY = 'resenha_ads_rewarded_reservation';
+  var REWARDED_RESERVATION_TTL_MS = 180000;
+  function sharedRewardedReservation() {
+    var r = lsGet(REWARDED_RESERVATION_KEY, null);
+    if (r && typeof r.expiresAt === 'number' && r.expiresAt > Date.now()) return r;
+    return null;
+  }
+  function acquireRewardedReservation() {
+    var cur = sharedRewardedReservation();
+    if (cur && cur.id !== rewardedReservationId) return false;
+    lsSet(REWARDED_RESERVATION_KEY, { id: rewardedReservationId, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
+    var after = sharedRewardedReservation();
+    return !!(after && after.id === rewardedReservationId);
+  }
+  function releaseRewardedReservation() {
+    var cur = sharedRewardedReservation();
+    if (cur && cur.id === rewardedReservationId) lsSet(REWARDED_RESERVATION_KEY, null);
+  }
   function canRewarded() {
     var s = sessionState();
     var st = stats();
     var sessionLeft = Math.max(0, CAPS.rewardedSession - s.rewarded - rewardedInFlight);
-    var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded - rewardedInFlight);
+    var dailyReserved = sharedRewardedReservation() ? 1 : 0;
+    var dailyLeft = Math.max(0, CAPS.rewardedDaily - st.dailyRewarded - dailyReserved);
     if (sessionLeft <= 0) return { ok: false, reason: 'limite-sessao', sessionLeft: 0, dailyLeft: dailyLeft };
     if (dailyLeft <= 0) return { ok: false, reason: 'limite-dia', sessionLeft: sessionLeft, dailyLeft: 0 };
     return { ok: true, reason: 'ok', sessionLeft: sessionLeft, dailyLeft: dailyLeft };
@@ -386,7 +410,13 @@
     var d = deferred();
     var settled = false;
     var reserved = false;
-    function release() { if (reserved) { reserved = false; rewardedInFlight--; } }
+    var heartbeat = null;
+    function release() {
+      if (!reserved) return;
+      reserved = false; rewardedInFlight--;
+      if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+      releaseRewardedReservation();
+    }
     function reward() {
       if (settled) return; settled = true;
       release();
@@ -406,10 +436,19 @@
        botao enquanto o anuncio roda) nao empilha nem fura o teto. */
     if (rewardedInFlight > 0) { fail('em-andamento'); return d.promise; }
 
+    function startRewarded() {
     /* Teto antes de qualquer pedido: nem chama o SDK. */
     var gate = canRewarded();
-    if (!gate.ok) { fail(gate.reason); return d.promise; }
+    if (!gate.ok) { fail(gate.reason); return; }
+    /* Reserva a vaga diaria entre abas; outra aba com anuncio
+       rodando segura a reserva e esta espera (em-andamento). */
+    if (!acquireRewardedReservation()) { fail('em-andamento'); return; }
     reserved = true; rewardedInFlight++;
+    try {
+      heartbeat = setInterval(function () {
+        if (reserved) lsSet(REWARDED_RESERVATION_KEY, { id: rewardedReservationId, expiresAt: Date.now() + REWARDED_RESERVATION_TTL_MS });
+      }, 30000);
+    } catch (e) {}
 
     bumpStat(function (st) {
       st.rewarded[placement] = st.rewarded[placement] || { req: 0, done: 0 };
@@ -446,6 +485,26 @@
     } catch (e) {
       clearTimeout(timer);
       if (CONFIG.testMode) fakeTestAd(reward, fail); else fail('erro');
+    }
+    } /* fim startRewarded */
+
+    /* Trava entre abas (Web Locks) quando disponivel: so uma aba
+       roda rewarded por vez, sem janela de corrida na reserva do
+       localStorage. Sem Web Locks, a reserva com TTL acima segura. */
+    var locksApi = null;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') locksApi = navigator.locks;
+    } catch (e) {}
+    if (locksApi) {
+      try {
+        locksApi.request('resenha-ads-rewarded', { ifAvailable: true }, function (lock) {
+          if (!lock) { fail('em-andamento'); return null; }
+          startRewarded();
+          return new Promise(function (res) { d.promise.then(res); });
+        }).catch(function () { if (!settled && !reserved) startRewarded(); });
+      } catch (e) { startRewarded(); }
+    } else {
+      startRewarded();
     }
     return d.promise;
   }

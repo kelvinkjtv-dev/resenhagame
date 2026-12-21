@@ -348,9 +348,17 @@
     };
   }
 
-  function claimLogin() { return applyClaim(1); }
-
   var doubleInFlight = false;
+  function claimLogin() {
+    /* Com o anuncio de dobrar rodando, o claim normal espera:
+       senao ele marcava lastClaim e o dobrado chegava em
+       already-claimed (jogador assistia ao anuncio e nao ganhava). */
+    if (doubleInFlight) {
+      var ev0 = evaluateLogin(loadLogin());
+      return { ok: false, fichas: 0, day: ev0.day, doubled: false, reason: 'busy' };
+    }
+    return applyClaim(1);
+  }
   function claimLoginDouble() {
     return new Promise(function (resolve) {
       var l = loadLogin();
@@ -667,6 +675,9 @@
     var actions = '';
     if (l.claimedToday) {
       actions = '<button class="rr-btn primary" disabled>✓ Prêmio de hoje pego — volta amanhã!</button>';
+    } else if (doubleInFlight) {
+      actions = '<button class="rr-btn primary" disabled>🎬 Anúncio rodando…</button>' +
+        '<button class="rr-btn ad" disabled>Dobrando +' + (l.nextReward * 2) + '…</button>';
     } else {
       actions = '<button class="rr-btn primary" id="rr-claim-login">Pegar +' + l.nextReward + ' fichas</button>';
       if (adsRewardedAvailable()) {
@@ -756,6 +767,8 @@
       if (r.ok) {
         ui.feedback = '🪙 +' + r.fichas + ' fichas! ' + (r.freezeUsed ? 'O gelo salvou tua sequência 🧊' : 'Sequência: ' + r.streak + ' dias 🔥');
         toast('🪙 +' + r.fichas + ' fichas do prêmio de login!');
+      } else if (r.reason === 'busy') {
+        ui.feedback = '🎬 Anúncio rodando — espera ele terminar pra pegar o prêmio.';
       } else {
         ui.feedback = 'Já pegou hoje. Volta amanhã!';
       }
@@ -765,7 +778,10 @@
     if (doubleBtn) doubleBtn.addEventListener('click', function () {
       doubleBtn.disabled = true;
       doubleBtn.textContent = '🎬 Carregando anúncio…';
-      claimLoginDouble().then(function (r) {
+      if (claimBtn) claimBtn.disabled = true;
+      var dblPromise = claimLoginDouble();
+      renderAll();
+      dblPromise.then(function (r) {
         if (r.ok) {
           ui.feedback = '🪙 +' + r.fichas + ' fichas (dobrado)! 🔥 ' + r.streak + ' dias seguidos';
           toast('🪙 +' + r.fichas + ' fichas — prêmio dobrado!');
