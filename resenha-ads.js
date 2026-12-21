@@ -209,6 +209,16 @@
   }
   function sessionSave(s) { ssSet('resenha_ads_session', s); }
   var sessionStart = sessionState().startedAt;
+  /* Nova página = nenhuma partida online em andamento NESTA página:
+     limpa um onlineMatch velho (jogador saiu da sala por reload/
+     navegação do navegador, sem o fluxo de sair). Sem isso o flag
+     sobrevivia na aba e suprimia intersticial em jogo solo depois.
+     Quem entra numa sala chama setOnlineMatch(true) de novo no
+     lobby (inclusive no rejoin), então o reset de boot é seguro. */
+  (function () {
+    var s0 = sessionState();
+    if (s0.onlineMatch) { s0.onlineMatch = false; sessionSave(s0); }
+  })();
 
   /* ---------- estatísticas locais (só neste aparelho) ---------- */
   /* Formato antigo mantido + campos novos da SPEC:
@@ -522,6 +532,14 @@
     s.onlineMatch = !!on;
     sessionSave(s);
   }
+  /* Saindo da página (navegação/reload/fechar), a partida online
+     desta página acabou: limpa o flag pra próxima página da aba
+     não herdar um "online" velho. O boot acima reforça o reset. */
+  try {
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pagehide', function () { setOnlineMatch(false); });
+    }
+  } catch (e) {}
   function inOnlineMatch(opts) {
     if (opts && opts.online === true) return true;
     if (opts && opts.online === false) return false;
