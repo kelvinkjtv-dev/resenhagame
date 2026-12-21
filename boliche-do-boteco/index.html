@@ -6,6 +6,59 @@
 <meta name="description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
 <meta name="theme-color" content="#17102b">
 <script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script src="../resenha-vozes-gate.js"></script><!-- gate de personalização de vozes (Carteirinha) -->
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars);
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Boliche do Boteco — Resenha Games">
 <meta property="og:description" content="Role a bola pelo balcão e derrube as garrafas-pino em 24 fases + torneio. Arrasta o dedo na pista pra mirar.">
@@ -206,6 +259,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .vLabel{font-size:18px;font-weight:800;color:#fff7e8;flex:1;min-width:140px;line-height:1.15}
 .vChip{font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.35);color:#ffe9c4}
 .vChip.custom{background:rgba(55,178,77,.35);border-color:#8ce99a;color:#d3f9d8}
+/* badges do gate de vozes (espelho do resenha-vozes-gate.js) */
+.rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle}
+.rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
+.rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}
 .vPhrase{font-size:13.5px;font-weight:700;color:#ffcf87;margin:3px 0 9px;line-height:1.3}
 .vBtns{display:flex;gap:8px;flex-wrap:wrap}
 .vbtn{flex:1 1 100px;min-height:48px;border:2px solid rgba(255,179,64,.7);border-radius:14px;font-family:inherit;font-size:15.5px;font-weight:800;cursor:pointer;color:#ffe9c4;background:rgba(60,32,8,.9);box-shadow:0 4px 0 rgba(0,0,0,.4);padding:8px 6px}
@@ -288,7 +345,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <section id="voices" class="screen sub">
   <div class="backRow"><button class="backBtn" id="btnVoicesBack">← Voltar</button></div>
   <h2>🎙️ VOZES DAS AÇÕES</h2>
-  <p class="voicesSub">Grava com a tua voz ou envia um áudio curto pra cada ação do jogo.<br>Sem personalizar, vale a voz padrão do Zé e da galera.</p>
+  <p class="voicesSub">Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo.<br>Grava com a tua voz ou envia um áudio curto pra cada ação do jogo.<br>Sem personalizar, vale a voz padrão do Zé e da galera.</p>
   <div class="voicesScroll" id="voicesList"></div>
   <div class="voicesFoot">
     <button class="setBtn danger" id="btnVoicesResetAll">↩ Restaurar todas</button>
@@ -333,6 +390,9 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <button class="bigbtn" id="popNext">PRÓXIMA ▶</button>
     <button class="bigbtn alt" id="popRetry">JOGAR DE NOVO</button>
     <button class="bigbtn alt" id="popLevels">FASES</button>
+    <!-- RESENHA-HOOKS -->
+    <button class="bigbtn" id="rhDouble" style="min-height:44px;display:none">2× fichas 📺</button>
+    <button class="bigbtn alt" id="rhShareBtn" style="min-height:44px;display:none">📸 Compartilhar</button>
   </div>
 </div></div>
 <div id="tourney"><div class="popCard">
@@ -819,6 +879,14 @@ function customLoad(){
 function customHas(id){return !!customMeta[id];}
 function customCount(){return Object.keys(customMeta).length;}
 function fmtDur(s){return (Math.round((s||0)*10)/10).toFixed(1).replace('.',',')+'s';}
+/* gate de vozes: editar (gravar/enviar/restaurar) é da Carteirinha;
+   ouvir e tocar voz já gravada nunca trava (grandfather) */
+function vgGuard(id){
+  return !window.ResenhaVozesGate||ResenhaVozesGate.guard('boliche',id,(ACTION_DEFS[id]||{}).label||id);
+}
+function vgBadge(id){
+  return window.ResenhaVozesGate?ResenhaVozesGate.badgeHtml('boliche',id):'';
+}
 const voiceEls={};
 const voiceBuffers={};   // mp3s decodificados p/ WebAudio (caminho principal)
 const voiceDecoding={};
@@ -1308,6 +1376,7 @@ function randomAim(){
 }
 function startLevel(i,keepTourney,opts){
   opts=opts||{};
+  /* RESENHA-HOOKS */ RH.track('boliche','played');
   if(!keepTourney){G.mode='normal';G.tourney=null;}
   G.level=i;G.ballsLeft=3;G.down=LEVELS[i].pins.map(()=>false);
   G.goldenDown=LEVELS[i].pins.map(()=>false);
@@ -1420,6 +1489,7 @@ function finishBall(){
   if(ballsUsed===1){
     if(allDown){
       S.records.totalStrikes++;S.records.streakCur++;
+      /* RESENHA-HOOKS */ RH.track('boliche','strike');
       if(S.records.streakCur>S.records.streakBest)S.records.streakBest=S.records.streakCur;
     }else S.records.streakCur=0;
     store.save();
@@ -1459,7 +1529,9 @@ function endLevel(){
   if(stars>S.stars[G.level]){S.stars[G.level]=stars;store.save();}
   /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
   if(stars>0&&window.Fichas) Fichas.awardStars('boliche',G.level,stars);
-  if(stars>0&&window.ResenhaAds) ResenhaAds.levelCompleted('boliche');
+  if(stars>0&&window.ResenhaAds) ResenhaAds.levelCompleted('boliche', G.level);
+  /* ADS */ if(stars===0&&window.ResenhaAds) ResenhaAds.noteResult('boliche', false);
+  /* RESENHA-HOOKS */ if(stars>0){RH.track('boliche','level_win');RH.track('boliche','stars',stars);}
   if(stars>0)registerWin();
   if(stars>0){if(!G.strikeBall&&G.down.every(Boolean))seqWin();else if(!G.down.every(Boolean))showPhrase(pick(PHRASES.good),1800);}else seqLose();
   if(G.mode==='tournament'&&G.tourney){endTournamentPhase(stars);return;}
@@ -1475,6 +1547,8 @@ function endLevel(){
     next.style.display='';
     next.textContent=G.level>=23?'MENU 🏠':'PRÓXIMA ▶';
   }
+  /* RESENHA-HOOKS */ RH.wireDouble($('rhDouble'),stars,{game:'boliche',levelKey:G.level});
+  /* RESENHA-HOOKS */ if(stars>0)RH.wireShare($('rhShareBtn'),{game:'boliche',title:'Boliche do Boteco',scoreText:G.strikeBall?'Fiz um STRIKE no Boliche do Boteco! 🎳':'Fiz '+G.points+' pontos no Boliche do Boteco!',stars:stars});else $('rhShareBtn').style.display='none';
   navPush(gameEntry('pop'));
   /* MONETIZACAO FASE1: intersticial na pausa natural (popup de fim de fase) */
   if(stars>0&&window.ResenhaAds) setTimeout(()=>{ if($('pop').classList.contains('on')) ResenhaAds.interstitial('boliche'); },1600);
@@ -1654,7 +1728,7 @@ function refreshVoices(){
     const a=ACTION_DEFS[id],custom=customHas(id);
     const card=document.createElement('div');card.className='vCard';
     card.innerHTML=
-      '<div class="vTop"><span class="vLabel">'+a.label+'</span>'+
+      '<div class="vTop"><span class="vLabel">'+a.label+' '+vgBadge(id)+'</span>'+
       '<span class="vChip'+(custom?' custom':'')+'">'+(custom?('🎙️ Tua voz • '+fmtDur(customDur[id])):'Padrão')+'</span></div>'+
       '<div class="vPhrase">'+a.phrase+'</div>'+
       '<div class="vBtns">'+
@@ -1707,6 +1781,7 @@ function previewAction(id){
 }
 /* ----- gravação / envio: idle → open → recording → review → salvar/cancelar ----- */
 function recOpen(id){
+  if(!vgGuard(id))return;
   recCancel(true);
   recState.key=id;recState.mode='open';recState.pending=null;
   recRender();
@@ -1765,6 +1840,7 @@ function recPickMime(){
   return '';
 }
 function recStart(){
+  if(!vgGuard(recState.key))return;
   recMsg('');
   if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     recMsg('Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁');
@@ -1826,6 +1902,7 @@ function setPending(blob){
 }
 function recSave(){
   const p=recState.pending;if(!p)return;
+  if(!vgGuard(p.key))return;
   customStorePut(p.key,p.blob,p.dur).then(()=>{
     customApply(p.key,p.blob,p.dur);
     const key=p.key;recState.pending=null;
@@ -1835,6 +1912,7 @@ function recSave(){
   });
 }
 function uploadOpen(id){
+  if(!vgGuard(id))return;
   recState.key=id;
   if(recState.mode==='idle'){recState.mode='open';recRender();}
   const inp=$('voiceFile');inp.value='';inp.click();
@@ -1851,6 +1929,7 @@ function uploadValidate(file){
   });
 }
 function resetAction(id){
+  if(!vgGuard(id))return;
   customStoreDel(id).then(()=>{
     customRemove(id);
     toast('↩ Voz padrão restaurada');
@@ -1863,6 +1942,7 @@ $('btnVoicesBack').onclick=()=>{clickSnd();recCancel(true);navBack();};
 $('btnVoicesResetAll').onclick=()=>{
   clickSnd();
   if(!customCount()){toast('Já tá tudo padrão 👍 Nenhuma voz personalizada');return;}
+  if(!(!window.ResenhaVozesGate||ResenhaVozesGate.guard('boliche','strike','Todas as vozes')))return;
   if(!voicesResetArm){voicesResetArm=true;paintResetAll();
     voicesResetTimer=setTimeout(()=>{voicesResetArm=false;paintResetAll();},3000);return;}
   clearTimeout(voicesResetTimer);voicesResetArm=false;

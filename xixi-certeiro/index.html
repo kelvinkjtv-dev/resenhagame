@@ -6,6 +6,59 @@
 <meta name="description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
 <meta name="theme-color" content="#0a1736">
 <script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script src="../resenha-vozes-gate.js"></script><!-- gate de personalização de vozes (Carteirinha) -->
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars);
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Xixi Certeiro — Resenha Games">
 <meta property="og:description" content="Mira o ângulo e a força pra acertar cada gota no alvo, em 4 planetas com gravidades diferentes. 32 fases.">
@@ -276,6 +329,10 @@
         background: var(--bg); border: 1.5px solid var(--border); color: var(--dim);
       }
       .voice-chip.custom { background: #dff3df; border-color: #58b368; color: #2e7d32; }
+      /* badges do gate de vozes (espelho do resenha-vozes-gate.js) */
+      .rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle}
+      .rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
+      .rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}
       .voice-phrase { font-size: 13.5px; font-weight: 700; color: var(--dim); margin: .25rem 0 .55rem; line-height: 1.3; }
       .voice-btns { display: flex; gap: .45rem; flex-wrap: wrap; }
       .vbtn {
@@ -955,6 +1012,9 @@
           <div class="popup-actions">
             <button type="button" class="act-green font-display hidden" id="btn-next"></button>
             <a class="act-whats font-display hidden" id="btn-share" href="https://wa.me/?text=" target="_blank" rel="noopener" aria-label="Compartilhar o resultado no WhatsApp">💬 Compartilhar no WhatsApp</a>
+            <!-- RESENHA-HOOKS -->
+            <button type="button" class="act-gold act-flex font-display" id="rh-double" style="min-height:44px;display:none">2× fichas 📺</button>
+            <button type="button" class="act-green act-flex font-display" id="rh-share-btn" style="min-height:44px;display:none">📸 Compartilhar</button>
             <button type="button" class="act-gold act-flex font-display" id="btn-result-restart">↻ De novo</button>
             <button type="button" class="act-plain act-flex font-display" id="btn-result-levels">Fases</button>
           </div>
@@ -1801,12 +1861,20 @@ function playActionVoice(id) {
 const REC_MAX_S = 6, UPLOAD_MAX_S = 10, UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
 const recState = { mode: "idle", key: null, stream: null, recorder: null, chunks: [], timer: null, t0: 0, pending: null, previewEl: null };
 function fmtDur(s) { return (Math.round((s || 0) * 10) / 10).toFixed(1).replace(".", ",") + "s"; }
+/* gate de vozes: editar (gravar/enviar/restaurar) é da Carteirinha;
+   ouvir e tocar voz já gravada nunca trava (grandfather) */
+function vgGuard(key) {
+  return !window.ResenhaVozesGate || ResenhaVozesGate.guard("xixi", key, (VOICE_LABEL[key] || {}).label || key);
+}
+function vgBadge(key) {
+  return window.ResenhaVozesGate ? ResenhaVozesGate.badgeHtml("xixi", key) : "";
+}
 function renderVoices() {
   const box = $("voices-list");
   box.innerHTML = "";
   const note = document.createElement("p");
   note.className = "voices-note";
-  note.textContent = "Grava com a tua voz ou envia um áudio curto pra cada ação do xixi. Sem personalizar, vale a voz padrão do jogo.";
+  note.textContent = "Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo. Grava com a tua voz ou envia um áudio curto pra cada ação do xixi. Sem personalizar, vale a voz padrão do jogo.";
   box.appendChild(note);
   const panel = document.createElement("div");
   panel.className = "rec-panel"; panel.id = "rec-panel";
@@ -1822,7 +1890,7 @@ function renderVoices() {
     const card = document.createElement("div");
     card.className = "voice-card";
     card.innerHTML =
-      '<div class="voice-top"><span class="voice-label font-display">' + v.emoji + " " + v.label + "</span>" +
+      '<div class="voice-top"><span class="voice-label font-display">' + v.emoji + " " + v.label + " " + vgBadge(v.id) + "</span>" +
       '<span class="voice-chip' + (custom ? " custom" : "") + '">' + (custom ? "🎙️ Tua voz • " + fmtDur(customDur[v.id]) : "Padrão") + "</span></div>" +
       '<div class="voice-phrase">Fala padrão: “' + v.phrase + '”</div>' +
       '<div class="voice-btns">' +
@@ -1877,6 +1945,7 @@ function previewLine(key) {
   }
 }
 function recOpen(key) {
+  if (!vgGuard(key)) return;
   recCancel(true);
   recState.key = key; recState.mode = "open"; recState.pending = null;
   recRender();
@@ -1937,6 +2006,7 @@ function recPickMime() {
   return "";
 }
 function recStart() {
+  if (!vgGuard(recState.key)) return;
   recMsg("");
   if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     recMsg("Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁");
@@ -1996,6 +2066,7 @@ function setPending(blob) {
 }
 function recSave() {
   const p = recState.pending; if (!p) return;
+  if (!vgGuard(p.key)) return;
   customStorePut(p.key, p.blob, p.dur).then(() => {
     customApply(p.key, p.blob, p.dur);
     const key = p.key; recState.pending = null;
@@ -2005,6 +2076,7 @@ function recSave() {
   });
 }
 function uploadOpen(key) {
+  if (!vgGuard(key)) return;
   recState.key = key;
   if (recState.mode === "idle") { recState.mode = "open"; recRender(); }
   const inp = $("voice-file"); inp.value = ""; inp.click();
@@ -2021,6 +2093,7 @@ function uploadValidate(file) {
   });
 }
 function resetLine(key) {
+  if (!vgGuard(key)) return;
   customStoreDel(key).then(() => {
     customRemove(key); sound.click();
     toast("↩ Voz padrão restaurada");
@@ -4966,6 +5039,7 @@ function startLevel(id, opts) {
     `Cena panorâmica da fase ${levelInPlanet} em ${planet.name}, gravidade ${gravityLabel(planet)}: boneco bêbado parado à esquerda mirando no alvo parado a ${distanceM} metros à direita. Arraste para ajustar a inclinação.`);
   syncHud();
   showScreen("game");
+  /* RESENHA-HOOKS */ RH.track('xixi','played');
   showLevelCard(def);
   /* sem travar orientação: em pé joga em pé, deitado joga deitado;
      girar no meio da fase só troca o layout, a tentativa continua */
@@ -5144,6 +5218,9 @@ function renderResult() {
   } else {
     shareBtn.classList.add("hidden");
   }
+  /* RESENHA-HOOKS */ RH.wireDouble($("rh-double"), stars, {game:'xixi', levelKey: lvl.id});
+  /* RESENHA-HOOKS */ RH.wireShare($("rh-share-btn"), {game:'xixi', title:'Xixi Certeiro', scoreText:'Acertei o alvo com ' + Math.round(precision * 100) + '% de precisão e ' + stars + '★ no Xixi Certeiro!', stars:stars});
+  /* RESENHA-HOOKS */ if (RH.hasShare()) shareBtn.classList.add("hidden");
   $("overlay-result").classList.remove("hidden");
 }
 
@@ -5227,7 +5304,9 @@ function endAttempt(e, won) {
       precision, e.hits, e.fired);
     /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
     if (won && window.Fichas) Fichas.awardStars("xixi", e.level.id, starsFor(precision, e.bladder / e.bladderCapacity));
-    if (won && window.ResenhaAds) ResenhaAds.levelCompleted("xixi");
+    if (won && window.ResenhaAds) ResenhaAds.levelCompleted("xixi", e.level.id);
+    /* ADS */ if (!won && window.ResenhaAds) ResenhaAds.noteResult("xixi", false);
+    /* RESENHA-HOOKS */ if (won) { RH.track('xixi','level_win'); RH.track('xixi','stars',starsFor(precision, e.bladder / e.bladderCapacity)); }
     if (won) {
       recordSharedWin();
       if (e.level.daily) e.dailyRecord = recordDailyWin(starsFor(precision, e.bladder / e.bladderCapacity));
@@ -5342,6 +5421,7 @@ function step(dt) {
         recordLanding(e, d.x, true);
         if (e.status === "playing") {
           e.hits += 1;
+          /* RESENHA-HOOKS */ RH.track('xixi','hit');
           e.streak += 1;
           splash(e, d.x, lvl.openingY, true);
           if (e.hits >= lvl.goal) endAttempt(e, true);
@@ -5629,6 +5709,7 @@ $("btn-voices-reset-all").addEventListener("click", () => {
   const b = $("btn-voices-reset-all");
   sound.click();
   if (!customCount()) { toast("Já tá tudo padrão 👍"); return; }
+  if (!(!window.ResenhaVozesGate || ResenhaVozesGate.guard("xixi", "forte", "Todas as vozes"))) return;
   if (!voicesResetArm) {
     voicesResetArm = true;
     b.textContent = "⚠️ Apagar todas as tuas vozes? Toca de novo";
