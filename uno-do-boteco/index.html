@@ -120,6 +120,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:n
 .actName{font-size:19px;font-weight:800;color:#ffd94d;flex:1;min-width:140px;line-height:1.15}
 .actChip{font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);color:#ffe9c4}
 .actChip.custom{background:rgba(46,125,50,.55);border-color:#8ef0b2;color:#e6ffe9}
+/* RESENHA-VOZES-GATE: selos de nível das vozes (espelha resenha-vozes-gate.js) */
+.rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle;white-space:nowrap}
+.rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
+.rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}
+.voicesGateNote{color:#ffd93b}
 .actDef{font-size:14px;font-weight:700;color:#ffcf87;margin:4px 0 9px;line-height:1.3}
 .clipRow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:7px 8px;margin:0 0 8px}
 .clipInfo{flex:1;min-width:0;font-weight:800;font-size:14.5px;color:#fff3d6;line-height:1.2}
@@ -635,6 +640,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:n
   <div class="backRow"><button id="btnVoicesBack" class="backBtn" data-back type="button">← Voltar</button></div>
   <h2>🎙️ Vozes das ações</h2>
   <p class="voicesIntro">Grava com a tua voz ou envia um áudio curto pra cada ação do jogo (até 3 por ação — toca um deles, sorteado). Sem personalizar, vale a voz padrão.</p>
+  <p class="voicesIntro voicesGateNote" id="voicesGateNote">Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo.</p>
   <div id="recPanel" class="recPanel">
     <div class="recTitle" id="recTitle">Gravando…</div>
     <div class="recHint">Fala a frase da ação bem animado, igual no boteco! 🍺</div>
@@ -3168,6 +3174,59 @@ return {
 })();
 </script>
 <script src="../resenha-ads.js"></script>
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script src="../resenha-vozes-gate.js"></script>
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars);
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
 <script id="uno-ui">
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
@@ -3487,14 +3546,16 @@ function customLoad(){return customStoreAll().then(rows=>{(rows||[]).forEach(r=>
 function freeSlot(actionId){const used=clipsOf(actionId).map(c=>c.slot);for(let s=0;s<MAX_CUSTOM_CLIPS;s++)if(used.indexOf(s)<0)return s;return -1;}
 function addCustomClip(actionId,blob,dur,name){
   if(!ACTION_BY_ID[actionId])return Promise.resolve({ok:false,msg:'Ação desconhecida.'});
+  /* RESENHA-VOZES-GATE: editar voz é Pro; tocar (grandfather) nunca trava */
+  if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',actionId,ACTION_BY_ID[actionId].label))return Promise.resolve({ok:false,msg:'🔒 Personalizar vozes é pra sócio da Carteirinha.'});
   const slot=freeSlot(actionId);
   if(slot<0)return Promise.resolve({ok:false,msg:'Máximo de '+MAX_CUSTOM_CLIPS+' áudios nessa ação 😕 Apaga um pra adicionar outro.'});
   const rec={id:actionId+':'+slot,action:actionId,slot:slot,blob:blob,dur:dur||0,name:name||'',ts:Date.now()};
   return customStorePut(rec).then(()=>{customApply(rec);return{ok:true,id:rec.id,slot:slot};});
 }
-function deleteCustomClip(id){if(!customClips[id])return Promise.resolve(false);return customStoreDel(id).then(()=>{customRemoveLocal(id);return true;});}
-function resetActionVoices(actionId){const ids=clipsOf(actionId).map(c=>c.id);return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);return ids.length;});}
-function resetAllVoices(){return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);return true;});}
+function deleteCustomClip(id){if(!customClips[id])return Promise.resolve(false);const _ga=customClips[id].action;if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',_ga,(ACTION_BY_ID[_ga]||{}).label||_ga))return Promise.resolve(false);return customStoreDel(id).then(()=>{customRemoveLocal(id);return true;});}
+function resetActionVoices(actionId){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return Promise.resolve(0);const ids=clipsOf(actionId).map(c=>c.id);return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);return ids.length;});}
+function resetAllVoices(){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',ACTION_VOICES[0].id,'todas as vozes'))return Promise.resolve(false);return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);return true;});}
 function blobDuration(blob){
   return new Promise(resolve=>{
     try{
@@ -3508,6 +3569,7 @@ function blobDuration(blob){
 let recState=null;
 function recSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&typeof MediaRecorder!=='undefined');}
 function recStart(actionId){
+  if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return;
   if(!recSupported()){toast('Gravação não suportada neste navegador 😕 Envia um áudio pronto!');return;}
   recCancel(false);
   navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
@@ -3556,7 +3618,7 @@ function previewDefault(actionId){
 }
 let uploadTarget=null;
 function refreshVoices(){
-  const box=$('voicesList'); if(!box)return; box.innerHTML='';
+  const box=$('voicesList'); if(!box)return; const gn=$('voicesGateNote');if(gn)gn.textContent=(window.ResenhaVozesGate&&ResenhaVozesGate.isPro())?'🎫 Carteirinha ativa — personaliza todas as vozes à vontade.':'Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo.'; box.innerHTML='';
   ACTION_VOICES.forEach(a=>{
     const clips=clipsOf(a.id);
     const card=document.createElement('div'); card.className='actCard';
@@ -3566,7 +3628,7 @@ function refreshVoices(){
         +'<button class="vbtn small green" data-prev="'+c.id+'" type="button">▶ Ouvir</button>'
         +'<button class="vbtn small danger" data-del="'+c.id+'" type="button">Apagar</button></div>';
     });
-    card.innerHTML='<div class="actTop"><span class="actName">'+a.emoji+' '+a.label+'</span>'
+    card.innerHTML='<div class="actTop"><span class="actName">'+a.emoji+' '+a.label+'</span>'+(window.ResenhaVozesGate?ResenhaVozesGate.badgeHtml('uno',a.id):'')
       +'<span class="actChip'+(clips.length?' custom':'')+'">'+(clips.length?('🎙️ '+clips.length+' personalizada'+(clips.length>1?'s':'')):'padrão')+'</span></div>'
       +'<div class="actDef">'+a.desc+'<br>'+a.def+'</div>'+clipsHtml
       +'<div class="lineBtns">'
@@ -3578,11 +3640,11 @@ function refreshVoices(){
     box.appendChild(card);
   });
   box.querySelectorAll('[data-prev]').forEach(b=>b.addEventListener('click',()=>previewClip(b.dataset.prev)));
-  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{deleteCustomClip(b.dataset.del).then(()=>{toast('Voz apagada');refreshVoices();});}));
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{const _c=customClips[b.dataset.del];const _a=_c?_c.action:'';if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('uno',_a,(ACTION_BY_ID[_a]||{}).label||_a)){deleteCustomClip(b.dataset.del).then(()=>{toast('Voz apagada');refreshVoices();});}}));
   box.querySelectorAll('[data-prevdef]').forEach(b=>b.addEventListener('click',()=>previewDefault(b.dataset.prevdef)));
-  box.querySelectorAll('[data-rec]').forEach(b=>b.addEventListener('click',()=>{audio();recStart(b.dataset.rec);}));
-  box.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{uploadTarget=b.dataset.up;$('voiceFileInput').click();}));
-  box.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{resetActionVoices(b.dataset.reset).then(()=>{toast('Voz restaurada pro padrão');refreshVoices();});}));
+  box.querySelectorAll('[data-rec]').forEach(b=>b.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('uno',b.dataset.rec,(ACTION_BY_ID[b.dataset.rec]||{}).label||b.dataset.rec)){audio();recStart(b.dataset.rec);}}));
+  box.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('uno',b.dataset.up,(ACTION_BY_ID[b.dataset.up]||{}).label||b.dataset.up)){uploadTarget=b.dataset.up;$('voiceFileInput').click();}}));
+  box.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('uno',b.dataset.reset,(ACTION_BY_ID[b.dataset.reset]||{}).label||b.dataset.reset)){resetActionVoices(b.dataset.reset).then(()=>{toast('Voz restaurada pro padrão');refreshVoices();});}}));
 }
 /* ---------- navegação por histórico (padrão navfix dos irmãos) ---------- */
 const SCREENS=['menu','modeSel','diffSel','how','settings','voices','profile','game','online','lobby'];
@@ -3636,6 +3698,7 @@ function handleModalBack(){
   $('pop').classList.remove('on');
 }
 window.addEventListener('popstate',function(e){
+  if(window.ResenhaShare&&ResenhaShare.handlePopState&&ResenhaShare.handlePopState(e))return; /* RESENHA-SHARE: voltar fecha o painel de compartilhar */
   const st=e.state;
   const target=(st&&st.unoNav)?st.screen:null;
   const targetDepth=(st&&st.unoNav)?(st.depth||0):0;
@@ -4183,7 +4246,7 @@ async function handleEvent(ev,prevTop){
     await flyHTML(cardHTML(card,from?Math.max(34,Math.round(from.width)):54),from,to,{dur:280,rot:-3});
     G.discardOverride=null; renderAll();
     if(card.k==='d2'){ sfxSting2(); playActionVoice('mais2',2); if(botLineOK(ev.seat))showBubble(ev.seat,pickLine(BOT_LINES.d2)); }
-    else if(card.k==='w4'){ sfxSting4(); playActionVoice('mais4',3); phrase('+4! 🔥',1000); if(botLineOK(ev.seat))showBubble(ev.seat,pickLine(BOT_LINES.w4)); }
+    else if(card.k==='w4'){ /* RESENHA-HOOKS */ if(ev.seat===0)RH.track('uno','plus4'); sfxSting4(); playActionVoice('mais4',3); phrase('+4! 🔥',1000); if(botLineOK(ev.seat))showBubble(ev.seat,pickLine(BOT_LINES.w4)); }
     else if(card.k==='skip'){ playActionVoice('pulou',2); }
     else if(card.k==='rev'){ sfxReverse(); playActionVoice('inverteu',2); if(botLineOK(ev.seat))showBubble(ev.seat,pickLine(BOT_LINES.reversed)); }
     else if(card.k==='wild'){ playActionVoice('coringa',2); if(botLineOK(ev.seat))showBubble(ev.seat,pickLine(BOT_LINES.wild)); }
@@ -4280,6 +4343,8 @@ function onRoundWin(ev){
   }else S.records.roundsLost++;
   store.save();
   if(ev.matchEnd){
+    /* RESENHA-HOOKS */ if(humanWon)RH.track('uno','match_win');
+    try{if(window.ResenhaAds)ResenhaAds.noteResult('uno',humanWon);}catch(e){} /* ADS */
     if(humanWon){
       S.records.wins++; store.save(); syncSharedStats(true);
       bumpCounter('totalWins');
@@ -4336,7 +4401,9 @@ function showMatchPop(ev){
     +'<h2>'+(humanWon?'VOCÊ VENCEU! 🍻':G.seats[ev.seat].name+' venceu!')+'</h2>'
     +'<p>'+(humanWon?'Respeita o rei do boteco! 👑':'Na próxima a resenha é tua! 🍺')+'</p>'
     +breakdownHTML(ev)+scoresHTML(ev.scores)
+
     +'<div class="popBtns"><button id="popRematch" class="bigbtn" type="button">🔁 Revanche</button>'
+    +'<button id="popShare" class="bigbtn" type="button">📲 Compartilhar resultado</button>' /* RESENHA-SHARE */
     +'<button id="popToMenu" class="bigbtn alt" type="button">🏠 Menu</button></div>');
   countUp($('popPts'),ev.points,800);
   if(humanWon)confettiRain(160);
@@ -4345,6 +4412,8 @@ function showMatchPop(ev){
     hidePop(); if(G.session)G.session.newMatch({seed:(Math.random()*1e9)>>>0});
   });
   $('popToMenu').addEventListener('click',()=>{ exitToMenu(); });
+  /* RESENHA-SHARE: cartão de resultado + revanche em sala nova (só online) */
+  const _rsBtn=$('popShare'); if(_rsBtn)_rsBtn.addEventListener('click',()=>{ if(window.ResenhaShare)ResenhaShare.card({game:'uno-do-boteco',title:(humanWon?'🏆 VOCÊ VENCEU!':'😢 '+G.seats[ev.seat].name+' venceu!'),scoreText:ev.scores.map((sc,i)=>G.seats[i].name+' '+sc+' pts').join(' · '),roomCode:(G.online&&G.ol&&G.ol.session)?G.ol.session.code:'',online:!!G.online}); });
 }
 function showExitConfirm(fromPop){
   if(!NAV.gameActive&&!fromPop){ navExitTo('menu'); return; }
@@ -4500,6 +4569,7 @@ function startMatch(){
     seed:(Math.random()*1e9)>>>0, humanSeat:0, onUpdate:onSessionUpdate
   });
   G.state=G.session.getState();
+  /* RESENHA-HOOKS */ RH.track('uno','match_played');
   NAV.gameActive=true;
   showScreen('game');
   buildOpps();
@@ -4546,7 +4616,7 @@ function olJoin(code){
     .catch(e=>{ toast(e.message||'Não consegui entrar 😕',3200); try{session.leave();}catch(err){} G.ol=null; })
     .then(()=>{ $('btnJoinRoom').disabled=false; });
 }
-function olEnterLobby(){
+function olEnterLobby(){ try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS */
   const s=G.ol.session;
   G.ol.lastForwardSeq=-1; G.ol.enteredGame=false;
   $('lobbyCode').textContent=s.code;
@@ -4555,6 +4625,7 @@ function olEnterLobby(){
   olVpFetch();
 }
 function olLeave(){
+  try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS */
   if(!G.ol)return;
   const ol=G.ol;
   try{ if(ol.voiceMesh)ol.voiceMesh.hangup(); }catch(e){}
@@ -4643,6 +4714,7 @@ function olAdapter(){
 function olEnterGame(){
   const s=G.ol.session;
   G.ol.enteredGame=true;
+  /* RESENHA-HOOKS */ RH.track('uno','match_played');
   G.mode='4p'; G.diff=s.botDiff; G.target=s.target; G.spectator=!!s.spectator;
   G.seats=olBuildSeats();
   if(G.session&&G.session.destroy)try{G.session.destroy();}catch(e){}
@@ -4894,11 +4966,33 @@ function olWire(){
     if(!document.hidden&&G.ol&&G.ol.session)G.ol.session._wake();
   });
   if(onlineKind()==='local')$('localBadge').classList.add('on');
-  /* convite ?sala=CODIGO: entra direto */
-  try{
-    const sala=new URLSearchParams(location.search).get('sala');
-    if(sala){ $('joinCode').value=sala.toUpperCase().slice(0,4); showScreen('online'); setTimeout(()=>olJoin(sala),350); }
-  }catch(e){}
+  /* RESENHA-SHARE: revanche cria sala nova pelo fluxo real (olCreate) */
+  window.ResenhaShareHooks=window.ResenhaShareHooks||{};
+  window.ResenhaShareHooks.createRoom=function(game){ return (async function(){
+    hidePop();
+    if(G.online)olLeave();
+    if(G.session){ try{G.session.destroy();}catch(e){} G.session=null; }
+    NAV.gameActive=false; G.state=null; G.roundPopShown=false;
+    showScreen('online');
+    olCreate();
+    var t0=Date.now();
+    while(Date.now()-t0<20000){ if(G.ol&&G.ol.session&&G.ol.session.code&&$('lobby').classList.contains('on'))return G.ol.session.code; await new Promise(function(r){setTimeout(r,150);}); }
+    throw new Error('Não consegui criar a sala 😕');
+  })(); };
+  /* RESENHA-SHARE: deep link ?sala=/#sala= — valida, preenche, entra sozinho
+     (perfil do hub já vem pronto) e limpa o parâmetro da URL */
+  (function(){
+    if(!window.ResenhaShare)return;
+    var dl=ResenhaShare.readSalaParam(); if(!dl)return;
+    ResenhaShare.stripSalaParam();
+    showScreen('online');
+    if(!dl.valid){ toast('Link de sala inválido 😕 Confere o código!'); return; }
+    $('joinCode').value=dl.code;
+    (async function(){
+      try{ var tr=makeOnlineTransport(); await tr.signIn(); var peek=await tr.get('unoRooms/'+dl.code+'/meta'); if(!peek.value){ toast('Esse link de sala não vale mais 😕 A sala não existe ou já foi encerrada.'); return; } }catch(e){}
+      setTimeout(function(){ olJoin(dl.code); },250);
+    })();
+  })();
 }
 
 /* ---------- fiação ---------- */
@@ -4970,10 +5064,11 @@ function wire(){
   $('btnColorCancel').addEventListener('click',closeColorPicker);
   $('btnRecStop').addEventListener('click',()=>recStop(true));
   $('btnRecCancel').addEventListener('click',()=>recCancel(true));
-  $('btnVoicesResetAll').addEventListener('click',()=>{ resetAllVoices().then(()=>{ toast('Todas as vozes restauradas ↩'); refreshVoices(); }); });
+  $('btnVoicesResetAll').addEventListener('click',()=>{ if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('uno',ACTION_VOICES[0].id,'todas as vozes')){ resetAllVoices().then(()=>{ toast('Todas as vozes restauradas ↩'); refreshVoices(); }); } });
   $('voiceFileInput').addEventListener('change',e=>{
     const f=e.target.files&&e.target.files[0]; e.target.value='';
     if(!f||!uploadTarget)return;
+    if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('uno',uploadTarget,(ACTION_BY_ID[uploadTarget]||{}).label||uploadTarget))return;
     if(f.size>UPLOAD_MAX_BYTES){ toast('Áudio grande demais 😕 Máximo 2 MB'); return; }
     blobDuration(f).then(dur=>{
       if(dur<0){ toast('Não consegui ler esse áudio 😕'); return; }
