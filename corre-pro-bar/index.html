@@ -15,6 +15,61 @@
 <link rel="icon" type="image/png" href="/api/img?g=favicon">
 <title>Corre pro Bar</title>
 <script src="../resenha-ads.js"></script><!-- MONETIZACAO FASE1: anúncios + fichas -->
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars);
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
+<!-- LOJA (feature 5): entitlements da Loja do Boteco. PRODUÇÃO: src="../resenha-loja.js" (módulo servido na raiz do hub, igual ao resenha-ads.js). Neste patch de teste o caminho aponta pra ../../modules/. Sem o módulo, o Corre funciona igual (todas as consultas são guardadas). -->
+<script src="../resenha-loja.js"></script>
+<script src="../resenha-vozes-gate.js"></script><!-- VOZES GATE: personalização por nível (grátis/Pro/pacote); sem o módulo, editar funciona como antes -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -346,6 +401,18 @@
   .rec-msg{font-size:14px;font-weight:700;color:#ffe082;min-height:20px;margin:8px 0 0;line-height:1.3}
   .voices-note{text-align:center;color:#cbb8ff;font-weight:700;font-size:13.5px;line-height:1.35;
                margin:2px 8px 12px}
+  /* LOJA (feature 5): selo de pacote nas telas de vozes */
+  .loja-badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,217,59,.5);background:rgba(255,179,0,.14);color:#ffe082;font-size:11.5px;font-weight:700;line-height:1.25}
+  .loja-badge.owned{background:linear-gradient(180deg,rgba(105,219,124,.3),rgba(43,138,62,.25));border-color:rgba(105,219,124,.7);color:#d3f9d8}
+  .loja-banner{margin:0 0 10px;padding:10px 12px;border-radius:14px;border:1.5px solid rgba(255,217,59,.5);background:rgba(255,179,0,.12);color:#ffe9b0;font-size:13.5px;font-weight:600;line-height:1.4}
+  .loja-banner.owned{border-color:rgba(105,219,124,.65);background:rgba(43,138,62,.16);color:#d3f9d8}
+  /* VOZES GATE: selos por fala (espelham resenha-vozes-gate.js; garantem o visual mesmo antes do 1º upsell) */
+  .rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle;white-space:nowrap}
+  .rvg-badge.gratis{background:#2f9e44;color:#fff}
+  .rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
+  .rvg-badge.pacote{background:#1971c2;color:#fff}
+  .rvg-badge.bloqueado{background:#495057;color:#e9ecef}
+  .voz-gate-copy{border:1.5px solid rgba(255,217,59,.5);background:rgba(255,179,0,.12);border-radius:14px;padding:8px 12px;color:#ffe9b0}
   .voices-foot{width:min(560px,96vw);margin:0 auto;padding:0 2px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   @media (orientation:landscape){
     .voices-scroll{width:min(880px,97vw)}
@@ -624,6 +691,7 @@
       <span style="width:48px"></span>
     </div>
     <p class="panel-sub">Grava com a tua voz ou envia um áudio curto pra cada fala — e até pros sons dos animais!<br>Sem personalizar, vale a voz padrão do jogo.</p>
+    <p class="panel-sub voz-gate-copy">2 vozes grátis pra personalizar. Sócio da Carteirinha personaliza todas. Voz que tu já gravou continua valendo.</p>
     <div class="voices-scroll" id="voicesList"></div>
     <div class="voices-foot">
       <div class="btn-row" style="display:flex;gap:8px;margin-bottom:8px">
@@ -675,6 +743,11 @@
           <button class="mid-btn" id="btnWinLevels">🗺️ Fases</button>
         </div>
         <button class="mid-btn green" id="btnShare">💬 Compartilhar no WhatsApp</button>
+        <!-- RESENHA-HOOKS -->
+        <div class="btn-row">
+          <button class="mid-btn gold" id="rhDouble" style="min-height:44px;display:none">2× fichas 📺</button>
+          <button class="mid-btn green" id="rhShareBtn" style="min-height:44px;display:none">📸 Compartilhar</button>
+        </div>
       </div>
     </div>
   </section>
@@ -818,6 +891,7 @@
 <script src="assets/voz-passa-pra-casa-0.js"></script>
 <script src="assets/voz-passa2-0.js"></script>
 <script src="assets/voz-passa3-0.js"></script>
+<script src="assets/voz-passa4-0.js"></script>
 <script src="assets/voz-sinal-0.js"></script>
 <script src="assets/voz-sitio-0.js"></script>
 <script src="assets/voz-sorvete1-0.js"></script>
@@ -1398,42 +1472,48 @@ function beep(f0,f1,dur,type,vol,delay){
   g.gain.setValueAtTime(vol||0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
   o.connect(g); g.connect(sfxBus(ac)); o.start(t); o.stop(t+dur+0.02);
 }
+/* Volume uniforme (Kelvin 2026-12-20): cada efeito tem o MESMO volume
+   percebido dentro da classe. O vol de cada beep compensa a forma de
+   onda (quadrada soa mais alto que seno no mesmo pico): alvo RMS
+   ~0,070 nos efeitos comuns/jingles, ~0,085 nos sons de animal
+   (personagens, um pouco abaixo das vozes de -16,5 LUFS) e ~0,045
+   nos sons suaves (ronco/resmungo). Beeps de harmonia vão a 0,45x. */
 var sfx={
-  jump:function(){ beep(320,760,0.16,"square",0.06); },
-  can:function(){ beep(1180,1760,0.1,"sine",0.09); },
-  stomp:function(){ beep(520,140,0.16,"square",0.1); beep(880,1320,0.12,"sine",0.07,0.05); },
-  hurt:function(){ beep(300,90,0.28,"sawtooth",0.09); },
-  power:function(){ [660,880,1100].forEach(function(f,i){ beep(f,f,0.11,"triangle",0.09,i*0.07); }); },
-  check:function(){ beep(784,784,0.1,"triangle",0.08); beep(1046,1046,0.16,"triangle",0.08,0.09); },
-  tick:function(){ beep(1400,1400,0.05,"square",0.05); },
-  win:function(){ [523,659,784,1046].forEach(function(f,i){ beep(f,f,0.17,"triangle",0.1,i*0.11); }); },
-  lose:function(){ [392,330,262,196].forEach(function(f,i){ beep(f,f*0.94,0.2,"triangle",0.09,i*0.14); }); },
-  click:function(){ beep(700,900,0.06,"triangle",0.06); },
-  bark:function(){ beep(300,185,0.12,"sawtooth",0.2); beep(600,370,0.1,"square",0.09);
-    beep(320,195,0.12,"sawtooth",0.2,0.16); beep(640,390,0.1,"square",0.09,0.16); },
-  meow:function(){ beep(700,1250,0.17,"sine",0.17); beep(1400,2500,0.15,"triangle",0.05);
-    beep(1250,620,0.22,"sine",0.15,0.15); beep(2500,1240,0.18,"triangle",0.04,0.15); },
-  coo:function(){ beep(540,430,0.11,"sine",0.15); beep(1080,860,0.09,"sine",0.06);
-    beep(580,450,0.13,"sine",0.15,0.12); beep(1160,900,0.1,"sine",0.06,0.12); },
-  shout:function(){ beep(980,620,0.18,"sawtooth",0.055); beep(1100,700,0.16,"sawtooth",0.05,0.17); },
+  jump:function(){ beep(320,760,0.16,"square",0.07); },
+  can:function(){ beep(1180,1760,0.1,"sine",0.1); },
+  stomp:function(){ beep(520,140,0.16,"square",0.07); beep(880,1320,0.12,"sine",0.045,0.05); },
+  hurt:function(){ beep(300,90,0.28,"sawtooth",0.12); },
+  power:function(){ [660,880,1100].forEach(function(f,i){ beep(f,f,0.11,"triangle",0.12,i*0.07); }); },
+  check:function(){ beep(784,784,0.1,"triangle",0.12); beep(1046,1046,0.16,"triangle",0.12,0.09); },
+  tick:function(){ beep(1400,1400,0.05,"square",0.07); },
+  win:function(){ [523,659,784,1046].forEach(function(f,i){ beep(f,f,0.17,"triangle",0.12,i*0.11); }); },
+  lose:function(){ [392,330,262,196].forEach(function(f,i){ beep(f,f*0.94,0.2,"triangle",0.12,i*0.14); }); },
+  click:function(){ beep(700,900,0.06,"triangle",0.12); },
+  bark:function(){ beep(300,185,0.12,"sawtooth",0.15); beep(600,370,0.1,"square",0.068);
+    beep(320,195,0.12,"sawtooth",0.15,0.16); beep(640,390,0.1,"square",0.068,0.16); },
+  meow:function(){ beep(700,1250,0.17,"sine",0.12); beep(1400,2500,0.15,"triangle",0.054);
+    beep(1250,620,0.22,"sine",0.12,0.15); beep(2500,1240,0.18,"triangle",0.054,0.15); },
+  coo:function(){ beep(540,430,0.11,"sine",0.12); beep(1080,860,0.09,"sine",0.054);
+    beep(580,450,0.13,"sine",0.12,0.12); beep(1160,900,0.1,"sine",0.054,0.12); },
+  shout:function(){ beep(980,620,0.18,"sawtooth",0.078); beep(1100,700,0.16,"sawtooth",0.078,0.17); },
   slap:function(){ beep(1600,300,0.06,"square",0.07); },
-  boing:function(){ beep(240,980,0.24,"sine",0.11); },
-  snap:function(){ beep(2000,950,0.055,"square",0.13); beep(2200,1050,0.055,"square",0.12,0.08);
-    beep(1900,900,0.05,"square",0.1,0.16); },
-  bell:function(){ beep(2100,2100,0.09,"sine",0.08); beep(2100,2100,0.12,"sine",0.07,0.12); },
-  splash:function(){ beep(700,240,0.16,"sine",0.07); },
-  snore:function(){ beep(140,90,0.32,"sawtooth",0.035); },
-  wake:function(){ beep(420,980,0.2,"square",0.08); beep(980,700,0.16,"square",0.06,0.16); },
-  grumble:function(){ beep(320,210,0.18,"sawtooth",0.06); beep(380,240,0.16,"sawtooth",0.055,0.15); },
-  dizzy:function(){ beep(900,420,0.3,"sine",0.09); beep(700,300,0.34,"sine",0.08,0.16); beep(520,240,0.3,"sine",0.07,0.34); },
-  cluck:function(){ beep(1200,800,0.065,"square",0.17); beep(1400,900,0.065,"square",0.17,0.09); beep(1100,750,0.085,"square",0.15,0.18); },
-  squawk:function(){ beep(1700,900,0.075,"square",0.19); beep(1900,1000,0.075,"square",0.19,0.08); beep(1600,700,0.1,"square",0.17,0.16); beep(1300,600,0.12,"square",0.15,0.26); },
-  flap:function(){ noiseBurst(0.17,950,0.1); noiseBurst(0.13,720,0.08,0.09); },
+  boing:function(){ beep(240,980,0.24,"sine",0.1); },
+  snap:function(){ beep(2000,950,0.055,"square",0.085); beep(2200,1050,0.055,"square",0.085,0.08);
+    beep(1900,900,0.05,"square",0.085,0.16); },
+  bell:function(){ beep(2100,2100,0.09,"sine",0.1); beep(2100,2100,0.12,"sine",0.1,0.12); },
+  splash:function(){ beep(700,240,0.16,"sine",0.1); },
+  snore:function(){ beep(140,90,0.32,"sawtooth",0.078); },
+  wake:function(){ beep(420,980,0.2,"square",0.07); beep(980,700,0.16,"square",0.07,0.16); },
+  grumble:function(){ beep(320,210,0.18,"sawtooth",0.078); beep(380,240,0.16,"sawtooth",0.078,0.15); },
+  dizzy:function(){ beep(900,420,0.3,"sine",0.1); beep(700,300,0.34,"sine",0.1,0.16); beep(520,240,0.3,"sine",0.1,0.34); },
+  cluck:function(){ beep(1200,800,0.065,"square",0.085); beep(1400,900,0.065,"square",0.085,0.09); beep(1100,750,0.085,"square",0.085,0.18); },
+  squawk:function(){ beep(1700,900,0.075,"square",0.085); beep(1900,1000,0.075,"square",0.085,0.08); beep(1600,700,0.1,"square",0.085,0.16); beep(1300,600,0.12,"square",0.085,0.26); },
+  flap:function(){ noiseBurst(0.17,950,0.55); noiseBurst(0.13,720,0.44,0.09); },
   cooFlap:function(){ sfx.coo(); sfx.flap(); },
-  baa:function(){ bleat(380,0.44,0.17); },
-  bray:function(){ bleat(470,0.32,0.16); bleat(320,0.44,0.16,0.35); },
-  knock:function(){ beep(180,90,0.09,"square",0.16); beep(150,80,0.09,"square",0.15,0.16); },
-  creak:function(){ beep(140,420,0.34,"sawtooth",0.07); beep(90,260,0.4,"triangle",0.09,0.05); noiseBurst(0.3,500,0.06,0.02); }
+  baa:function(){ bleat(380,0.44,0.12); },
+  bray:function(){ bleat(470,0.32,0.12); bleat(320,0.44,0.12,0.35); },
+  knock:function(){ beep(180,90,0.09,"square",0.07); beep(150,80,0.09,"square",0.07,0.16); },
+  creak:function(){ beep(140,420,0.34,"sawtooth",0.12); beep(90,260,0.4,"triangle",0.12,0.05); noiseBurst(0.3,500,0.3,0.02); }
 };
 /* ruído curto filtrado (asas, estalos) — buffer de ruído branco reutilizado */
 var noiseBuf=null;
@@ -1479,19 +1559,40 @@ var ANIMAL_SFX_KEY={ bark:"animal-caramelo-latido", meow:"animal-gato-miado",
   cluck:"animal-galinha-cacarejo", squawk:"animal-galinha-assustada",
   baa:"animal-bode-balido", bray:"animal-burro-zurro" };
 function animalKeyOf(name){ return ANIMAL_SFX_KEY[name]||null; }
-function playAnimalCustom(key){
+/* clipe de animal em curso (personalizado ou padrão em áudio real):
+   rastreado pra parar na hora se o bicho morrer ou sair do alcance —
+   miado de gato morto/longe não continua tocando (Kelvin 2026-12-20) */
+var animalSrc=null,animalEl=null,animalGainNode=null,animalOwner=null,animalDeathCry=false;
+function stopAnimalClip(fade){
+  var src=animalSrc, el=animalEl, g=animalGainNode;
+  animalSrc=null; animalEl=null; animalGainNode=null; animalOwner=null; animalDeathCry=false;
+  function kill(){ if(src){ try{ src.onended=null; src.stop(); }catch(e){} } if(el){ try{ el.pause(); }catch(e){} } }
+  if(fade&&g&&AC){ try{ var t=AC.currentTime; g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0.0001,t+0.08); }catch(e){}
+    setTimeout(kill,90); }
+  else kill();
+}
+function playAnimalCustom(key,foe,deathCry){
   var ac=audio(); if(!ac) return false;
   var buf=customBuf[key];
   if(buf){
     try{
+      stopAnimalClip(false);
       var src=ac.createBufferSource(); src.buffer=buf;
-      var g=ac.createGain(); g.gain.value=0.95;
-      src.connect(g); g.connect(sfxBus(ac)); src.start();
+      animalClipBase=customGainOf(key);
+      var g=ac.createGain(); g.gain.value=0.95*(foe?distGain(npcDist(foe),earshotOf(foe)):1)*animalClipBase;
+      src.connect(g); g.connect(sfxBus(ac));
+      animalSrc=src; animalGainNode=g; animalOwner=foe||null; animalDeathCry=!!deathCry;
+      src.onended=function(){ if(animalSrc===src){ animalSrc=null; animalGainNode=null; animalOwner=null; animalDeathCry=false; } };
+      src.start();
       return true;
     }catch(e){ return false; }
   }
   if(customURL[key]){
-    try{ var a=new Audio(customURL[key]); a.volume=0.95;
+    try{ stopAnimalClip(false);
+      var a=new Audio(customURL[key]); a.volume=Math.min(1,0.95*(foe?distGain(npcDist(foe),earshotOf(foe)):1)*customGainOf(key));
+      animalEl=a; animalOwner=foe||null; animalDeathCry=!!deathCry;
+      a.onended=function(){ if(animalEl===a){ animalEl=null; animalOwner=null; animalDeathCry=false; } };
       var pr=a.play(); if(pr&&pr.catch) pr.catch(function(){}); return true; }catch(e){}
   }
   decodeCustoms();
@@ -1504,13 +1605,21 @@ function playAnimalCustom(key){
    renova a cada retry se outra fala engatar na sequência, com teto de
    20s desde o gatilho pra nunca virar som fantasma */
 var animalPending=null;
-function animalSfx(name){ return animalTry(name,false); }
-function animalTry(name,fromRetry){
+function animalSfx(name,foe,deathCry){ return animalTry(name,false,foe,deathCry); }
+function animalTry(name,fromRetry,foe,deathCry){
   if(!S.settings.sound){ if(fromRetry) animalPending=null; return false; }
+  if(fromRetry&&animalPending){ foe=animalPending.foe||null; deathCry=!!animalPending.deathCry; }
+  /* proximidade: bicho longe ou já morto não faz som — e som pendente
+     de quem morreu/saiu do alcance é descartado, nunca vira fantasma.
+     O grito da pisada (deathCry) toca porque acontece nos pés do Zé */
+  if(foe&&((!deathCry&&!ownerAlive(foe))||npcDist(foe)>earshotOf(foe))){
+    if(fromRetry) animalPending=null;
+    return false;
+  }
   var now=performance.now()/1000;
   if((voiceBusy()&&voiceAudible)||now-lastAnimalT<0.4){
     var since=(animalPending&&animalPending.name===name&&animalPending.since!=null)?animalPending.since:now;
-    animalPending={name:name,since:since,until:Math.min(voiceWaitExp(now),since+20)};
+    animalPending={name:name,since:since,until:Math.min(voiceWaitExp(now),since+20),foe:foe||null,deathCry:!!deathCry};
     return false;
   }
   if(fromRetry) animalPending=null;
@@ -1518,23 +1627,28 @@ function animalTry(name,fromRetry){
   var key=name==="cooFlap"?"animal-pombo-arrulho":animalKeyOf(name);
   var custom=!!(key&&customHas(key));
   animalLog.push({name:name,t:now,custom:custom});
-  if(custom&&playAnimalCustom(key)){
+  if(custom&&playAnimalCustom(key,foe,deathCry)){
     if(name==="cooFlap") sfx.flap(); /* trampolim: voz do jogador + barulho das asas */
     return true;
   }
   /* padrão em áudio real (ex.: "falé falé" do bode do Kelvin): sem
      personalização, toca o clipe padrão; procedural só se não decodificou */
-  if(key&&playAnimalDefault(key)) return true;
+  if(key&&playAnimalDefault(key,foe,deathCry)) return true;
   if(sfx[name]) sfx[name]();
   return true;
 }
-function playAnimalDefault(key){
+function playAnimalDefault(key,foe,deathCry){
   var ac=audio(); if(!ac) return false;
   var buf=voiceBuf[key]; if(!buf) return false;
   try{
+    stopAnimalClip(false);
     var src=ac.createBufferSource(); src.buffer=buf;
-    var g=ac.createGain(); g.gain.value=0.95;
-    src.connect(g); g.connect(sfxBus(ac)); src.start();
+    animalClipBase=customGainOf(key);
+      var g=ac.createGain(); g.gain.value=0.95*(foe?distGain(npcDist(foe),earshotOf(foe)):1)*animalClipBase;
+    src.connect(g); g.connect(sfxBus(ac));
+    animalSrc=src; animalGainNode=g; animalOwner=foe||null; animalDeathCry=!!deathCry;
+    src.onended=function(){ if(animalSrc===src){ animalSrc=null; animalGainNode=null; animalOwner=null; animalDeathCry=false; } };
+    src.start();
     return true;
   }catch(e){ return false; }
 }
@@ -1548,7 +1662,7 @@ function vib(ms){ if(S.settings.vib && navigator.vibrate){ try{ navigator.vibrat
    ambiente=1). O áudio só sai depois do primeiro toque (audio() é chamado
    nos botões/controles), como manda o autoplay mobile. */
 var VOICE_FILES={
-  passa:__AUD["assets/voz-passa-pra-casa.mp3"], passa2:__AUD["assets/voz-passa2.mp3"], passa3:__AUD["assets/voz-passa3.mp3"],
+  passa:__AUD["assets/voz-passa-pra-casa.mp3"], passa2:__AUD["assets/voz-passa2.mp3"], passa3:__AUD["assets/voz-passa3.mp3"], passa4:__AUD["assets/voz-passa4.mp3"],
   peguei:__AUD["assets/voz-te-peguei.mp3"],
   tonto:__AUD["assets/voz-tonto.mp3"], bike:__AUD["assets/voz-bike.mp3"],
   sinal:__AUD["assets/voz-sinal.mp3"], feira:__AUD["assets/voz-feira.mp3"],
@@ -1565,10 +1679,10 @@ var VOICE_FILES={
 };
 /* durações reais dos arquivos (ffprobe, arredondadas pra cima) — o caminho
    buffer usa a duração decodificada; isto semeia o gate e o fallback <audio> */
-var VOICE_DUR={passa:6.9,passa2:6.3,passa3:4.55,peguei:4.3,tonto:1.55,bike:4.25,sinal:3.3,feira:2.85,sitio:1.95,
-  carrinho1:2.45,carrinho2:2.4,bebado:2.35,vovo1:3.6,vovo2:5.15,feirante:2.0,zeVenceu:1.7,
-  garcomGelada:2.55,garcomCaipirinha:2.15,sorvete1:2.6,sorvete2:2.45,sorvete3:7.0,zePorta:2.95};
-var VOICE_PRI={peguei:3,zeVenceu:3,passa:2,passa2:2,passa3:2,bike:2,feira:2,sitio:2,sinal:2,tonto:2,
+var VOICE_DUR={passa:6.9,passa2:6.3,passa3:4.55,passa4:8.85,peguei:4.35,tonto:1.55,bike:4.3,sinal:3.35,feira:2.9,sitio:2.0,
+  carrinho1:2.45,carrinho2:2.45,bebado:2.4,vovo1:3.6,vovo2:5.2,feirante:2.05,zeVenceu:1.7,
+  garcomGelada:2.55,garcomCaipirinha:2.15,sorvete1:2.65,sorvete2:2.45,sorvete3:7.05,zePorta:2.95};
+var VOICE_PRI={peguei:3,zeVenceu:3,passa:2,passa2:2,passa3:2,passa4:2,bike:2,feira:2,sitio:2,sinal:2,tonto:2,
   carrinho1:1,carrinho2:1,bebado:1,vovo1:1,vovo2:1,feirante:1,garcomGelada:1,garcomCaipirinha:1,
   sorvete1:1,sorvete2:1,sorvete3:1,zePorta:1,rodoviaria:2,carnaval:2,cobrador1:1,cobrador2:1,puxador1:1,puxador2:1};
 /* personagens e falas personalizáveis (configurações > vozes) */
@@ -1578,6 +1692,7 @@ var VOICE_CHARS=[
     {key:"zeVenceu",label:"Quando chega no bar",phrase:"Cheguei! Bora pro bar!"}]},
   {id:"patroa",nome:"Patroa (esposa)",emoji:"👩🩴",lines:[
     {key:"passa",label:"Grito de perseguição",phrase:"Seus filhos da puta, exclui o meu marido dessa porra desse grupo de vagabundo, desgraçado!"},
+    {key:"passa4",label:"Grito de perseguição 4",phrase:"Foge! Foge, foge, foge!"},
     {key:"peguei",label:"Quando pega o Zé",phrase:"Cara, vem embora! Já deu pra ti hoje!"},
     {key:"tonto",label:"Rindo do Zé tonto",phrase:"Seu palhaço, seu babaca!"},
     {key:"bike",label:"Perseguição de bike",phrase:"Você não sabe nem mentir, otário! Rola murcha!"},
@@ -1643,7 +1758,20 @@ VOICE_ALL.forEach(function(c){ c.lines.forEach(function(l){ VOICE_LINE_LABEL[l.k
    IndexedDB "corre-pro-bar-voices"; ao carregar, viram buffers e o
    playVoice usa o personalizado no lugar do padrão (mesma prioridade,
    ducking e mudo). Sem IndexedDB, cai pra memória (vale só na sessão). */
-var customBuf={},customURL={},customDur={},customMeta={};
+var customBuf={},customURL={},customDur={},customMeta={},customGain={};
+/* Volume uniforme nas vozes do jogador (Kelvin 2026-12-20): a voz
+   personalizada é ajustada pro mesmo RMS das vozes padrão (-16,5 LUFS,
+   RMS ~0,142), pra gravação baixinha não sumir nem grito estourar. */
+function voiceGainFor(buf){
+  try{
+    var d=buf.getChannelData(0), s=0, n=d.length, step=Math.max(1,Math.floor(n/20000));
+    for(var i=0;i<n;i+=step) s+=d[i]*d[i];
+    var rms=Math.sqrt(s/Math.ceil(n/step));
+    if(!rms||!isFinite(rms)) return 1;
+    var g=0.142/rms; if(g<0.35)g=0.35; if(g>2.8)g=2.8; return g;
+  }catch(e){ return 1; }
+}
+function customGainOf(key){ return customBuf[key]?(customGain[key]||1):1; }
 var customMemStore={}; /* fallback sem IndexedDB */
 var idbPromise=null;
 function idbOpen(){
@@ -1700,14 +1828,14 @@ function customApply(key,blob,dur){
   customDecodeOne(key,blob);
 }
 function customRemove(key){
-  delete customBuf[key]; delete customDur[key]; delete customMeta[key];
+  delete customBuf[key]; delete customDur[key]; delete customMeta[key]; delete customGain[key];
   try{ if(customURL[key]) URL.revokeObjectURL(customURL[key]); }catch(e){}
   delete customURL[key];
 }
 function customDecodeOne(key,blob){
   if(!AC||!blob||typeof blob.arrayBuffer!=="function") return;
   blob.arrayBuffer().then(function(ab){
-    try{ AC.decodeAudioData(ab.slice(0),function(b){ customBuf[key]=b; customDur[key]=b.duration; },function(){}); }catch(e){}
+    try{ AC.decodeAudioData(ab.slice(0),function(b){ customBuf[key]=b; customDur[key]=b.duration; customGain[key]=voiceGainFor(b); },function(){}); }catch(e){}
   }).catch(function(){});
 }
 function decodeCustoms(){
@@ -1737,11 +1865,29 @@ function voiceBufOf(key){ return customBuf[key]||voiceBuf[key]||null; }
 function voiceSrcOf(key){ return customURL[key]||VOICE_FILES[key]; }
 var voiceRaw={},voiceBuf={},voiceSrc=null,voiceEl=null,voiceBusyUntil=0,voiceLog=[];
 var voiceCurPri=0,voiceCurKey=null;
-var carrinhoAlt=0,vovoAlt=0,sorveteAlt=0; /* alternam as falas da dona do carrinho, da vovó e do sorveteiro */
-/* grito de perseguição da Patroa: rotação de 3 gritos do Kelvin (áudio 1 +
-   2 cortes da compilação "mulher brava"), sem repetir o anterior; se o
-   jogador personalizar o slot "passa", a rotação desliga e só o dele toca */
-var PASSA_ROT=["passa","passa2","passa3"], passaAlt=0;
+/* Falas com várias variantes do mesmo gatilho: sorteio por "sacola
+   embaralhada" (Kelvin 2026-12-20: "deixa aleatório, ficar variando") —
+   embaralha o conjunto, tira uma a uma sem repetir a anterior, e a sacola
+   NÃO zera entre fases/partidas, então varia dentro da partida e de uma
+   partida pra outra. Vale pros gritos de perseguição da Patroa e pros
+   conjuntos da dona do carrinho, da vovó e do sorveteiro. As falas de
+   evento único (tonto, bike, peguei, sinal, feira, sitio) seguem fixas
+   nos seus gatilhos. */
+function makeBag(){ return {q:[],last:null,sig:""}; }
+function bagPick(bag,pool){
+  if(pool.length===1) return pool[0];
+  var sig=pool.join(",");
+  if(bag.sig!==sig){ bag.sig=sig; bag.q=[]; }
+  if(!bag.q.length){
+    var a=pool.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    if(a[0]===bag.last){ var t2=a[0]; a[0]=a[a.length-1]; a[a.length-1]=t2; }
+    bag.q=a;
+  }
+  var k=bag.q.shift(); bag.last=k; return k;
+}
+function bagRestore(bag,k,prevLast){ bag.q.unshift(k); bag.last=prevLast; }
+var passaBag=makeBag(),carrinhoBag=makeBag(),vovoBag=makeBag(),sorveteBag=makeBag();
 var sfxGain=null,voiceGain=null;
 function sfxBus(ac){ if(!sfxGain){ sfxGain=ac.createGain(); sfxGain.gain.value=1; sfxGain.connect(ac.destination); } return sfxGain; }
 function duckSfx(on){ if(!AC) return; if(!sfxGain) sfxBus(AC);
@@ -1775,39 +1921,132 @@ var voicePending=null; /* fala ambiente enfileirada: toca quando a atual acabar 
    atual + 2s de folga (voz personalizada pode ter até 10s — validade fixa
    de 4s matava a fila atrás de um clipe longo), com teto de 12s */
 function voiceWaitExp(now){ return Math.max(now+4, Math.min(voiceBusyUntil+2, now+12)); }
+/* ---------- proximidade das vozes (Kelvin 2026-12-20) ----------
+   Personagem/animal só faz som PERTO do Zé: longe não dispara, e se
+   morrer ou ficar pra trás no meio da fala, o áudio corta na hora
+   (fade de 80ms). Volume cai com a distância dentro do alcance.
+   A voz do próprio Zé (porta/venceu) não tem dono e nunca é cortada. */
+var voiceOwner=null, voiceClipGain=null, voiceClipBase=1, animalClipBase=1;
+var ANIMAL_KINDS={dog:1,cat:1,crab:1,pigeon:1,galinha:1,bode:1};
+function isWife(owner){ return typeof G!=="undefined"&&G&&owner===G.wife; }
+function ownerAlive(owner){ return !owner||owner.alive!==false; }
+function earshotOf(owner){
+  if(isWife(owner)) return 620;
+  if(owner&&(ANIMAL_KINDS[owner.kind]||owner.type==="cart")) return 460;
+  return 520;
+}
+function npcDist(owner){
+  if(!owner||typeof G==="undefined"||!G||!G.p) return 0;
+  var pcx=G.p.x+17, cx=isWife(owner)?owner.x+30:(owner.kind==="pigeon"?owner.x:owner.x+(owner.w||40)/2);
+  var dx=pcx-cx, dy=(G.p.y+G.p.h)-(owner.y||0);
+  return Math.sqrt(dx*dx+dy*dy);
+}
+function distGain(dist,radius){ /* cheio até 40% do alcance → 35% na borda */
+  var t=(dist/radius-0.4)/0.6; if(t<0)t=0; if(t>1)t=1;
+  return 1-0.65*t;
+}
+function voiceCoolOf(owner){ return isWife(owner)?4:6; } /* respiro mínimo entre falas do mesmo personagem */
+function drainVoicePending(){
+  if(!voicePending) return;
+  var pk=voicePending.key, exp=voicePending.exp, qa=voicePending.queuedAt||0, npc=voicePending.npc||null;
+  voicePending=null;
+  var nowS=performance.now()/1000;
+  /* fora do jogo só fala de prioridade máxima (ex.: "te peguei");
+     qa é a rede de segurança: quem enfileirou atrás da fala que acabou
+     de terminar toca mesmo se a duração real passou da prevista */
+  if(!(nowS<exp||nowS-qa<=12)) return;
+  if(!(S.screen==="playing"||(VOICE_PRI[pk]||1)>=3)) return;
+  /* quem ia falar morreu ou saiu do alcance: a fala não vira fantasma */
+  if(npc&&(!ownerAlive(npc)||npcDist(npc)>earshotOf(npc))) return;
+  playVoice(pk,npc,true);
+}
 function voiceDone(tok){
   if(tok!==voiceToken) return;
-  voiceSrc=null; voiceEl=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false; duckSfx(false);
-  if(voicePending){
-    var pk=voicePending.key, exp=voicePending.exp, qa=voicePending.queuedAt||0; voicePending=null;
-    var nowS=performance.now()/1000;
-    /* fora do jogo só fala de prioridade máxima (ex.: "te peguei");
-       qa é a rede de segurança: quem enfileirou atrás da fala que acabou
-       de terminar toca mesmo se a duração real passou da prevista */
-    if((nowS<exp||nowS-qa<=12)&&(S.screen==="playing"||(VOICE_PRI[pk]||1)>=3)) playVoice(pk);
+  voiceSrc=null; voiceEl=null; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false;
+  voiceOwner=null; voiceClipGain=null; duckSfx(false);
+  drainVoicePending();
+}
+/* corta a fala em curso com fade curto (morte/saída do alcance) */
+function fadeStopVoice(){
+  if(!voiceSrc&&!voiceEl){ voiceOwner=null; return; }
+  voiceToken++; var myTok=voiceToken;
+  var src=voiceSrc, el=voiceEl, g=voiceClipGain;
+  voiceSrc=null; voiceEl=null; voiceOwner=null; voiceClipGain=null;
+  voiceBusyUntil=performance.now()/1000+0.09; voiceCurPri=0; voiceCurKey=null; voiceAudible=false;
+  var done=false;
+  function finish(){ if(done) return; done=true;
+    if(src){ try{ src.onended=null; src.stop(); }catch(e){} }
+    if(el){ try{ el.pause(); }catch(e){} }
+    if(myTok!==voiceToken) return; /* outra fala já assumiu */
+    voiceBusyUntil=0; duckSfx(false); drainVoicePending();
   }
+  if(g&&AC){ try{ var t=AC.currentTime; g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0.0001,t+0.08); }catch(e){}
+    setTimeout(finish,90); }
+  else if(el){ try{ el.volume=0; }catch(e){} setTimeout(finish,90); }
+  else finish();
+}
+/* roda a cada frame: corta quem morreu/saiu, ajusta o volume de quem ficou */
+function voiceProximityTick(){
+  if(S.screen!=="playing"||!G||!G.p) return;
+  if(voiceOwner&&(voiceSrc||voiceEl)){
+    if(!ownerAlive(voiceOwner)||npcDist(voiceOwner)>earshotOf(voiceOwner)*1.15) fadeStopVoice();
+    else{
+      var gv=distGain(npcDist(voiceOwner),earshotOf(voiceOwner))*voiceClipBase;
+      if(voiceClipGain&&AC){ try{ voiceClipGain.gain.setTargetAtTime(gv,AC.currentTime,0.05); }catch(e){} }
+      else if(voiceEl){ try{ voiceEl.volume=Math.min(1,0.95*gv); }catch(e){} }
+    }
+  }
+  if(animalOwner&&(animalSrc||animalEl)){
+    if((!animalDeathCry&&!ownerAlive(animalOwner))||npcDist(animalOwner)>earshotOf(animalOwner)*1.15) stopAnimalClip(true);
+    else{
+      var ga=0.95*distGain(npcDist(animalOwner),earshotOf(animalOwner))*animalClipBase;
+      if(animalGainNode&&AC){ try{ animalGainNode.gain.setTargetAtTime(ga,AC.currentTime,0.05); }catch(e){} }
+      else if(animalEl){ try{ animalEl.volume=Math.min(1,ga); }catch(e){} }
+    }
+  }
+  if(animalPending&&animalPending.foe&&((!animalPending.deathCry&&!ownerAlive(animalPending.foe))||npcDist(animalPending.foe)>earshotOf(animalPending.foe))) animalPending=null;
 }
 function stopVoice(){
   voiceToken++; voicePending=null;
   if(voiceSrc){ try{ voiceSrc.onended=null; voiceSrc.stop(); }catch(e){} voiceSrc=null; }
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} voiceEl=null; }
-  voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false; duckSfx(false);
+  voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voiceAudible=false;
+  voiceOwner=null; voiceClipGain=null; duckSfx(false);
 }
 function voiceBusy(){ return performance.now()/1000<voiceBusyUntil; }
-function playVoice(key){
+function playVoice(key,npc,fromDrain){
   if(!S.settings.sound) return false;
-  if(key==="passa"&&!customHas("passa")){ key=PASSA_ROT[passaAlt%PASSA_ROT.length]; passaAlt++; }
+  npc=npc||null;
+  /* longe ou morto não fala (a fala do próprio Zé não tem npc) */
+  if(npc&&(!ownerAlive(npc)||npcDist(npc)>earshotOf(npc))) return false;
+  if(key==="passa"){
+    /* grito de perseguição sorteado entre os 4 gritos (personalizados
+       entram no sorteio com o áudio do jogador); nos mundos 6/7, a fala
+       personalizada do mundo entra como variante extra */
+    var pool=["passa","passa2","passa3","passa4"];
+    var mundoAtual=(typeof G!=="undefined"&&G&&G.L)?(G.L.mundo||1):1;
+    if(mundoAtual===6&&customHas("rodoviaria")) pool.push("rodoviaria");
+    if(mundoAtual===7&&customHas("carnaval")) pool.push("carnaval");
+    key=bagPick(passaBag,pool);
+  }
   var pri=VOICE_PRI[key]||1;
+  var nowV=performance.now()/1000;
+  /* respiro por personagem: o mesmo NPC não emenda fala atrás de fala
+     (prioridade máxima — te peguei/venceu — nunca é barrada) */
+  if(npc&&!fromDrain&&pri<3&&npc._vCoolUntil&&nowV<npc._vCoolUntil) return false;
   if(voiceBusy()&&pri<=voiceCurPri){
     /* não interrompe prioridade maior/igual, mas também não joga a fala
        fora: enfileira (1 por vez) e toca ao fim da atual — a validade
        acompanha o fim da fala atual, então sobrevive a clipe de 10s */
-    var nowQ=performance.now()/1000;
-    voicePending={key:key,exp:voiceWaitExp(nowQ),queuedAt:nowQ};
+    var nowQ=nowV;
+    voicePending={key:key,exp:voiceWaitExp(nowQ),queuedAt:nowQ,npc:npc};
+    if(npc) npc._vCoolUntil=nowQ+voiceCoolOf(npc);
     return true;
   }
   stopVoice();
-  voiceCurPri=pri; voiceCurKey=key;
+  voiceCurPri=pri; voiceCurKey=key; voiceOwner=npc;
+  if(npc) npc._vCoolUntil=nowV+voiceCoolOf(npc);
   voiceLog.push({key:key,t:performance.now()/1000,custom:customHas(key)});
   voiceBusyUntil=performance.now()/1000+voiceDurOf(key);
   var tok=voiceToken;
@@ -1832,14 +2071,18 @@ function playVoice(key){
       },extra===0?(bd+0.4)*1000:500);
     };
     armSafety(0);
-    var src=ac.createBufferSource(); src.buffer=vbuf; src.connect(voiceGain);
+    var src=ac.createBufferSource(); src.buffer=vbuf;
+    voiceClipBase=customGainOf(key);
+    var cg=ac.createGain(); cg.gain.value=(npc?distGain(npcDist(npc),earshotOf(npc)):1)*voiceClipBase;
+    src.connect(cg); cg.connect(voiceGain); voiceClipGain=cg;
     voiceSrc=src;
     src.onended=function(){ if(voiceSrc===src) voiceDone(tok); };
     try{ src.start(); voiceAudible=true; duckSfx(true); }catch(e){ voiceDone(tok); }
   } else {
     decodeVoices(); decodeCustoms();
     try{
-      var a=new Audio(voiceSrcOf(key)); a.volume=0.95; voiceEl=a;
+      voiceClipBase=customGainOf(key);
+      var a=new Audio(voiceSrcOf(key)); a.volume=Math.min(1,0.95*(npc?distGain(npcDist(npc),earshotOf(npc)):1)*voiceClipBase); voiceEl=a;
       a.onended=function(){ if(voiceEl===a) voiceDone(tok); };
       a.onerror=function(){ if(voiceEl===a) voiceDone(tok); };
       var pr=a.play();
@@ -1852,19 +2095,20 @@ function playVoice(key){
 }
 function wifeChaseVoice(){
   var L=G.L, mundo=L.mundo||1;
-  var key=mundo===4?"feira":mundo===5?"sitio":
-    mundo===6?(customHas("rodoviaria")?"rodoviaria":(L.bike?"bike":"passa")):
-    mundo===7?(customHas("carnaval")?"carnaval":(L.bike?"bike":"passa")):(L.bike?"bike":"passa");
-  playVoice(key);
+  /* feira/sitio/bike: falas fixas dos seus gatilhos; o grito de
+     perseguição ("passa") é sorteado no playVoice (inclui a fala
+     personalizada dos mundos 6/7 como variante) */
+  var key=mundo===4?"feira":mundo===5?"sitio":(L.bike?"bike":"passa");
+  playVoice(key,G.wife);
 }
 /* Vovó das Sacolas: fala de verdade (voz) ao chegar perto,
    ao ser pulada e ao empurrar — alterna as 2 falas, respiro de 9s.
    Só marca cooldown/alternância se a fala foi aceita (tocou ou enfileirou) */
 function vovoSpeak(f){
   if(f.voiceCool>0) return false;
-  var vk=(vovoAlt%2===0)?"vovo1":"vovo2";
-  if(!playVoice(vk)) return false;
-  vovoAlt++; f.voiceCool=9;
+  var vPrev=vovoBag.last, vk=bagPick(vovoBag,["vovo1","vovo2"]);
+  if(!playVoice(vk,f)){ bagRestore(vovoBag,vk,vPrev); return false; }
+  f.voiceCool=9;
   f.bubbleT=2.6;
   return true;
 }
@@ -1977,6 +2221,206 @@ document.addEventListener("fullscreenchange",function(){ setTimeout(resize,150);
 var G=null; /* estado da fase atual */
 function canKindOf(x,idx){ var r=hash(x*0.913+((idx==null?-1:idx)+40)*7.7);
   return r<0.15?0:(r<0.575?1:2); } /* 0=verde premium (rara, +150), 1=vermelha, 2=amarela (+100) */
+
+/* ===== CORRECOES 2026-12-20 (teste do Kelvin no POCO) =====
+   1) NENHUMA subida tem piso embaixo (Kelvin 2026-12-20: "quando tiver
+      essas fases assim de subir seria bom que nao tivesse chao pra
+      obrigar a subir"): quem anda reto cai no buraco; so sobe pulando
+      de degrau em degrau. Vale pra subida principal, pras do miolo
+      longo e pras do modo infinito. Checkpoint garantido na entrada.
+   2) Nenhum NPC flutua: patrulha presa ao segmento de apoio, gato/
+      puxador assentam no topo da plataforma e quem ta no onibus/trio
+      pega carona nele (anda junto). */
+function cutClimbFloors(L){
+  (L.climbs||[]).forEach(function(c){
+    if(c.cutDone) return; c.cutDone=true;
+    var steps=L.plats.filter(function(pl){ return pl.type!=="ground"&&pl.type!=="crate"&&pl.x>=c.x-80&&pl.x+pl.w<=c.x+c.w+120&&pl.y<=GY-60; });
+    if(!steps.length) return;
+    var topPlat=null;
+    steps.forEach(function(pl){ if(Math.abs(pl.y-c.top)<=4&&(!topPlat||pl.w>topPlat.w)) topPlat=pl; });
+    if(!topPlat) topPlat=steps.slice().sort(function(a,b){ return a.y-b.y; })[0];
+    var entry=steps.slice().sort(function(a,b){ return b.y-a.y; })[0];
+    /* degraus mais generosos: subida de 90px e sobreposicao de 10px,
+       pro pulo em velocidade total pousar no degrau (sem piso embaixo,
+       degrau justo demais vira queda garantida) */
+    var ordered=steps.slice().sort(function(a,b){ return b.y-a.y; });
+    var remap=[];
+    /* degraus uniformes da entrada ao topo: entrada no chao sobe 80;
+       entrada elevada (chega de telhado/varanda) mantem a altura autoral.
+       Subida por degrau entre 40 e 110 (pulo max 177); se faltar degrau,
+       insere um intermediario do mesmo tipo. */
+    var entryY=ordered[0].y>=GY-120?GY-80:ordered[0].y;
+    var gaps=ordered.length-1;
+    while(gaps>0&&(entryY-c.top)/gaps>110){
+      var extra={x:ordered[ordered.length-2].x+125,y:0,w:210,h:18,type:ordered[0].type};
+      ordered.splice(ordered.length-1,0,extra); L.plats.push(extra);
+      remap.push({pl:extra,oldX:extra.x,oldY:-9999,dx:0});
+      gaps=ordered.length-1;
+    }
+    var rise=gaps>0?Math.max(40,Math.min(110,(entryY-c.top)/gaps)):0;
+    ordered.forEach(function(pl,i){
+      var oldX=pl.x, oldY=pl.y;
+      if(i===0){ pl.y=entryY; pl.w=Math.max(pl.w,320); }
+      else { pl.x=ordered[i-1].x+125; pl.y=(pl===topPlat)?c.top:Math.round(entryY-rise*i); if(pl!==topPlat) pl.w=Math.max(pl.w,210); }
+      if(oldY!==-9999) remap.push({pl:pl,oldX:oldX,oldY:oldY,dx:pl.x-oldX});
+    });
+    /* gato em degrau da subida bota no jogador subindo: guarda a saida no chao */
+    L.foes.forEach(function(f){
+      if(f.kind!=="cat") return;
+      var onStep=remap.some(function(r){ return r.pl!==topPlat&&Math.abs(f.y-r.oldY)<=2&&f.x>=r.oldX-10&&f.x<=r.oldX+r.pl.w+10; });
+      if(onStep){ f.x=topPlat.x+topPlat.w+250; f.y=GY; f.homeX=f.x; f.homeY=GY; f.min=f.x; f.max=f.x; }
+    });
+    remap.forEach(function(r){
+      if(!r.dx&&r.pl.y===r.oldY) return;
+      L.cans.forEach(function(cn){ if(cn.x>=r.oldX-10&&cn.x<=r.oldX+r.pl.w+10&&Math.abs(cn.y-(r.oldY-46))<=2){ cn.x+=r.dx; cn.y=r.pl.y-46; } });
+      (L.powers||[]).forEach(function(pw){ if(pw.x>=r.oldX-10&&pw.x<=r.oldX+r.pl.w+10&&Math.abs(pw.y-(r.oldY-46))<=2){ pw.x+=r.dx; pw.y=r.pl.y-46; } });
+      (L.hazards||[]).forEach(function(hz){ if(hz.x>=r.oldX-10&&hz.x<=r.oldX+r.pl.w+10&&Math.abs(hz.y-(r.oldY-44))<=2){ hz.x+=r.dx; hz.y=r.pl.y-44; } });
+      L.foes.forEach(function(f){ if(Math.abs(f.y-r.oldY)<=2&&f.x>=r.oldX-10&&f.x<=r.oldX+r.pl.w+10){ f.x+=r.dx; f.y=r.pl.y; if(f.homeX!=null)f.homeX+=r.dx; if(f.homeY!=null)f.homeY=r.pl.y; if(f.min!=null)f.min+=r.dx; if(f.max!=null)f.max+=r.dx; } });
+    });
+    var cut0=entry.x-6, cut1=topPlat.x+topPlat.w+10;
+    /* subida final: o chao da chegada comeca antes da linha do bar
+       (o jogador desce do topo direto pra porta) */
+    if(L.goalX>cut0&&L.goalX<cut1+300) cut1=Math.min(cut1,L.goalX+30);
+    var np=[];
+    L.plats.forEach(function(pl){
+      if(pl.type==="ground"&&pl.x<cut1&&pl.x+pl.w>cut0){
+        var leftW=cut0-pl.x, rightW=pl.x+pl.w-cut1;
+        if(leftW>=24) np.push({x:pl.x,y:pl.y,w:leftW,h:pl.h,type:"ground"});
+        if(rightW>=40) np.push({x:cut1,y:pl.y,w:rightW,h:pl.h,type:"ground"});
+      } else if(pl.type==="crate"&&pl.x+pl.w/2>cut0&&pl.x+pl.w/2<cut1&&pl.y+pl.h>=GY-2){
+        /* caixa apoiada no chao removido sai junto */
+      } else np.push(pl);
+    });
+    L.plats=np;
+    function groundAtX(x){ return L.plats.some(function(pl){ return pl.type==="ground"&&x>=pl.x&&x<=pl.x+pl.w; }); }
+    /* inimigo de chao cuja patrulha ficou sobre o buraco: vai pra saida ou sai */
+    var exitG=null;
+    L.plats.forEach(function(pl){ if(pl.type==="ground"&&pl.x>=cut1-12&&(!exitG||pl.x<exitG.x)) exitG=pl; });
+    L.foes=L.foes.filter(function(f){
+      if(f.y<GY-2) return true;
+      var cx=f.x+f.w/2;
+      if(cx<=cut0||cx>=cut1) return true;
+      if(exitG){
+        var overlap=L.foes.some(function(o){ return o!==f&&o.y>=GY-2&&o.min!=null&&o.min<exitG.x+320&&o.max>exitG.x; });
+        if(!overlap){
+          var dx=(exitG.x+60)-f.x;
+          f.x+=dx; if(f.min!=null)f.min+=dx; if(f.max!=null)f.max+=dx; if(f.homeX!=null)f.homeX+=dx;
+          return true;
+        }
+      }
+      /* saida ocupada: patrulha na entrada da subida, se houver chao */
+      var entryG=null;
+      L.plats.forEach(function(pl){ if(pl.type==="ground"&&pl.x+pl.w<=cut0+6&&pl.x+pl.w>cut0-460&&(!entryG||pl.x>entryG.x)) entryG=pl; });
+      if(entryG&&entryG.w>=200){
+        var nx=entryG.x+entryG.w-140;
+        var overlap2=L.foes.some(function(o){ return o!==f&&o.y>=GY-2&&o.min!=null&&o.min<nx+160&&o.max>nx-160; });
+        if(!overlap2){
+          var dx2=nx-f.x;
+          f.x+=dx2; if(f.min!=null)f.min=nx-110; if(f.max!=null)f.max=nx+110; if(f.homeX!=null)f.homeX+=dx2;
+          return true;
+        }
+      }
+      return false;
+    });
+    /* latinha de chao sobre o buraco sai; power vai pra entrada (ou pro topo) */
+    L.cans=L.cans.filter(function(cn){ return !(cn.y>GY-60&&cn.x+12>cut0&&cn.x+12<cut1); });
+    (L.powers||[]).forEach(function(pw){
+      if(pw.y>GY-60&&pw.x+12>cut0&&pw.x+12<cut1){
+        var placed=false;
+        [cut0-70,cut0-150,cut0-230].forEach(function(x){ if(!placed&&groundAtX(x+12)){ pw.x=x; pw.y=392; placed=true; } });
+        if(!placed){ pw.x=topPlat.x+Math.floor(topPlat.w/2)-12; pw.y=topPlat.y-46; }
+      }
+    });
+    ["puddles","sands","muds"].forEach(function(k){
+      (L[k]||[]).forEach(function(o){
+        if(o.x<cut1&&o.x+o.w>cut0){
+          if(o.x<cut0) o.w=cut0-o.x; else if(o.x+o.w>cut1){ o.w=o.x+o.w-cut1; o.x=cut1; } else o.w=0;
+        }
+      });
+      L[k]=(L[k]||[]).filter(function(o){ return o.w>=40; });
+    });
+    /* checkpoint com respawn apoiado na entrada da subida */
+    function respawnOk(ckx){
+      var cx2=ckx+23;
+      return L.plats.some(function(pl){ return pl.type!=="falling"&&pl.x<=cx2&&pl.x+pl.w>=cx2&&pl.y>=GY-200; });
+    }
+    var hasEntry=L.checks.some(function(ck){ return ck.x<cut0&&ck.x>cut0-520&&respawnOk(ck.x); });
+    if(!hasEntry){
+      var after=L.checks.filter(function(ck){ return ck.x>=cut0&&ck.x<cut1; })[0];
+      if(after) after.x=cut0-45;
+      else L.checks.push({x:cut0-45,active:false});
+      L.checks.sort(function(a,b){ return a.x-b.x; });
+    }
+  });
+}
+function groundFoes(L){
+  L.foes.forEach(function(f){
+    if(f.kind==="pigeon") return; /* pombo voa */
+    var cx=f.x+f.w/2;
+    /* carona: o apoio e uma plataforma movel (onibus/trio/carroca) */
+    var ride=null;
+    L.plats.forEach(function(pl){
+      if(pl.bx!=null&&pl.range&&pl.axis==="x"&&Math.abs(pl.y-f.y)<=3&&cx>=pl.bx-pl.range&&cx<=pl.bx+pl.range+pl.w) ride=pl;
+    });
+    if(ride&&(f.kind==="puxador"||f.kind==="cat")){
+      f.ridePlat=ride; f.rideOff=f.x-ride.bx; f.y=ride.y;
+      if(f.homeX!=null){ f.homeX=ride.bx+f.rideOff; f.homeY=ride.y; }
+      return;
+    }
+    /* segmento de apoio: plataforma sob o centro, topo mais perto de f.y
+       (poleiro estreito e patrulha fora do chao sao penalizados) */
+    var seg=null, sd=1e9;
+    var patrolKind=(f.kind==="dog"||f.kind==="barrel"||f.kind==="crab"||f.kind==="galinha"||f.kind==="bode"||f.kind==="carrinho"||f.kind==="sorvete"||f.kind==="vovo");
+    L.plats.forEach(function(pl){
+      if(pl.type==="falling") return;
+      var tol=pl.type==="ground"?70:2; /* chao vizinho vale: o NPC anda ate ele */
+      if(cx<pl.x-tol||cx>pl.x+pl.w+tol) return;
+      var d=Math.abs(pl.y-f.y);
+      if(pl.w<f.w+24) d+=60;
+      if(patrolKind&&pl.type!=="ground") d+=30;
+      if(d<sd){ sd=d; seg=pl; }
+    });
+    if(!seg){
+      var bd=1e9;
+      L.plats.forEach(function(pl){
+        if(pl.type==="falling") return;
+        var dx=cx<pl.x?pl.x-cx:(cx>pl.x+pl.w?cx-(pl.x+pl.w):0);
+        var d=dx+Math.abs(pl.y-f.y)*0.5;
+        if(d<bd){ bd=d; seg=pl; }
+      });
+    }
+    if(!seg) return;
+    var dx2=0;
+    if(f.x<seg.x+2) dx2=seg.x+2-f.x;
+    if(f.x+f.w>seg.x+seg.w-2) dx2=seg.x+seg.w-2-(f.x+f.w);
+    if(dx2){ f.x+=dx2; if(f.min!=null)f.min+=dx2; if(f.max!=null)f.max+=dx2; if(f.homeX!=null)f.homeX+=dx2; }
+    f.y=seg.y;
+    if(f.homeY!=null) f.homeY=seg.y;
+    if(f.min!=null) f.min=Math.max(f.min,seg.x+2);
+    if(f.max!=null) f.max=Math.min(f.max,seg.x+seg.w-f.w-2);
+    if(f.min!=null&&f.max!=null&&f.max<f.min){ f.min=f.x; f.max=f.x; }
+  });
+}
+
+function fixChecks(L){
+  /* checkpoint na beirinha do chao = respawn caindo no buraco: puxa pra dentro */
+  L.checks.forEach(function(ck){
+    var cx=ck.x+23;
+    var ok=L.plats.some(function(pl){ return pl.type!=="falling"&&pl.x<=cx&&pl.x+pl.w>=cx&&pl.y>=GY-200; });
+    if(ok) return;
+    var left=null;
+    L.plats.forEach(function(pl){
+      if(pl.type==="ground"&&pl.x+pl.w<=cx+40&&pl.x+pl.w>cx-700&&(!left||pl.x+pl.w>left.x+left.w)) left=pl;
+    });
+    if(left){ ck.x=left.x+left.w-64; return; }
+    var right=null;
+    L.plats.forEach(function(pl){
+      if(pl.type==="ground"&&pl.x>cx&&pl.x<cx+700&&(!right||pl.x<right.x)) right=pl;
+    });
+    if(right) ck.x=right.x+30;
+  });
+  L.checks.sort(function(a,b){ return a.x-b.x; });
+}
 function cloneLevel(i){
   var L=LEVELS[i];
   var cloneRet = {
@@ -1996,6 +2440,7 @@ function cloneLevel(i){
     umbrellas:(L.umbrellas||[]).map(function(u){ return {x:u.x,y:u.y,squash:0}; }),
     cocos:(L.cocos||[]).map(function(c,i){ return {x:c.x,timer:1.1+i*0.9,drop:null}; })
   };
+  cutClimbFloors(cloneRet); /* subida principal sem piso (Kelvin 2026-12-20) */
   return extendClone(cloneRet, i);
 }
 
@@ -2059,13 +2504,19 @@ function extendClone(L, idx){
   var groundKinds=["dog","barrel","crab","galinha","bode","carrinho","waiter","sorvete","feirante","cobrador","puxador"]
     .filter(function(k){ return !!foeTpl[k]; });
   function rnd(n){ return hash(idx*131.7+n*17.31+insertX*0.001); }
-  function addFoe(kind,x,min,max){
+  function addFoe(kind,x,min,max,yOver){
     var t=JSON.parse(JSON.stringify(foeTpl[kind]));
+    if(yOver!=null){ t.y=yOver; if(t.homeY!=null)t.homeY=yOver; }
+    else if(t.y>=GY-60) t.y=GY; /* clone de chao nasce no chao (puxador do trio nao flutua no miolo) */
     /* sem sobrepor patrulhas de chão (dois inimigos no mesmo trecho =
        hit ao pousar do pulo do primeiro) */
     if(t.y>=GY-60&&L.foes.some(function(f){ return f.y>=GY-60&&Math.abs(f.x-x)<430; })) return t;
+    /* sem pilha vertical de inimigos (gato+pompo+sorvete em 300px =
+       quica de um e bate no outro sem saida) */
+    if(L.foes.some(function(f){ return Math.abs(f.x-x)<340; })) return t;
     t.x=x; if(t.min!=null)t.min=min; if(t.max!=null)t.max=max;
     if(t.homeX!=null)t.homeX=x;
+    if(kind==="cat") t.guardOnly=true; /* gato do miolo guarda o bonus, nao salta em quem passa embaixo */
     t.alive=true; L.foes.push(t); return t;
   }
   function addCan(x,y){ L.cans.push({x:x,y:y,taken:false,kind:canKindOf(x,idx)}); }
@@ -2091,7 +2542,7 @@ function extendClone(L, idx){
       var px=cursor+190+Math.floor(rnd(mi*5+2)*160), py=330;
       L.plats.push(P(px,py,180,platBonus));
       addLine(px+22,py-44,3);
-      if(foeTpl.cat&&rnd(mi*7+3)<0.45) addFoe("cat",px+88,px+88,px+88);
+      if(foeTpl.cat&&rnd(mi*7+3)<0.45) addFoe("cat",px+88,px+88,px+88,py);
       if(foeTpl.pigeon&&rnd(mi*11+4)<0.5){ var pg=addFoe("pigeon",px+90,px-60,px+240); pg.y=py-96; pg.baseY=py-96; }
       addLine(cursor+110,392,3); addArc(cursor+len-330,392,3,140,52);
       if(groundKinds.length&&rnd(mi*13+5)<0.65)
@@ -2140,6 +2591,7 @@ function extendClone(L, idx){
   var safePts=L.checks.map(function(c){ return c.x; }).concat([insertX,endX]);
   L.foes.forEach(function(f){
     if(f.y<GY-60) return; /* gato/pombo de plataforma ficam */
+    if(f.y<GY-2&&L.plats.some(function(pl){ return pl.type!=="ground"&&Math.abs(pl.y-f.y)<=3&&f.x+f.w/2>=pl.x&&f.x+f.w/2<=pl.x+pl.w; })) return; /* NPC apoiado em plataforma nao sai dela */
     for(var si=0;si<safePts.length;si++){
       if(f.x>safePts[si]-60&&f.x<safePts[si]+320){
         var dx2=safePts[si]+340-f.x;
@@ -2147,6 +2599,34 @@ function extendClone(L, idx){
       }
     }
   });
+  cutClimbFloors(L); /* subidas do miolo tambem sem piso (Kelvin 2026-12-20) */
+  /* justica dos buracos: vao de chao >205px sem apoio intermediario ganha
+     uma pedra no meio (pulo em velocidade normal alcanca ~263px; 256px
+     de vao e justo demais). A pedra exige pulo: andar reto continua caindo.
+     E nenhum inimigo de chao patrulha nos 200px apos o pouso de um vao. */
+  (function(){
+    var grounds=L.plats.filter(function(pl){ return pl.type==="ground"&&pl.y===GY; }).sort(function(a,b){ return a.x-b.x; });
+    var gaps=[];
+    for(var gi=0;gi<grounds.length-1;gi++){
+      var g0=grounds[gi].x+grounds[gi].w, g1=grounds[gi+1].x;
+      if(g1-g0>100) gaps.push({a:g0,b:g1,next:grounds[gi+1]});
+    }
+    gaps.forEach(function(gp){
+      if(gp.b-gp.a>205){
+        var hasStep=L.plats.some(function(pl){ return pl.type!=="ground"&&pl.x+pl.w>gp.a+30&&pl.x<gp.b-30&&pl.y>=GY-170&&pl.y<=GY-20; });
+        if(!hasStep) L.plats.push(P(Math.round((gp.a+gp.b)/2)-45,GY-34,90,platBonus));
+      }
+      L.foes=L.foes.filter(function(f){
+        if(f.y<GY-2||f.min==null) return true;
+        if(f.max<=gp.b||f.min>=gp.b+200) return true;
+        var shift=(gp.b+200)-f.min, gEnd=gp.next.x+gp.next.w;
+        if(f.max+shift<=gEnd-30){ f.x+=shift; f.min+=shift; f.max+=shift; if(f.homeX!=null)f.homeX+=shift; return true; }
+        /* sem espaco pra deslocar: encolhe a patrulha pra depois do pouso */
+        if(f.max-(gp.b+200)>=80){ f.min=gp.b+200; if(f.x<f.min)f.x=f.min+20; if(f.homeX!=null&&f.homeX<f.min)f.homeX=f.x; return true; }
+        return false; /* nem encolhendo cabe: sai */
+      });
+    });
+  })();
   L.goalX=goal0+insertLen; L.largura=larg0+insertLen;
   L.tempo=Math.ceil(L.tempo*(L.goalX/goal0)*0.96);
   L.extended={from:goal0,to:L.goalX,insertX:insertX,insertLen:insertLen};
@@ -2154,6 +2634,7 @@ function extendClone(L, idx){
 }
 function startLevel(i,opts){
   S.level=i;
+  /* RESENHA-HOOKS */ RH.track('corre','played'); if(window.ResenhaAds) ResenhaAds.resetRevives("corre", i); /* ADS */
   var L=cloneLevel(i);
   G={ L:L, t:0, timeLeft:L.tempo, started:false, hearts:3, cansGot:0, score:0, hurt:false, countedWin:false, reviveCount:0, /* MONETIZACAO FASE1: máx. 2 revives por tentativa */
       spawnX:70, camX:0, camY:60, shake:0, particles:[], floaters:[],
@@ -2163,7 +2644,8 @@ function startLevel(i,opts){
       p:{x:88,y:GY-52,w:34,h:52,vx:0,vy:0,dir:1,onGround:true,coyote:0,buffer:0,
          invuln:0,standPlat:null,jumpCut:false,squash:0,runT:0} };
   if(L.esposa) G.wife={x:G.spawnX-(L.bike?430:360),y:GY,dir:1,delay:1.25,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0,chaseVoiced:false};
-  carrinhoAlt=0; vovoAlt=0; sorveteAlt=0;
+  /* sacolas de falas NÃO zeram entre fases: o sorteio continua variando de uma partida pra outra */
+  groundFoes(L); fixChecks(L); /* nenhum NPC flutua; respawn sempre apoiado (Kelvin 2026-12-20) */
   stopVoice(); /* voz da fase anterior não vaza pra cena da porta */
   voicePending=null; animalPending=null; /* filas de áudio não vazam entre fases */
   input.left=input.right=input.jump=input.jumpPressed=false;
@@ -2241,7 +2723,7 @@ function startEndless(opts){
       p:{x:70,y:GY-52,w:34,h:52,vx:0,vy:0,dir:1,onGround:false,coyote:0,buffer:0,
          invuln:0,standPlat:null,jumpCut:false,squash:0,runT:0} };
   G.wife={x:70-390,y:GY,dir:1,delay:1.5,bubble:0,bubbleT:0,slapT:0,runT:0,frame:0,laughT:0,lightT:0,chaseVoiced:false};
-  carrinhoAlt=0; vovoAlt=0; sorveteAlt=0;
+  /* sacolas de falas NÃO zeram entre fases: o sorteio continua variando de uma partida pra outra */
   input.left=input.right=input.jump=input.jumpPressed=false;
   while(G.nextX<G.p.x+2600) genChunk();
   showScreen("playing",opts);
@@ -2257,17 +2739,21 @@ function genClimbChunk(){
   var style=["balcony","scaffold","predio","barraca","arvore"][world];
   var platType=["balcony","scaffold","balcony","stall","branch"][world];
   var floors=3+Math.floor(Math.random()*3); /* 3-5 andares */
-  var len=240+floors*155+580; /* pista de pouso depois do telhado */
   var gx=G.nextX; /* sem buraco antes da subida */
-  L.plats.push({x:gx,y:GY,w:len,h:420,type:"ground"});
-  var bx=gx+210, topY=GY-96*floors;
-  L.climbs.push({x:bx-40,w:floors*155+330,top:topY,style:style});
+  var bx=gx+210;
+  /* sem piso embaixo da subida (Kelvin 2026-12-20): entrada larga 300,
+     degraus de 210 com subida de 76, telhado 40 acima do ultimo degrau */
+  var stepX=bx, stepY=GY-80, lastStepY=GY-80;
   for(var i=0;i<floors;i++){
-    var py=GY-96*(i+1), px=bx+i*155;
-    L.plats.push(P(px,py,155,platType));
-    L.cans.push({x:px+76,y:py-46,taken:false});
+    L.plats.push(P(stepX,stepY,i===0?320:210,platType));
+    L.cans.push({x:stepX+76,y:stepY-46,taken:false});
+    lastStepY=stepY; stepX+=125; stepY-=76;
   }
-  var roofX=bx+floors*155;
+  var roofX=stepX, topY=lastStepY-40;
+  var cut1=roofX+310, len=(cut1-gx)+300; /* pista de pouso depois do telhado */
+  L.plats.push({x:gx,y:GY,w:bx-6-gx,h:420,type:"ground"});
+  L.plats.push({x:cut1,y:GY,w:300,h:420,type:"ground"});
+  L.climbs.push({x:bx-40,w:roofX+300-(bx-40),top:topY,style:style,cutDone:true});
   L.plats.push(P(roofX,topY,300,style==="scaffold"?"scaffold":world===4?"branch":world===3?"stall":"roof"));
   L.cans.push({x:roofX+90,y:topY-46,taken:false});
   L.cans.push({x:roofX+180,y:topY-46,taken:false});
@@ -2501,7 +2987,7 @@ function update(dt){
         if(pl._brayCool>0) pl._brayCool-=dt;
         var nearCart=Math.abs(p.x-pl.x)<560;
         if(nearCart&&(pl._brayCool||0)<=0&&((pl._dir&&dirNow!==pl._dir)||Math.abs(p.x-pl.x)<430)){
-          pl._brayCool=6; animalSfx("bray");
+          pl._brayCool=6; animalSfx("bray",pl);
         }
         pl._dir=dirNow;
       }
@@ -2612,14 +3098,15 @@ function update(dt){
       if(f.kind==="barrel") f.rot+=f.dir*f.speed*dt/22;
       if(f.kind==="dog"){
         if(f.barkCool>0) f.barkCool-=dt;
-        else if((Math.abs(p.x-f.x)<345&&Math.abs((p.y+p.h)-f.y)<235)||(flipped&&Math.abs(p.x-f.x)<400)){
+        if(Math.abs(p.x-f.x)>500) f.barkArmed=true; /* rearma ao sair do alcance: 1 latido por encontro */
+        if(f.barkCool<=0&&f.barkArmed!==false&&((Math.abs(p.x-f.x)<345&&Math.abs((p.y+p.h)-f.y)<235)||(flipped&&Math.abs(p.x-f.x)<400))){
           /* late perto do Zé (inclusive pulando por cima) e ao virar na ponta da patrulha */
-          f.barkCool=1.5; animalSfx("bark"); }
+          f.barkCool=4; f.barkArmed=false; animalSfx("bark",f); }
         if(Math.random()<0.2) G.particles.push({x:f.x+f.w/2-f.dir*26,y:f.y-2,vx:-f.dir*30,vy:-22,t:0,life:0.35,color:"rgba(255,240,210,.8)",r:3});
       }
     } else if(f.kind==="crab"){
       var nearC=Math.abs(p.x-f.x)<245&&Math.abs((p.y+p.h)-f.y)<120;
-      if(nearC&&!f.alert){ f.alert=true; animalSfx("snap");
+      if(nearC&&!f.alert){ f.alert=true; animalSfx("snap",f);
         }
       if(!nearC&&Math.abs(p.x-f.x)>330) f.alert=false;
       f.scuttle+=dt*(f.alert?17:10);
@@ -2629,7 +3116,7 @@ function update(dt){
         f.dir=want; f.x+=want*csp*dt;
         if(f.x<f.min)f.x=f.min; if(f.x>f.max)f.x=f.max;
         if(f.snap>0)f.snap-=dt;
-        else if(Math.abs(p.x-f.x)<195){ f.snap=0.85; animalSfx("snap"); }
+        else if(Math.abs(p.x-f.x)<195){ f.snap=2.4; animalSfx("snap",f); }
       } else {
         f.x+=f.dir*csp*dt;
         if(f.x<f.min){f.x=f.min;f.dir=1;} if(f.x>f.max){f.x=f.max;f.dir=-1;}
@@ -2654,7 +3141,7 @@ function update(dt){
       else if(!f.voiced&&f.talkCool<=0&&f.dizzy<=0){
         var gk=f.kind==="cobrador"?((f.enc>0&&Math.random()<0.5)?"cobrador2":"cobrador1"):((f.enc>0&&Math.random()<0.3)?"garcomCaipirinha":"garcomGelada");
         if(f.kind==="cobrador"&&!customHas(gk)){ f.voiced=true; f.talkCool=8; f.bubbleT=2.4; }
-        else if(playVoice(gk)){ /* só marca o encontro se a fala foi aceita */
+        else if(playVoice(gk,f)){ /* só marca o encontro se a fala foi aceita */
           f.voiced=true; f.talkCool=8; f.enc++;
           f.bubbleT=2.4;
         }
@@ -2668,7 +3155,7 @@ function update(dt){
       /* arrulho de vez em quando quando o Zé passa perto */
       if(f.cooCool>0) f.cooCool-=dt;
       else if(Math.abs(p.x-f.x)<300&&Math.abs((p.y+p.h)-f.y)<260){
-        f.cooCool=2.6+Math.random()*1.6; animalSfx("coo"); }
+        f.cooCool=5+Math.random()*2.5; animalSfx("coo",f); }
     } else if(f.kind==="cat"){
       updateCat(f,dt);
     } else if(f.kind==="carrinho"){
@@ -2689,9 +3176,10 @@ function update(dt){
       }
       if(Math.abs(p.x-f.x)>=460){ f.bubbled=false; f.voiced=false; } /* saiu do alcance: próximo encontro fala de novo (alterna carrinho1/2) */
       if(!f.voiced&&Math.abs(p.x-f.x)<420){
-        var ck=(carrinhoAlt%2===0)?"carrinho1":"carrinho2";
-        var accepted=playVoice(ck);
-        if(accepted){ f.voiced=true; carrinhoAlt++; } /* fala uma vez por encontro; se não aceitou, tenta de novo */
+        var cPrev=carrinhoBag.last, ck=bagPick(carrinhoBag,["carrinho1","carrinho2"]);
+        var accepted=playVoice(ck,f);
+        if(accepted){ f.voiced=true; } /* fala uma vez por encontro; se não aceitou, devolve a fala à sacola e tenta de novo */
+        else bagRestore(carrinhoBag,ck,cPrev);
         if(accepted||!f.bubbled){ f.bubbled=true; /* marca o encontro falado */
           f.bubbleT=2.4; f.bubbleCool=Math.max(f.bubbleCool,6); }
       }
@@ -2732,7 +3220,7 @@ function update(dt){
         if(f.x<f.min){ f.x=f.min; } if(f.x>f.max){ f.x=f.max; }
         /* cacareja enquanto foge */
         if(f.cluckT>0) f.cluckT-=dt;
-        else { f.cluckT=0.45; animalSfx("cluck"); }
+        else { f.cluckT=0.85; animalSfx("cluck",f); }
         if(Math.random()<0.4) G.particles.push({x:fcxG,y:f.y-24,vx:-f.dir*60+(Math.random()-0.5)*60,vy:-40-Math.random()*50,t:0,life:0.5,color:"#ffffff",r:2.6});
         if(f.timer<=0){ f.state="walk"; f.timer=0.8+Math.random()*1.4; }
       } else if(f.state==="peck"){
@@ -2747,7 +3235,7 @@ function update(dt){
       if(f.state!=="dash"&&f.cool<=0&&Math.abs(pcxG-fcxG)<125&&Math.abs((p.y+p.h)-f.y)<85){
         f.state="dash"; f.timer=0.42; f.cool=2.2;
         f.dir=pcxG<fcxG?1:-1; /* foge do Zé */
-        animalSfx("cluck");
+        animalSfx("cluck",f);
         burst(fcxG,f.y-22,"#ffffff",10,140);
       }
     } else if(f.kind==="bode"){
@@ -2758,13 +3246,13 @@ function update(dt){
       if(f.state==="windup"){
         f.timer-=dt; f.dir=pcxB<fcxB?-1:1;
         if(Math.random()<0.5) G.particles.push({x:fcxB-f.dir*20,y:f.y-2,vx:-f.dir*50,vy:-30,t:0,life:0.35,color:"#d7ccc8",r:3});
-        if(f.timer<=0){ f.state="charge"; f.timer=1.05; f.chargeDir=f.dir; animalSfx("baa"); }
+        if(f.timer<=0){ f.state="charge"; f.timer=1.05; f.chargeDir=f.dir; animalSfx("baa",f); }
       } else if(f.state==="charge"){
         f.timer-=dt; f.step+=dt*16;
         f.x+=f.chargeDir*335*dt;
         if(Math.random()<0.4) G.particles.push({x:fcxB-f.chargeDir*30,y:f.y-3,vx:-f.chargeDir*70,vy:-26,t:0,life:0.35,color:"rgba(255,240,210,.85)",r:3});
         if(f.x<=f.min||f.x>=f.max){ f.x=Math.max(f.min,Math.min(f.max,f.x));
-          f.state="tired"; f.timer=1.5; f.cool=2.4; f.impactT=0.45; animalSfx("baa");
+          f.state="tired"; f.timer=1.5; f.cool=2.4; f.impactT=0.45; animalSfx("baa",f);
           floater(fcxB,f.y-f.h-16,"💫 Bateu!","#ffe082"); burst(fcxB,f.y-10,"#d7ccc8",12,150); }
         else if(f.timer<=0){ f.state="tired"; f.timer=1.3; f.cool=2.2; }
       } else if(f.state==="tired"){
@@ -2777,10 +3265,11 @@ function update(dt){
         var aheadB=(pcxB-fcxB)*f.dir>0;
         if(f.cool<=0&&Math.abs(pcxB-fcxB)<300&&Math.abs((p.y+p.h)-f.y)<95){
           f.state="windup"; f.timer=0.5;
-          floater(fcxB,f.y-f.h-18,"💨","#ffe082"); animalSfx("baa");
+          floater(fcxB,f.y-f.h-18,"💨","#ffe082"); animalSfx("baa",f);
         }
       }
     } else if(f.kind==="feirante"||f.kind==="puxador"){
+      if(f.ridePlat){ f.x=f.ridePlat.x+f.rideOff; f.y=f.ridePlat.y; } /* puxador vai junto no trio */
       /* feirante/puxador: só conversa e acena — não machuca ninguém */
       if(f.cool>0) f.cool-=dt;
       if(f.bubbleT>0) f.bubbleT-=dt;
@@ -2794,7 +3283,7 @@ function update(dt){
             f.bubbleT=2.2;
             var fk=f.kind==="puxador"?(Math.random()<0.5?"puxador1":"puxador2"):"feirante";
             if(f.kind==="puxador"&&!customHas(fk)) f.voiced=true;
-            else if(playVoice(fk)) f.voiced=true;
+            else if(playVoice(fk,f)) f.voiced=true;
           } else {
             f.bubbleT=2;
           }
@@ -2837,12 +3326,12 @@ function update(dt){
       var nearS=Math.abs((p.x+17)-(f.x+f.w/2))<350&&Math.abs((p.y+p.h)-f.y)<180;
       if(!nearS) f.voiced=false;
       else if(!f.voiced&&f.talkCool<=0){
-        var sk=["sorvete1","sorvete2","sorvete3"][sorveteAlt%3];
+        var sPrev=sorveteBag.last, sk=bagPick(sorveteBag,["sorvete1","sorvete2","sorvete3"]);
         sfx.bell(); f.bellT=0.55;
-        if(playVoice(sk)){
-          f.voiced=true; sorveteAlt++; f.talkCool=9;
+        if(playVoice(sk,f)){
+          f.voiced=true; f.talkCool=9;
           f.bubbleT=sk==="sorvete3"?6.5:2.4;
-        }
+        } else bagRestore(sorveteBag,sk,sPrev);
       }
       /* picolé que cai do carrinho de vez em quando */
       if(f.picole){
@@ -2869,7 +3358,7 @@ function update(dt){
     var box=f.kind==="pigeon"?{x:f.x-f.w/2,y:f.y-f.h/2,w:f.w,h:f.h}
                              :{x:f.x,y:f.y-f.h,w:f.w,h:f.h};
     if(overlap(p,box)){
-      var stomp=p.vy>60&&(p.y+p.h)-box.y<32;
+      var stomp=p.vy>60&&(p.y+p.h)-box.y<44; /* janela de pisao generosa: cair no topo e pisao, nao dano */
       if(f.kind==="carrinho"){
         var feet=p.y+p.h, pcx=p.x+17;
         var bellyX=f.dir>0?f.x+52:f.x+12; /* barriga do bêbado no carrinho */
@@ -2878,7 +3367,7 @@ function update(dt){
           var wasAsleep=f.wake<=0;
           p.vy=-905; p.jumpCut=false; f.wake=1.3; f.squash=0.38; f.zzz=2.2;
           sfx.boing(); setTimeout(function(){ sfx.wake(); },90); vib(40);
-          if(wasAsleep) playVoice("bebado");
+          if(wasAsleep) playVoice("bebado",f);
           burst(bellyX+28,f.y-52,"#fff3e0",14,180);
           if(f.cool<=0){ f.cool=2.6; G.score+=100;
             floater(bellyX+28,f.y-104,"+100 🍺","#a5d6a7"); }
@@ -2923,16 +3412,21 @@ function update(dt){
         if(stomp||G.beer>0){
           if(f.cool<=0){ G.score+=150; floater(f.x,box.y-10,"+150 🕊️","#b3e5fc"); }
           f.cool=0.9; f.boost=0.7; f.dir=(p.x+17<f.x)?1:-1;
-          p.vy=-835; p.jumpCut=false; animalSfx("cooFlap"); vib(30);
+          p.vy=-835; p.jumpCut=false; animalSfx("cooFlap",f); vib(30);
           burst(f.x,box.y+12,"#eceff1",12,150);
         } else if(f.cool<=0){
           f.cool=1; f.boost=0.7; f.dir=(p.x+17<f.x)?1:-1;
-          p.vy=Math.max(p.vy,175); p.vx*=0.5; animalSfx("cooFlap");
+          /* bonk suave: perde a subida mas mantem o embalo. Sobre buraco
+             (sem apoio embaixo), um empurraozinho pra cima: bonk no comeco
+             do pulo nao pode virar morte certa (Kelvin 2026-12-20) */
+          var overPit=!L.plats.some(function(pl){ return pl.type!=="falling"&&p.x+51>=pl.x&&p.x+51<=pl.x+pl.w&&pl.y>=p.y+p.h-4&&pl.y<=p.y+p.h+280; });
+          p.vy=overPit?-260:Math.max(p.vy,60);
+          animalSfx("cooFlap",f);
           burst(f.x,box.y+12,"#eceff1",10,130);
         }
       } else if(f.kind==="galinha"){
         if(stomp||G.beer>0){
-          f.alive=false; G.score+=150; animalSfx("squawk"); sfx.stomp(); vib(30);
+          f.alive=false; G.score+=150; animalSfx("squawk",f,true); sfx.stomp(); vib(30);
           floater(f.x+f.w/2,box.y-10,"+150 🐔","#fff3e0");
           burst(f.x+f.w/2,box.y+14,"#ffffff",18,210);
           burst(f.x+f.w/2,box.y+14,"#ef5350",6,150);
@@ -2940,7 +3434,7 @@ function update(dt){
         } else if(p.invuln<=0) damage("inimigo");
       } else if(f.kind==="bode"){
         if(stomp||G.beer>0){
-          f.alive=false; G.score+=200; animalSfx("baa"); sfx.stomp(); vib(35);
+          f.alive=false; G.score+=200; animalSfx("baa",f,true); sfx.stomp(); vib(35);
           floater(f.x+f.w/2,box.y-10,"+200 🐐","#a5d6a7");
           burst(f.x+f.w/2,box.y+16,"#eceff1",18,210);
           if(stomp){ p.vy=input.jump?-660:-520; p.jumpCut=false; }
@@ -2950,7 +3444,7 @@ function update(dt){
           /* cabeçada: empurra o Zé sem tirar coração */
           var bdir=f.state==="charge"?f.chargeDir:((p.x+17<f.x+f.w/2)?-1:1);
           p.vx=bdir*385; p.vy=-245; p.jumpCut=false; p.invuln=0.9;
-          animalSfx("baa"); vib(40); G.shake=Math.max(G.shake,0.18);
+          animalSfx("baa",f); vib(40); G.shake=Math.max(G.shake,0.18);
           floater(p.x+17,p.y-16,"Cabeçada! 🐐","#ffe082");
           burst(p.x+17,p.y+26,"#d7ccc8",12,170);
           f.state="tired"; f.timer=1.2; f.cool=2.4; f.impactT=0.4;
@@ -3009,7 +3503,7 @@ function update(dt){
         }
       } else if(stomp||G.beer>0){
         f.alive=false; G.score+=200; sfx.stomp(); vib(35);
-        if(f.kind==="cat") animalSfx("meow"); /* pisou no gato: ele mia */
+        if(f.kind==="cat") animalSfx("meow",f,true); /* pisou no gato: ele mia */
         floater(f.x+f.w/2,box.y-8,"+200","#a5d6a7");
         burst(f.x+f.w/2,box.y+14,f.kind==="barrel"?"#c98a4b":f.kind==="dog"?"#ffb74d":f.kind==="crab"?"#ef5350":"#ffd54f",16,200);
         if(stomp) p.vy=input.jump?-640:-505;
@@ -3018,6 +3512,7 @@ function update(dt){
       }
     }
   });
+  voiceProximityTick(); /* corta voz de quem morreu/saiu do alcance neste frame */
   if(S.screen!=="playing") return;
 
   /* guarda-sol trampolim */
@@ -3058,6 +3553,7 @@ function update(dt){
     if(c.taken) return;
     if(Math.abs(p.x+17-c.x)<34&&Math.abs(p.y+26-c.y)<44){
       c.taken=true; G.cansGot++;
+      /* RESENHA-HOOKS */ RH.track('corre','cans',1);
       var kind=c.kind!=null?c.kind:canKindOf(c.x,L.idx), pts=kind===0?150:100;
       G.score+=pts; sfx.can();
       floater(c.x,c.y-24,"+"+pts+(kind===0?" ⭐":""),kind===0?"#a5d6a7":"#ffd54f");
@@ -3102,7 +3598,7 @@ function update(dt){
         else { G.slowCap=Math.min(G.slowCap,175); G.slowT=Math.max(G.slowT,4); }
         G.score+=400; floater(hz.x,hz.y-34,"🍶 +400","#e1bee7");
         /* a patroa para 0,8s rindo do Zé tonto — perigo com piada, não morte certa */
-        if(G.wife&&G.wife.delay<=0){ G.wife.laughT=0.8; playVoice("tonto"); }
+        if(G.wife&&G.wife.delay<=0){ G.wife.laughT=0.8; playVoice("tonto",G.wife); }
         if(!G.seenCachaca){ G.seenCachaca=true;
           toast("🍶 LITRO DE CACHAÇA!","Tudo dobrado por 4s! Mas a patroa parou pra rir 😂"); }
       }
@@ -3146,6 +3642,8 @@ function surfaceYAt(x,preferY){
   return best;
 }
 function updateCat(f,dt){
+  if(f.ridePlat){ f.homeX=f.ridePlat.x+f.rideOff; f.homeY=f.ridePlat.y;
+    if(f.state==="idle"||f.state==="crouch"){ f.x=f.homeX; f.y=f.homeY; } } /* gato de carona no onibus */
   var p=G.p, cx=f.x+f.w/2, pcx=p.x+17;
   if(f.cool>0) f.cool-=dt;
   if(f.meowCool>0) f.meowCool-=dt;
@@ -3153,10 +3651,13 @@ function updateCat(f,dt){
     if(Math.abs(pcx-cx)<260) f.dir=pcx<cx?-1:1;
     /* miado de proximidade: gato em plataforma/telhado mia pro Zé que passa
        embaixo/perto (som confiável sem mudar a justiça do bote) */
-    if(f.meowCool<=0&&Math.abs(pcx-cx)<300&&Math.abs((p.y+p.h)-f.y)<200){
-      f.meowCool=3.5; animalSfx("meow");
+    if(Math.abs(pcx-cx)>=420) f.meowArmed=true; /* rearma ao sair: miado de proximidade 1x por encontro */
+    if(f.meowCool<=0&&f.meowArmed!==false&&Math.abs(pcx-cx)<300&&Math.abs((p.y+p.h)-f.y)<200){
+      f.meowCool=5; f.meowArmed=false; animalSfx("meow",f);
     }
-    if(f.cool<=0&&Math.abs(pcx-cx)<205&&Math.abs((p.y+p.h)-f.y)<115&&(p.onGround||(p.y+p.h)>f.y-24)){
+    /* agacha com o jogador no chao ou caindo na direcao dele; subindo
+       (embarcando no onibus) nao dispara o bote sem aviso */
+    if(f.cool<=0&&Math.abs(pcx-cx)<205&&pcx<cx+40&&Math.abs((p.y+p.h)-f.y)<(f.guardOnly?70:115)&&(p.onGround||(p.vy>0&&(p.y+p.h)>f.y-24))){
       f.state="crouch"; f.timer=0.38; f.meowed=false;
       floater(cx,f.y-f.h-18,"!","#ff8a80");
     }
@@ -3164,10 +3665,10 @@ function updateCat(f,dt){
     f.dir=pcx<cx?-1:1; f.timer-=dt;
     if(f.timer<=0){
       f.state="leap";
-      f.meowed=animalSfx("meow")||!!(animalPending&&animalPending.name==="meow"); /* mia no bote */
-      f.vx=Math.max(-315,Math.min(315,(pcx-cx)*1.7));
-      if(Math.abs(f.vx)<185) f.vx=185*f.dir;
-      f.vy=-435;
+      f.meowed=animalSfx("meow",f)||!!(animalPending&&animalPending.name==="meow"); /* mia no bote */
+      f.vx=Math.max(-260,Math.min(260,(pcx-cx)*1.7));
+      if(Math.abs(f.vx)<150) f.vx=150*f.dir;
+      f.vy=-410;
     }
   } else if(f.state==="leap"||f.state==="return"){
     var prevY=f.y;
@@ -3188,7 +3689,7 @@ function updateCat(f,dt){
         } else { f.state="landed"; f.timer=0.95;
           /* mia ao pousar (com respiro): cobre miado do bote bloqueado e
              o gato que pousa longe de casa tentando voltar */
-          if(f.meowCool<=0){ f.meowCool=2.5; f.meowed=animalSfx("meow")||!!(animalPending&&animalPending.name==="meow"); } }
+          if(f.meowCool<=0){ f.meowCool=3.5; f.meowed=animalSfx("meow",f)||!!(animalPending&&animalPending.name==="meow"); } }
       } else if(f.y>620){
         f.x=f.homeX; f.y=f.homeY; f.state="idle"; f.cool=1.2; f.vx=0; f.vy=0;
       }
@@ -3255,7 +3756,7 @@ function updateWife(dt){
   (L.semaforos||[]).forEach(function(s){
     if(lightState(s)==="vermelho"&&w.dir>=0&&w.x+52<s.x&&w.x+52+speed*dt>=s.x-2){
       w.x=s.x-54; stoppedLight=true;
-      if(w.lightT<=0){ w.lightT=2.2; if(w.x>G.camX-90&&w.x<G.camX+view.w+60) playVoice("sinal"); }
+      if(w.lightT<=0){ w.lightT=2.2; if(w.x>G.camX-90&&w.x<G.camX+view.w+60) playVoice("sinal",w); }
     }
   });
   if(stoppedLight) speed=0;
@@ -3275,7 +3776,8 @@ function updateWife(dt){
     if(w.hopT>=1){ w.y=w.hopTo; w.hopT=undefined;
       burst(w.x+30,w.y,"rgba(255,205,220,.9)",6,90); }
   } else if(sy!==null){
-    if(sy<w.y-34){ /* andar de cima: pula! */
+    if(sy<GY-200){ /* alto demais pra ela (topo da subida): espera embaixo, resmungando */ }
+    else if(sy<w.y-34){ /* andar de cima: pula! */
       w.hopFrom=w.y; w.hopTo=sy; w.hopT=0;
       w.hopDur=Math.max(0.34,Math.min(0.52,(w.y-sy)/260));
       if(Math.abs(gap)<560) sfx.jump();
@@ -3290,7 +3792,7 @@ function updateWife(dt){
     sfx.slap(); w.slapT=0.24+Math.abs(gap)/390*0.5;
   }
   /* pegou? */
-  var touching=Math.abs(gap)<52&&Math.abs(w.y-(p.y+p.h))<82;
+  var touching=Math.abs(gap)<60&&Math.abs(w.y-(p.y+p.h))<82; /* 60: Zé maior (128) encosta visualmente um pouco antes */
   if(touching&&p.x<L.goalX){
     if(G.beer>0){ w.x=pcx-150; floater(w.x+30,w.y-118,"🍺 Escapou!","#fff176"); }
     else if(p.invuln<=0) caughtByWife();
@@ -3300,7 +3802,7 @@ function caughtByWife(){
   var p=G.p;
   if(G.endless){
     G.hearts--; G.hurt=true; G.shake=0.4; G.hurtFlash=0.5; p.invuln=2.2;
-    sfx.slap(); setTimeout(function(){ playVoice("peguei"); },140); vib([80,50,80,50,140]);
+    sfx.slap(); setTimeout(function(){ playVoice("peguei",G.wife); },140); vib([80,50,80,50,140]);
     burst(p.x+17,p.y+20,"#ff80ab",20,230);
     updateHUD();
     if(G.hearts<=0){ endEndless(); return; }
@@ -3311,7 +3813,7 @@ function caughtByWife(){
     return;
   }
   G.hearts--; G.hurt=true; G.shake=0.4; G.hurtFlash=0.5;
-  sfx.slap(); setTimeout(function(){ playVoice("peguei"); },140); vib([80,50,80,50,140]);
+  sfx.slap(); setTimeout(function(){ playVoice("peguei",G.wife); },140); vib([80,50,80,50,140]);
   burst(p.x+17,p.y+20,"#ff80ab",20,230);
   updateHUD();
   if(G.hearts<=0){ loseGame("patroa"); return; }
@@ -3360,7 +3862,8 @@ function winGame(){
   store.save();
   /* MONETIZACAO FASE1: fichas por estrela nova + contagem p/ intersticial */
   if(window.Fichas) Fichas.awardStars("corre",S.level,stars);
-  if(window.ResenhaAds) ResenhaAds.levelCompleted("corre");
+  if(window.ResenhaAds) ResenhaAds.levelCompleted("corre", S.level);
+  /* RESENHA-HOOKS */ RH.track('corre','level_win'); RH.track('corre','stars',stars);
   if(!G.countedWin){ G.countedWin=true; syncSharedStats(true); }
   if(G.wife){ G.wife.bubbleT=0; }
   sfx.win(); vib([40,60,40,60,120]);
@@ -3380,11 +3883,16 @@ function winGame(){
     worldDone?WORLDS[mundoOf(S.level)].icon+" Mundo "+(mundoOf(S.level)+1)+" — "+WORLDS[mundoOf(S.level)].nome+"!":
     "▶ Próxima fase";
   G.lastStars=stars;
+  /* RESENHA-HOOKS */ RH.wireDouble(document.getElementById("rhDouble"),stars,{game:'corre',levelKey:S.level});
+  /* RESENHA-HOOKS */ RH.wireShare(document.getElementById("rhShareBtn"),{game:'corre',title:'Corre pro Bar',scoreText:'Cheguei no bar com '+G.cansGot+' latinhas e '+stars+'★ no Corre pro Bar!',stars:stars});
+  /* RESENHA-HOOKS */ if(RH.hasShare()){var __bs=document.getElementById("btnShare"); if(__bs)__bs.style.display='none';}
   showScreen("win");
   /* MONETIZACAO FASE1: intersticial na pausa natural (depois das estrelas) */
-  if(window.ResenhaAds) setTimeout(function(){ if(S.screen==="win") ResenhaAds.interstitial("corre"); },1600);
+  /* LOJA (feature 5): entitlement sem-intersticial (Primeira Rodada/Carteirinha) suprime o intersticial */
+  if(window.ResenhaAds&&!(window.ResenhaLoja&&ResenhaLoja.has("sem-intersticial"))) setTimeout(function(){ if(S.screen==="win") ResenhaAds.interstitial("corre"); },1600);
 }
 function loseGame(kind){
+  if(window.ResenhaAds) ResenhaAds.noteResult("corre", false); /* ADS: regra da 1a derrota */
   stopVoice(); /* corta a fala da perseguição; o "te peguei" agendado ainda toca */
   sfx.lose(); vib(160);
   document.getElementById("loseTitle").textContent=
@@ -5076,23 +5584,23 @@ function drawDoorScene(){
   ctx.beginPath(); ctx.moveTo(fx+48,GY-158); ctx.lineTo(fx+48,GY-96); ctx.stroke();
   ctx.fillStyle="#43a047"; ctx.beginPath(); ctx.arc(fx+34,GY-92,9,0,6.29); ctx.arc(fx+58,GY-92,9,0,6.29); ctx.fill();
   /* placa */
-  ctx.fillStyle="#fff3d6"; rr(fx+86,GY-182,150,30,9); ctx.fill();
-  ctx.strokeStyle="#a8742c"; ctx.lineWidth=3; rr(fx+86,GY-182,150,30,9); ctx.stroke();
+  ctx.fillStyle="#fff3d6"; rr(fx+86,GY-188,150,30,9); ctx.fill();
+  ctx.strokeStyle="#a8742c"; ctx.lineWidth=3; rr(fx+86,GY-188,150,30,9); ctx.stroke();
   ctx.fillStyle="#5d3d10"; ctx.font="800 17px 'Baloo 2',sans-serif";
-  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(th.sign,fx+161,GY-166);
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(th.sign,fx+161,GY-172);
   /* vão da porta: interior escuro */
-  var dx=72, dw=66, dtop=GY-126;
-  ctx.fillStyle="#241408"; rr(dx-5,dtop-5,dw+10,131,7); ctx.fill();
-  ctx.fillStyle="#3a2410"; rr(dx,dtop,dw,126,5); ctx.fill();
+  var dx=66, dw=78, dtop=GY-144; /* porta alta/larga: Zé de 128 cabe no vão */
+  ctx.fillStyle="#241408"; rr(dx-5,dtop-5,dw+10,149,7); ctx.fill();
+  ctx.fillStyle="#3a2410"; rr(dx,dtop,dw,144,5); ctx.fill();
   var openT=d.state==="open"?1:d.state==="opening"?d.openT:0;
   /* Zé atrás da grade (batendo na porta) */
   if(d.state==="closed"){
     var knock=Math.sin(d.t*9)*3.2, bob=Math.abs(Math.sin(d.t*9))*2.4;
     var img=IMG.idle;
     ctx.save();
-    ctx.beginPath(); rr(dx+3,dtop+3,dw-6,120,5); ctx.clip();
+    ctx.beginPath(); rr(dx+3,dtop+3,dw-6,138,5); ctx.clip();
     if(img&&img.complete&&img.naturalWidth){
-      var hgt=104, wid=hgt*img.naturalWidth/img.naturalHeight;
+      var hgt=128, wid=hgt*img.naturalWidth/img.naturalHeight;
       ctx.drawImage(img,dx+dw/2-wid/2+knock,GY-hgt+2-bob,wid,hgt);
     } else { ctx.font="64px sans-serif"; ctx.textAlign="center"; ctx.fillText("🍺",dx+dw/2,GY-56); }
     ctx.restore();
@@ -5101,10 +5609,10 @@ function drawDoorScene(){
   var pw=dw*(1-openT*0.94);
   if(pw>2){
     ctx.save();
-    ctx.beginPath(); rr(dx,dtop,pw,126,5); ctx.clip();
+    ctx.beginPath(); rr(dx,dtop,pw,144,5); ctx.clip();
     var grad=ctx.createLinearGradient(dx,0,dx+pw,0);
     grad.addColorStop(0,"#8a5a2e"); grad.addColorStop(0.5,"#a06a35"); grad.addColorStop(1,"#6e421c");
-    ctx.fillStyle=grad; ctx.fillRect(dx,dtop,pw,126);
+    ctx.fillStyle=grad; ctx.fillRect(dx,dtop,pw,144);
     ctx.strokeStyle="rgba(50,28,8,.65)"; ctx.lineWidth=2.6;
     for(var pl2=dx+13;pl2<dx+pw-4;pl2+=15){ ctx.beginPath(); ctx.moveTo(pl2,dtop+4); ctx.lineTo(pl2,GY-4); ctx.stroke(); }
     ctx.restore();
@@ -5115,7 +5623,7 @@ function drawDoorScene(){
     if(d.state==="closed"){
       var knock2=Math.sin(d.t*9)*3.2, bob2=Math.abs(Math.sin(d.t*9))*2.4, img2=IMG.idle;
       if(img2&&img2.complete&&img2.naturalWidth){
-        var hgt2=104, wid2=hgt2*img2.naturalWidth/img2.naturalHeight;
+        var hgt2=128, wid2=hgt2*img2.naturalWidth/img2.naturalHeight;
         ctx.drawImage(img2,dx+dw/2-wid2/2+knock2,GY-hgt2+2-bob2,wid2,hgt2); }
     }
     ctx.fillStyle="rgba(20,10,4,.22)"; ctx.fillRect(dx+8,dtop+10,Math.max(6,pw-16),52);
@@ -5123,7 +5631,7 @@ function drawDoorScene(){
     ctx.strokeStyle="#2c2c34"; ctx.lineWidth=3.4;
     for(var gb=dx+16;gb<dx+pw-6;gb+=11){ ctx.beginPath(); ctx.moveTo(gb,dtop+11); ctx.lineTo(gb,dtop+61); ctx.stroke(); }
     ctx.beginPath(); ctx.moveTo(dx+8,dtop+36); ctx.lineTo(dx+pw-8,dtop+36); ctx.stroke();
-    ctx.strokeStyle="#4a2c10"; ctx.lineWidth=3.4; rr(dx,dtop,pw,126,5); ctx.stroke();
+    ctx.strokeStyle="#4a2c10"; ctx.lineWidth=3.4; rr(dx,dtop,pw,144,5); ctx.stroke();
     /* maçaneta */
     ctx.fillStyle="#ffd54f"; ctx.beginPath(); ctx.arc(dx+pw-11,GY-58,5.4,0,6.29); ctx.fill();
     ctx.strokeStyle="#8d6e00"; ctx.lineWidth=2; ctx.stroke();
@@ -5132,7 +5640,7 @@ function drawDoorScene(){
     /* batidinhas */
     ctx.strokeStyle="rgba(255,233,168,.95)"; ctx.lineWidth=3; ctx.lineCap="round";
     for(var ki=0;ki<3;ki++){ var ka=d.t*9+ki*2.1;
-      ctx.beginPath(); ctx.arc(dx+dw/2+Math.cos(ka)*8,GY-64+Math.sin(ka)*5,10+ki*4,-0.7,0.7); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(dx+dw/2+Math.cos(ka)*8,GY-92+Math.sin(ka)*5,10+ki*4,-0.7,0.7); ctx.stroke(); }
   }
 }
 function drawPlayer(){
@@ -5141,7 +5649,7 @@ function drawPlayer(){
   var img, moving=Math.abs(p.vx)>24;
   img=zeImg(p);
   if(!img||!img.complete||!img.naturalWidth) img=!p.onGround?IMG.jump:moving?IMG.run:IMG.idle;
-  var hgt=86, wid=hgt*(img.naturalWidth?img.naturalWidth/img.naturalHeight:0.75);
+  var hgt=128, wid=hgt*(img.naturalWidth?img.naturalWidth/img.naturalHeight:0.75); /* Zé homão (Kelvin 2026-12-20: 104 ainda parecia pequeno): classe do garçom (126), acima da Patroa (118) */
   var bob=(p.onGround&&moving)?Math.abs(Math.sin(p.runT*3.1))*3:0;
   var sq=p.squash||0;
   ctx.save();
@@ -5152,12 +5660,12 @@ function drawPlayer(){
   else if(moving) ctx.rotate(Math.sin(p.runT*3.1)*0.045);
   if(G.beer>0){ ctx.shadowColor="#fff176"; ctx.shadowBlur=22; }
   if(img.complete&&img.naturalWidth) ctx.drawImage(img,-wid/2,-hgt+4,wid,hgt);
-  else { ctx.fillStyle="#e53935"; rr(-17,-52,34,52,12); ctx.fill(); }
+  else { ctx.fillStyle="#e53935"; rr(-23,-124,46,124,16); ctx.fill(); }
   ctx.restore();
   if(G.slowT>0){ /* estrelinhas girando na cabeça */
     ctx.font="16px sans-serif"; ctx.textAlign="center";
     for(var si2=0;si2<3;si2++){ var sa2=G.t*6+si2*2.09;
-      ctx.fillText("⭐",p.x+17+Math.cos(sa2)*22,p.y-14+Math.sin(sa2)*6); }
+      ctx.fillText("⭐",p.x+17+Math.cos(sa2)*26,p.y-82+Math.sin(sa2)*6); }
   }
   ctx.globalAlpha=1;
 }
@@ -6201,24 +6709,24 @@ function pxDoorScene(){
   g.beginFill(0xffe9a8,1); g.drawRoundedRect(fx+22,GY-158,52,62,6); g.endFill();
   g.lineStyle(4,pxColor(th.trim).n,1); g.drawRoundedRect(fx+22,GY-158,52,62,6);
   g.moveTo(fx+48,GY-158); g.lineTo(fx+48,GY-96);
-  g.beginFill(0xfff3d6,1); g.drawRoundedRect(fx+86,GY-182,150,30,9); g.endFill();
-  g.lineStyle(3,0xa8742c,1); g.drawRoundedRect(fx+86,GY-182,150,30,9);
-  pxLabel(th.sign,fx+161,GY-166,"#5d3d10",17);
-  var dx=72, dw=66, dtop=GY-126;
-  g.beginFill(0x241408,1); g.drawRoundedRect(dx-5,dtop-5,dw+10,131,7); g.endFill();
-  g.beginFill(0x3a2410,1); g.drawRoundedRect(dx,dtop,dw,126,5); g.endFill();
+  g.beginFill(0xfff3d6,1); g.drawRoundedRect(fx+86,GY-188,150,30,9); g.endFill();
+  g.lineStyle(3,0xa8742c,1); g.drawRoundedRect(fx+86,GY-188,150,30,9);
+  pxLabel(th.sign,fx+161,GY-172,"#5d3d10",17);
+  var dx=66, dw=78, dtop=GY-144; /* porta alta/larga: Zé de 128 cabe no vão */
+  g.beginFill(0x241408,1); g.drawRoundedRect(dx-5,dtop-5,dw+10,149,7); g.endFill();
+  g.beginFill(0x3a2410,1); g.drawRoundedRect(dx,dtop,dw,144,5); g.endFill();
   var openT=d.state==="open"?1:d.state==="opening"?d.openT:0;
   if(d.state==="closed"&&PX.doorZe){
     var ztex=pxImg(IMG.idle);
     if(ztex){ PX.doorZe.visible=true;
       var knock=Math.sin(d.t*9)*3.2, bob=Math.abs(Math.sin(d.t*9))*2.4;
-      pxSet(PX.doorZe,ztex,dx+dw/2+knock,GY+2-bob,104,0.5,1,1,1,0,1);
+      pxSet(PX.doorZe,ztex,dx+dw/2+knock,GY+2-bob,128,0.5,1,1,1,0,1);
       PX.doorMask.beginFill(0xffffff,1);
       PX.doorMask.drawRect(dx+8,dtop+10,Math.max(6,dw-16),52); PX.doorMask.endFill(); }
   }
   var pw=dw*(1-openT*0.94);
   if(pw>2){
-    g.beginFill(0xa06a35,1); g.drawRoundedRect(dx,dtop,pw,126,5); g.endFill();
+    g.beginFill(0xa06a35,1); g.drawRoundedRect(dx,dtop,pw,144,5); g.endFill();
     g.lineStyle(2.6,0x321c08,0.65);
     for(var pl2=dx+13;pl2<dx+pw-4;pl2+=15){ g.moveTo(pl2,dtop+4); g.lineTo(pl2,GY-4); }
     g.beginFill(0x1d1006,1); g.drawRoundedRect(dx+8,dtop+10,Math.max(6,pw-16),52,5); g.endFill();
@@ -6226,7 +6734,7 @@ function pxDoorScene(){
     g2.lineStyle(3.4,0x2c2c34,1);
     for(var gb=dx+16;gb<dx+pw-6;gb+=11){ g2.moveTo(gb,dtop+11); g2.lineTo(gb,dtop+61); }
     g2.moveTo(dx+8,dtop+36); g2.lineTo(dx+pw-8,dtop+36);
-    g2.lineStyle(3.4,0x4a2c10,1); g2.drawRoundedRect(dx,dtop,pw,126,5);
+    g2.lineStyle(3.4,0x4a2c10,1); g2.drawRoundedRect(dx,dtop,pw,144,5);
     g2.beginFill(0xffd54f,1); g2.drawCircle(dx+pw-11,GY-58,5.4); g2.endFill();
   }
 }
@@ -6589,10 +7097,10 @@ function pixiRender(){
     if(G.slowT>0) rot+=Math.sin(G.t*7)*0.07;
     if(!p.onGround) rot+=Math.max(-0.16,Math.min(0.22,p.vy*0.00028))*p.dir;
     else if(moving) rot+=Math.sin(p.runT*3.1)*0.045;
-    pxSet(PX.playerSpr,ptex,p.x+17,p.y+p.h-bobP,86,0.5,0.953,p.dir*(1+sqP*0.7),1-sqP,rot,alpha);
+    pxSet(PX.playerSpr,ptex,p.x+17,p.y+p.h-bobP,128,0.5,0.953,p.dir*(1+sqP*0.7),1-sqP,rot,alpha);
   } else PX.playerSpr.visible=false;
   if(G.slowT>0) for(var si2=0;si2<3;si2++){ var sa2=G.t*6+si2*2.09;
-    pxLabel("⭐",p.x+17+Math.cos(sa2)*22,p.y-14+Math.sin(sa2)*6,"#ffffff",16); }
+    pxLabel("⭐",p.x+17+Math.cos(sa2)*26,p.y-82+Math.sin(sa2)*6,"#ffffff",16); }
   pxDoorScene();
   /* partículas */
   PX.pools.parts.reset();
@@ -6839,6 +7347,45 @@ var recState={mode:"idle",key:null,stream:null,recorder:null,chunks:[],timer:nul
 var REC_MAX_S=6, UPLOAD_MAX_S=10, UPLOAD_MAX_BYTES=2*1024*1024;
 function fmtDur(s){ return (Math.round((s||0)*10)/10).toFixed(1).replace(".",",")+"s"; }
 function charCustomCount(c){ var n=0; c.lines.forEach(function(l){ if(customHas(l.key)) n++; }); return n; }
+/* LOJA (feature 5): pacote de um personagem (personagens sao homogeneos:
+   todas as falas caem no mesmo pacote ou em nenhum). Sem ResenhaLoja,
+   retorna null e a tela fica identica a de hoje. */
+function lojaPackForChar(c){
+  if(!window.ResenhaLoja||!ResenhaLoja.voicePackForSlot) return null;
+  for(var i=0;i<c.lines.length;i++){
+    var pid=ResenhaLoja.voicePackForSlot(c.lines[i].key);
+    if(pid) return pid;
+  }
+  return null;
+}
+function lojaPackNome(pid){
+  if(!window.ResenhaLoja||!ResenhaLoja.catalog) return pid;
+  var cat=ResenhaLoja.catalog();
+  for(var i=0;i<cat.length;i++) if(cat[i].id===pid) return cat[i].nome;
+  return pid;
+}
+function lojaBadgeHtml(c){
+  var pid=lojaPackForChar(c);
+  if(!pid) return "";
+  var owned=window.ResenhaLoja.has(pid);
+  return '<br><span class="loja-badge'+(owned?" owned":"")+'">🛒 '+lojaPackNome(pid)+(owned?" · teu ✓":" · na Loja do Boteco")+'</span>';
+}
+/* VOZES GATE: trava só EDITAR (gravar/enviar/trocar/restaurar/exportar/
+   importar); tocar a voz padrão ou a já gravada nunca é travado
+   (grandfather). Sem o módulo, tudo funciona como antes. */
+function vozGateBadge(key){
+  return window.ResenhaVozesGate?window.ResenhaVozesGate.badgeHtml('corre',key):"";
+}
+function vozGateCanEdit(key){
+  return !window.ResenhaVozesGate||window.ResenhaVozesGate.canEdit('corre',key);
+}
+function vozGateGuard(key){
+  var l=VOICE_LINE_LABEL[key]||{};
+  return !window.ResenhaVozesGate||window.ResenhaVozesGate.guard('corre',key,l.label||key);
+}
+function vozGateExportOk(){
+  return !window.ResenhaVozesGate||window.ResenhaVozesGate.guardExportImport();
+}
 function refreshVoices(){
   var box=document.getElementById("voicesList"); box.innerHTML="";
   VOICE_GROUPS.forEach(function(gr){
@@ -6851,7 +7398,7 @@ function refreshVoices(){
         '<span class="char-info"><span class="char-name">'+c.nome+'</span><br>'+
         '<span class="char-status'+(n?" custom":"")+'">'+
         (n?("🎙️ "+n+" de "+c.lines.length+(c.animal?" som(ns)":" fala(s)")+" com a tua voz ✓")
-          :(c.animal?"Som padrão do jogo":"Voz padrão do jogo"))+'</span></span>'+
+          :(c.animal?"Som padrão do jogo":"Voz padrão do jogo"))+'</span>'+lojaBadgeHtml(c)+'</span>'+
         '<span class="char-arrow">›</span>';
       b.addEventListener("click",function(){ audio(); sfx.click(); voiceCharSel=c.id; showScreen("voiceDetail"); });
       box.appendChild(b);
@@ -6863,6 +7410,16 @@ function refreshVoices(){
 function currentChar(){
   for(var i=0;i<VOICE_ALL.length;i++) if(VOICE_ALL[i].id===voiceCharSel) return VOICE_ALL[i];
   return VOICE_ALL[0];
+}
+/* LOJA (feature 5): chip honesto por fala — audio do Kelvin ja no jogo,
+   ou "em breve" aguardando o audio dele (a voz padrao atual continua). */
+function lojaLineChip(l,custom){
+  if(custom) return "🎙️ Tua voz • "+fmtDur(customDur[l.key]);
+  if(window.ResenhaLoja&&ResenhaLoja.slotInfo){
+    var info=ResenhaLoja.slotInfo(l.key);
+    if(info) return info.kelvin?"Padrão · áudio do Kelvin ✓":"Padrão · 🔜 áudio do Kelvin em breve";
+  }
+  return "Padrão";
 }
 function refreshVoiceDetail(){
   var c=currentChar();
@@ -6876,12 +7433,23 @@ function refreshVoiceDetail(){
     '<div class="line-btns" id="recBtns"></div>'+
     '<div class="rec-msg" id="recMsg"></div>';
   box.appendChild(panel);
+  /* LOJA (feature 5): agrupamento do pacote + dica "Ver na Loja".
+     O audio NAO muda pra quem nao comprou: a voz padrao continua. */
+  var lojaPid=lojaPackForChar(c);
+  if(lojaPid){
+    var lojaOwned=window.ResenhaLoja.has(lojaPid);
+    var lb=document.createElement("div"); lb.className="loja-banner"+(lojaOwned?" owned":"");
+    lb.textContent=lojaOwned
+      ?("🛒 Conjunto do pacote "+lojaPackNome(lojaPid)+" — teu ✓ As falas novas do Kelvin entram aqui sem pagar de novo.")
+      :("🛒 Faz parte do pacote "+lojaPackNome(lojaPid)+" da Loja do Boteco (no hub). A voz padrão continua tocando — o pacote marca o conjunto como teu e inclui as falas novas do Kelvin.");
+    box.appendChild(lb);
+  }
   c.lines.forEach(function(l){
     var custom=customHas(l.key);
     var card=document.createElement("div"); card.className="line-card";
     card.innerHTML=
-      '<div class="line-top"><span class="line-label">'+l.label+'</span>'+
-      '<span class="line-chip'+(custom?" custom":"")+'">'+(custom?("🎙️ Tua voz • "+fmtDur(customDur[l.key])):"Padrão")+'</span></div>'+
+      '<div class="line-top"><span class="line-label">'+l.label+'</span>'+vozGateBadge(l.key)+
+      '<span class="line-chip'+(custom?" custom":"")+'">'+lojaLineChip(l,custom)+'</span></div>'+
       '<div class="line-phrase">'+(c.animal?"Som padrão":"Fala padrão")+': “'+l.phrase+'”</div>'+
       '<div class="line-btns">'+
         '<button class="vbtn" data-act="play">▶ Ouvir</button>'+
@@ -6893,10 +7461,11 @@ function refreshVoiceDetail(){
       btn.addEventListener("click",function(){
         audio(); sfx.click();
         var act=btn.getAttribute("data-act");
+        /* VOZES GATE: ouvir é sempre livre; editar passa pelo gate */
         if(act==="play") previewLine(l.key);
-        else if(act==="rec") recOpen(l.key);
-        else if(act==="file") uploadOpen(l.key);
-        else if(act==="reset") resetLine(l.key);
+        else if(act==="rec"){ if(!window.ResenhaVozesGate||window.ResenhaVozesGate.guard('corre',l.key,l.label)) recOpen(l.key); }
+        else if(act==="file"){ if(!window.ResenhaVozesGate||window.ResenhaVozesGate.guard('corre',l.key,l.label)) uploadOpen(l.key); }
+        else if(act==="reset"){ if(!window.ResenhaVozesGate||window.ResenhaVozesGate.guard('corre',l.key,l.label)) resetLine(l.key); }
       });
     });
     box.appendChild(card);
@@ -6941,6 +7510,7 @@ function previewLine(key){
 /* ----- gravação / envio: máquina de estados -----
    idle → open (escolhendo) → recording → review (prévia) → salvar/cancelar */
 function recOpen(key){
+  if(!vozGateGuard(key)) return; /* VOZES GATE */
   recCancel(true);
   recState.key=key; recState.mode="open"; recState.pending=null;
   recRender();
@@ -6999,7 +7569,7 @@ function recRender(){
     time.style.display="none";
     mkBtn("▶ Ouvir prévia","",function(){ if(recState.pending) previewURL(recState.pending.url); });
     mkBtn("💾 Salvar","green",recSave);
-    mkBtn("↻ Gravar de novo","rec",function(){ recState.pending=null; recState.mode="open"; recRender(); recStart(); });
+    mkBtn("↻ Gravar de novo","rec",function(){ if(!vozGateGuard(recState.key)) return; recState.pending=null; recState.mode="open"; recRender(); recStart(); });
     mkBtn("Cancelar","",function(){ sfx.click(); dismissRec(); });
   }
 }
@@ -7013,6 +7583,7 @@ function recPickMime(){
   return "";
 }
 function recStart(){
+  if(!vozGateGuard(recState.key)) return; /* VOZES GATE */
   recMsg("");
   if(typeof MediaRecorder==="undefined"||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     recMsg("Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁");
@@ -7072,6 +7643,7 @@ function setPending(blob){
 }
 function recSave(){
   var p=recState.pending; if(!p) return;
+  if(!vozGateGuard(p.key)) return; /* VOZES GATE: salvar é o ato de editar */
   customStorePut(p.key,p.blob,p.dur).then(function(){
     customApply(p.key,p.blob,p.dur);
     var key=p.key; recState.pending=null;
@@ -7087,6 +7659,7 @@ function recSave(){
   });
 }
 function uploadOpen(key){
+  if(!vozGateGuard(key)) return; /* VOZES GATE */
   if(recState.mode==="idle") recOpen(key);
   else { recState.key=key; recRender(); }
   var inp=document.getElementById("voiceFile"); inp.value=""; inp.click();
@@ -7104,6 +7677,7 @@ function uploadValidate(file){
   });
 }
 function resetLine(key){
+  if(!vozGateGuard(key)) return; /* VOZES GATE: restaurar também é editar */
   customStoreDel(key).then(function(){
     customRemove(key); sfx.click();
     toast("↩ Voz padrão restaurada","");
@@ -7175,6 +7749,7 @@ function voicePackImportData(pack){
 }
 function voicesPackMsg(txt){ var m=document.getElementById("voicesPackMsg"); if(m) m.textContent=txt||""; }
 function voicesPackExport(){
+  if(!vozGateExportOk()) return; /* VOZES GATE: exportar é Pro */
   voicePackExportData().then(function(pack){
     if(!pack.slots.length){
       voicesPackMsg("Nenhuma voz personalizada ainda 🎙️ Grava uma fala primeiro!");
@@ -7193,6 +7768,7 @@ function voicesPackExport(){
   }).catch(function(){ voicesPackMsg("Não consegui exportar 😕 Tenta de novo."); });
 }
 function voicesPackImportFile(file){
+  if(!vozGateExportOk()) return; /* VOZES GATE: importar é Pro */
   if(!file) return;
   if(file.size>VOICE_PACK_MAX_BYTES){ voicesPackMsg("Pacote grande demais 😕"); return; }
   voicesPackMsg("Lendo o pacote…");
@@ -7291,6 +7867,7 @@ on("btnVoiceDetailBack",function(){ sfx.click();
   else navBackTo("voices"); });
 document.getElementById("voiceFile").addEventListener("change",function(){
   var f=this.files&&this.files[0]; if(!f) return;
+  if(!vozGateGuard(recState.key)){ this.value=""; return; } /* VOZES GATE */
   if(recState.mode==="idle"){ recState.mode="open"; }
   recRender(); recMsg("Lendo o arquivo…");
   uploadValidate(f).then(function(v){
@@ -7300,8 +7877,8 @@ document.getElementById("voiceFile").addEventListener("change",function(){
     previewURL(recState.pending.url);
   });
 });
-on("btnVoicesExport",function(){ sfx.click(); voicesPackExport(); });
-on("btnVoicesImport",function(){ sfx.click(); var inp=document.getElementById("voicesPackFile"); inp.value=""; inp.click(); });
+on("btnVoicesExport",function(){ sfx.click(); if(!window.ResenhaVozesGate||window.ResenhaVozesGate.guardExportImport()) voicesPackExport(); });
+on("btnVoicesImport",function(){ sfx.click(); if(!window.ResenhaVozesGate||window.ResenhaVozesGate.guardExportImport()){ var inp=document.getElementById("voicesPackFile"); inp.value=""; inp.click(); } });
 document.getElementById("voicesPackFile").addEventListener("change",function(){
   voicesPackImportFile(this.files&&this.files[0]);
 });
@@ -7311,9 +7888,16 @@ on("btnVoicesResetAll",function(){
   if(!voicesResetArm){ voicesResetArm=true; b.textContent="⚠️ Apagar todas as tuas vozes? Toca de novo";
     voicesResetTimer=setTimeout(function(){ voicesResetArm=false; refreshVoices(); },3000); return; }
   clearTimeout(voicesResetTimer); voicesResetArm=false;
-  customStoreClear().then(function(){
-    Object.keys(customMeta).slice().forEach(customRemove);
-    toast("↩ Vozes restauradas","Voltou tudo pro padrão");
+  /* VOZES GATE: restaura só as falas editáveis no nível atual; voz já
+     gravada em fala bloqueada continua valendo (grandfather) */
+  var allKeys=Object.keys(customMeta).slice();
+  var editKeys=allKeys.filter(function(k){ return vozGateCanEdit(k); });
+  var keptKeys=allKeys.filter(function(k){ return !vozGateCanEdit(k); });
+  if(!editKeys.length&&keptKeys.length){ vozGateGuard(keptKeys[0]); refreshVoices(); return; }
+  Promise.all(editKeys.map(function(k){ return customStoreDel(k); })).then(function(){
+    editKeys.forEach(customRemove);
+    if(keptKeys.length) toast("↩ Vozes restauradas",keptKeys.length+" voz(es) de fala Pro mantida(s) — continua valendo");
+    else toast("↩ Vozes restauradas","Voltou tudo pro padrão");
     refreshVoices();
   });
 });
@@ -7336,9 +7920,9 @@ on("btnReplay",function(){ sfx.click();
   if(S.screen==="win"){ navPending={type:"start",level:S.level}; navGoBack(); }
   else startLevel(S.level); });
 on("btnWinLevels",function(){ sfx.click(); unwindTo("levels",mundoOf(Math.max(0,S.level))-1); });
-on("btnRevive",function(){ sfx.click(); /* MONETIZACAO FASE1 */
+on("btnRevive",function(){ sfx.click(); /* ADS: 1o revive fichas-ou-ad, 2o so anuncio */
   if(!window.ResenhaAds||!G||G.endless||(G.reviveCount||0)>=2) return;
-  ResenhaAds.offerReward({ placement:"corre-revive", fichasCost:30,
+  ResenhaAds.reviveOffer("corre", S.level, 30, { placement:"corre-revive",
     title:"O Zé caiu! 😵", rewardLabel:"Volta pro checkpoint com +1 coração ❤️",
     onReward:function(){ revivePlayer(); } }); });
 on("btnRetry",function(){ sfx.click();
@@ -7422,7 +8006,7 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
   openDoor:openDoor, doorPending:doorPending, extendClone:extendClone,
   animalLog:animalLog, animalSfx:animalSfx,
   audioStats:function(){ return {acState:AC?AC.state:null, sfxGain:sfxGain?sfxGain.gain.value:null, voiceBusy:voiceBusy(), voiceAudible:voiceAudible}; },
-  voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voicePending=null; animalPending=null; animalLog.length=0; passaAlt=0; },
+  voiceReset:function(){ voiceLog.length=0; voiceBusyUntil=0; voiceCurPri=0; voiceCurKey=null; voicePending=null; animalPending=null; animalLog.length=0; passaBag=makeBag(); carrinhoBag=makeBag(); vovoBag=makeBag(); sorveteBag=makeBag(); voiceOwner=null; voiceClipGain=null; stopAnimalClip(false); },
   get voicePending(){ return voicePending; }, get animalPending(){ return animalPending; },
   voicePri:function(){ return voiceCurPri; },
   get voiceBuf(){ return voiceBuf; }, get voiceBusy(){ return voiceBusy(); },
@@ -7434,6 +8018,10 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
     recOpen:recOpen, recStart:recStart, recStop:recStop, recSave:recSave, recCancel:recCancel,
     previewLine:previewLine, resetLine:resetLine, refreshVoices:refreshVoices, refreshVoiceDetail:refreshVoiceDetail,
     packExport:voicePackExportData, packImport:voicePackImportData, packSlotValid:voicePackSlotValid,
+    /* LOJA (feature 5) */
+    lojaPackForSlot:function(k){ return window.ResenhaLoja?ResenhaLoja.voicePackForSlot(k):null; },
+    lojaSlotInfo:function(k){ return window.ResenhaLoja?ResenhaLoja.slotInfo(k):null; },
+    lojaPackForChar:lojaPackForChar,
     setChar:function(id){ voiceCharSel=id; },
     get customBuf(){ return customBuf; }, get customDur(){ return customDur; },
     get recState(){ return recState; } } };
