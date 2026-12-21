@@ -5735,6 +5735,7 @@ function onlinePause(){
    já é sala encerrada. */
 function onlineCleanupLeave(clearSession){
   const o=G.online; if(!o)return false;
+  try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS: cleanup compartilhado limpa o flag online */
   clearTimers(); stopVoice();
   if(o.voice){ try{ o.voice.hangup(); }catch(e){} }
   if(OU.woTimer){ clearInterval(OU.woTimer); OU.woTimer=null; }

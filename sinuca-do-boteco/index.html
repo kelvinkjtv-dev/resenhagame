@@ -5789,6 +5789,7 @@ function onlineLeaveToMenu(){
   hidePop();show('menu');
 }
 function onlineCleanup(){
+  try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS: cleanup compartilhado (roomGone/menu) tambem limpa o flag online */
   const o=G.online;
   if(o&&o.voice){try{o.voice.hangup();}catch(e){}o.voice=null;}
   duckFactor=1;if(masterGain)masterGain.gain.value=0.9;
