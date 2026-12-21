@@ -84,6 +84,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .actName{font-size:19px;font-weight:800;color:#ffd94d;flex:1;min-width:140px;line-height:1.15}
 .actChip{font-size:12.5px;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);color:#ffe9c4}
 .actChip.custom{background:rgba(46,125,50,.55);border-color:#8ef0b2;color:#e6ffe9}
+/* RESENHA-VOZES-GATE: selos de nível das vozes (espelha resenha-vozes-gate.js) */
+.rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle;white-space:nowrap}
+.rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}
+.rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}
+.voicesGateNote{color:#ffd93b}
 .actDef{font-size:14px;font-weight:700;color:#ffcf87;margin:4px 0 9px;line-height:1.3}
 .clipRow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);border-radius:14px;padding:7px 8px;margin:0 0 8px}
 .clipInfo{flex:1;min-width:0;font-weight:800;font-size:14.5px;color:#fff3d6;line-height:1.2}
@@ -413,6 +418,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="backRow"><button class="backBtn" id="btnVoicesBack" type="button">← Voltar</button></div>
   <h2>🎙️ Vozes das ações</h2>
   <p class="voicesIntro">Grava com a tua voz ou envia um áudio curto pra cada ação do jogo (até 3 por ação — toca um deles, sorteado). Sem personalizar, vale a voz padrão.</p>
+  <p class="voicesIntro voicesGateNote" id="voicesGateNote">Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo.</p>
   <div id="recPanel" class="recPanel">
     <div class="recTitle" id="recTitle">🎙️ Gravar áudio</div>
     <div class="recHint" id="recHint"></div>
@@ -3587,6 +3593,59 @@ return {
 })();
 </script>
 <script src="../resenha-ads.js"></script>
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script src="../resenha-vozes-gate.js"></script>
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars);
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
 <script>
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
@@ -3808,14 +3867,16 @@ function customLoad(){return customStoreAll().then(rows=>{(rows||[]).forEach(r=>
 function freeSlot(actionId){const used=clipsOf(actionId).map(c=>c.slot);for(let s=0;s<MAX_CUSTOM_CLIPS;s++)if(used.indexOf(s)<0)return s;return -1;}
 function addCustomClip(actionId,blob,dur,name){
   if(!ACTION_BY_ID[actionId])return Promise.resolve({ok:false,msg:'Ação desconhecida.'});
+  /* RESENHA-VOZES-GATE: editar voz é Pro; tocar (grandfather) nunca trava */
+  if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',actionId,ACTION_BY_ID[actionId].label))return Promise.resolve({ok:false,msg:'🔒 Personalizar vozes é pra sócio da Carteirinha.'});
   const slot=freeSlot(actionId);
   if(slot<0)return Promise.resolve({ok:false,msg:'Máximo de '+MAX_CUSTOM_CLIPS+' áudios nessa ação 😕 Apaga um pra adicionar outro.'});
   const rec={id:actionId+':'+slot,action:actionId,slot:slot,blob:blob,dur:dur||0,name:name||'',ts:Date.now()};
   return customStorePut(rec).then(()=>{customApply(rec);vpOnOwnClipsChanged();return{ok:true,id:rec.id,slot:slot};});
 }
-function deleteCustomClip(id){if(!customClips[id])return Promise.resolve(false);return customStoreDel(id).then(()=>{customRemoveLocal(id);vpOnOwnClipsChanged();return true;});}
-function resetActionVoices(actionId){const ids=clipsOf(actionId).map(c=>c.id);return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);vpOnOwnClipsChanged();return ids.length;});}
-function resetAllVoices(){return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);vpOnOwnClipsChanged();return true;});}
+function deleteCustomClip(id){if(!customClips[id])return Promise.resolve(false);const _ga=customClips[id].action;if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',_ga,(ACTION_BY_ID[_ga]||{}).label||_ga))return Promise.resolve(false);return customStoreDel(id).then(()=>{customRemoveLocal(id);vpOnOwnClipsChanged();return true;});}
+function resetActionVoices(actionId){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return Promise.resolve(0);const ids=clipsOf(actionId).map(c=>c.id);return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);vpOnOwnClipsChanged();return ids.length;});}
+function resetAllVoices(){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',ACTION_VOICES[0].id,'todas as vozes'))return Promise.resolve(false);return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);vpOnOwnClipsChanged();return true;});}
 function pickCustomClip(actionId){const clips=clipsOf(actionId);if(!clips.length)return null;
   const st=customPickState[actionId];const pool=clips.length>=2?clips.filter(c=>c.id!==st.last):clips;
   const c=pool[Math.floor(Math.random()*pool.length)];st.last=c.id;st.plays++;st.history.push(c.id);
@@ -4088,7 +4149,7 @@ function uploadValidate(file){
     return{ok:true,dur:dur};});
 }
 function recMsg(txt){const m=$('recMsg');if(m)m.textContent=txt||'';}
-function recOpen(actionId){recCancel(true);recState.action=actionId;recState.mode='open';recState.pending=null;recRender();
+function recOpen(actionId){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return;recCancel(true);recState.action=actionId;recState.mode='open';recState.pending=null;recRender();
   const p=$('recPanel');if(p&&p.scrollIntoView)p.scrollIntoView({block:'nearest'});}
 function recCancel(silent){
   if(recState.timer){clearInterval(recState.timer);recState.timer=null;}
@@ -4124,7 +4185,7 @@ function recRender(){
 function recPickMime(){try{if(typeof MediaRecorder!=='undefined'&&MediaRecorder.isTypeSupported){
   const opts=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
   for(let i=0;i<opts.length;i++)if(MediaRecorder.isTypeSupported(opts[i]))return opts[i];}}catch(e){}return '';}
-function recStart(){recMsg('');
+function recStart(){if(recState.action&&window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',recState.action,(ACTION_BY_ID[recState.action]||{}).label||recState.action))return;recMsg('');
   if(typeof MediaRecorder==='undefined'||typeof navigator==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     recMsg('Este navegador não grava áudio 😕 Envia um arquivo de áudio em vez disso 📁');return;}
   navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
@@ -4159,10 +4220,10 @@ function recSave(){const p=recState.pending;if(!p)return;
   addCustomClip(p.action,p.blob,p.dur,p.name).then(r=>{if(!r.ok){recMsg(r.msg);return;}
     recState.pending=null;recCancel(true);toast('🎙️ Áudio salvo! Já tá valendo no jogo');refreshVoices();
     setTimeout(()=>previewClip(r.id),250);});}
-function uploadOpen(actionId){recState.action=actionId;if(recState.mode==='idle'){recState.mode='open';recRender();}
+function uploadOpen(actionId){if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return;recState.action=actionId;if(recState.mode==='idle'){recState.mode='open';recRender();}
   const inp=$('voiceFile');if(inp){inp.value='';inp.click();}}
 function refreshVoices(){
-  const box=$('voicesList');if(!box)return;box.innerHTML='';
+  const box=$('voicesList');if(!box)return;const gn=$('voicesGateNote');if(gn)gn.textContent=(window.ResenhaVozesGate&&ResenhaVozesGate.isPro())?'🎫 Carteirinha ativa — personaliza todas as vozes à vontade.':'Personalizar vozes é pra sócio da Carteirinha. Voz que tu já gravou continua valendo.';box.innerHTML='';
   ACTION_VOICES.forEach(a=>{
     const clips=clipsOf(a.id);
     const card=document.createElement('div');card.className='actCard';
@@ -4170,7 +4231,7 @@ function refreshVoices(){
     const name=document.createElement('span');name.className='actName';name.textContent=a.emoji+' '+a.label;
     const chip=document.createElement('span');chip.className='actChip'+(clips.length?' custom':'');
     chip.textContent=clips.length?('🎙️ '+clips.length+'/'+MAX_CUSTOM_CLIPS+' personalizada'+(clips.length>1?'s':'')):'Padrão';
-    top.appendChild(name);top.appendChild(chip);card.appendChild(top);
+    const badge=document.createElement('span');badge.innerHTML=window.ResenhaVozesGate?ResenhaVozesGate.badgeHtml('domino',a.id):'';top.appendChild(name);top.appendChild(badge);top.appendChild(chip);card.appendChild(top);
     const def=document.createElement('div');def.className='actDef';def.textContent=a.def+' · '+a.desc;card.appendChild(def);
     clips.forEach((c,i)=>{
       const row=document.createElement('div');row.className='clipRow';
@@ -4180,21 +4241,21 @@ function refreshVoices(){
       const play=document.createElement('button');play.type='button';play.className='vbtn small';play.textContent='▶ Ouvir';
       play.addEventListener('click',()=>{audio();previewClip(c.id);});
       const del=document.createElement('button');del.type='button';del.className='vbtn small danger';del.textContent='🗑 Apagar';
-      del.addEventListener('click',()=>{audio();deleteCustomClip(c.id).then(()=>{toast('🗑 Áudio apagado');refreshVoices();});});
+      del.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('domino',a.id,a.label)){audio();deleteCustomClip(c.id).then(()=>{toast('🗑 Áudio apagado');refreshVoices();});}});
       row.appendChild(info);row.appendChild(play);row.appendChild(del);card.appendChild(row);
     });
     const btns=document.createElement('div');btns.className='lineBtns';
     const full=clips.length>=MAX_CUSTOM_CLIPS;
     const bRec=document.createElement('button');bRec.type='button';bRec.className='vbtn rec';bRec.textContent='🎙️ Gravar';bRec.disabled=full;
-    bRec.addEventListener('click',()=>{audio();recOpen(a.id);});
+    bRec.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('domino',a.id,a.label)){audio();recOpen(a.id);}});
     const bFile=document.createElement('button');bFile.type='button';bFile.className='vbtn';bFile.textContent='📁 Arquivo';bFile.disabled=full;
-    bFile.addEventListener('click',()=>{audio();uploadOpen(a.id);});
+    bFile.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('domino',a.id,a.label)){audio();uploadOpen(a.id);}});
     const bDef=document.createElement('button');bDef.type='button';bDef.className='vbtn gold';bDef.textContent='▶ Padrão';
     bDef.addEventListener('click',()=>{audio();previewDefault(a.id);});
     btns.appendChild(bRec);btns.appendChild(bFile);btns.appendChild(bDef);card.appendChild(btns);
     if(full){const note=document.createElement('div');note.className='actNote';note.textContent='Máximo de '+MAX_CUSTOM_CLIPS+' áudios — apaga um pra trocar.';card.appendChild(note);}
     if(clips.length){const rst=document.createElement('button');rst.type='button';rst.className='vbtn wide';rst.textContent='↩ Restaurar padrão';
-      rst.addEventListener('click',()=>{audio();resetActionVoices(a.id).then(()=>{toast('↩ Voz padrão restaurada');refreshVoices();});});card.appendChild(rst);}
+      rst.addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('domino',a.id,a.label)){audio();resetActionVoices(a.id).then(()=>{toast('↩ Voz padrão restaurada');refreshVoices();});}});card.appendChild(rst);}
     box.appendChild(card);
   });
   const rb=$('btnVoicesResetAll');
@@ -4310,6 +4371,7 @@ function handleModalBack(){
   $('pop').classList.remove('on');
 }
 window.addEventListener('popstate',function(e){
+  if(window.ResenhaShare&&ResenhaShare.handlePopState&&ResenhaShare.handlePopState(e))return; /* RESENHA-SHARE: voltar fecha o painel de compartilhar */
   const st=e.state;
   const target=(st&&st.dominoNav)?st.screen:null;
   const targetDepth=(st&&st.dominoNav)?(st.depth||0):0;
@@ -4960,6 +5022,7 @@ function startMatch(mode,diff){
   G.mode=mode;G.diff=diff;G.paused=false;G.busy=false;G.selected=null;G.finalRoundInfo=null;
   G.starsBefore=totalStars();
   G.st=C.createMatch({mode,difficulty:diff});
+  /* RESENHA-HOOKS */ RH.track('domino','match_played');
   showScreen('game');
   resize();
   startRoundUI(null);
@@ -5122,6 +5185,7 @@ function showMatchPop(info){
   const st=G.st;const won=info.winnerTeam===0;
   // registros e objetivos de partida
   if(won){
+    /* RESENHA-HOOKS */ RH.track('domino','match_win');
     S.records.wins++;
     const cap={bebado:'Bebado',sobrio:'Sobrio',mestre:'Mestre'}[st.difficulty];
     bumpCounter((st.mode==='1v1'?'win1v1':'winDup')+cap);
@@ -5139,9 +5203,11 @@ function showMatchPop(info){
     '<p class="scoreLine">'+scoreTxt+'</p>'+
     '<p>⭐ Estrelas: '+totalStars()+' / 36'+(gained>0?(' (+'+gained+' nessa partida!)'):'')+'</p>'+
     '<p>🏆 Partidas: '+S.records.wins+'V – '+S.records.losses+'D</p>'+
+    RH.btnsHtml('rh',false)+ /* RESENHA-HOOKS */
     '<div class="popBtns"><button class="bigbtn" id="popRematch" type="button">🔁 REVANCHE</button>'+
     '<button class="bigbtn alt" id="popMenu2" type="button">MENU</button></div>';
   $('pop').classList.add('on');
+  /* RESENHA-HOOKS */ RH.wire('rh',{game:'domino',title:'Dominó do Boteco',scoreText:won?('Venci de '+st.scores[0]+'×'+st.scores[1]+' no Dominó do Boteco!'):('Perdi de '+st.scores[0]+'×'+st.scores[1]+' no Dominó… revanche?')});
   $('popRematch').addEventListener('click',()=>{$('pop').classList.remove('on');startMatch(G.mode,G.diff);});
   $('popMenu2').addEventListener('click',()=>{$('pop').classList.remove('on');quitToMenu();});
 }
@@ -5206,7 +5272,7 @@ document.querySelectorAll('.diffBtn').forEach(b=>b.addEventListener('click',()=>
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>navBack(b.dataset.back||'menu')));
 $('btnVoices').addEventListener('click',()=>showScreen('voices'));
 $('btnVoicesBack').addEventListener('click',()=>{recCancel(false);previewStop();navBack('settings');});
-$('btnVoicesResetAll').addEventListener('click',()=>{resetAllVoices().then(()=>{toast('↩ Todas as vozes restauradas');refreshVoices();});});
+$('btnVoicesResetAll').addEventListener('click',()=>{if(!window.ResenhaVozesGate||ResenhaVozesGate.guard('domino',ACTION_VOICES[0].id,'todas as vozes')){resetAllVoices().then(()=>{toast('↩ Todas as vozes restauradas');refreshVoices();});}});
 $('tglSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();refreshSettings();if(!S.settings.sound)stopVoice();});
 $('tglShareVoices').addEventListener('click',()=>{S.settings.shareVoices=!shareVoicesOn();store.save();refreshSettings();
   const o=G.online; if(o&&o.session){ o.session.setVoiceShare(shareVoicesOn()).then(()=>vpResync()); }});
@@ -5222,6 +5288,7 @@ $('btnReset').addEventListener('click',()=>{
 $('voiceFile').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   const actionId=recState.action;if(!actionId)return;
+  if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('domino',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return;
   uploadValidate(f).then(r=>{
     if(!r.ok){recMsg(r.msg);return;}
     recState.pending={action:actionId,blob:f,dur:r.dur,name:f.name||'',url:customURLMake(f)};
@@ -5335,7 +5402,7 @@ async function joinRoomFlow(code,nickOverride){
   }catch(e){ toast('⚠️ '+(e.message||'Não consegui entrar')); G.online=null; }
   setOnlineBusy(false);
 }
-function enterLobby(){ showScreen('lobby'); renderLobby(); maybeStartVoice(); vpFetchRtdb(); if(onlineIsHost())vpPublishRtdb(); vpRenderLobbyNote(); }
+function enterLobby(){ try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS */ showScreen('lobby'); renderLobby(); maybeStartVoice(); vpFetchRtdb(); if(onlineIsHost())vpPublishRtdb(); vpRenderLobbyNote(); }
 function renderLobby(){
   const o=G.online; if(!o)return; const s=o.session, meta=s.meta;
   if(o.is4){ renderLobby4(); return; }
@@ -5471,7 +5538,7 @@ function onlineActionFx(la,isDeal){
   const o=G.online, s=o.session, pub=s.pub, mine=la.seat===s.mySeat;
   if(la.type==='deal'){
     sfxDeal(); $('pop').classList.remove('on');
-    if(pub.round===1){ G.starsBefore=totalStars(); OU.matchCounted=false; }
+    if(pub.round===1){ G.starsBefore=totalStars(); OU.matchCounted=false; /* RESENHA-HOOKS */ RH.track('domino','match_played'); }
     if(G.st.turn===0){ setTurnTxt(G.st.forcedTileId!=null?'Você começa com a maior carroça! 🀄':'Você começa! Joga qualquer pedra 👆'); if(G.st.forcedTileId!=null)toast('Maior carroça começa! 🀄'); }
     else { const sn=o.is4?s.seatName(pub.turn):o.oppName; setTurnTxt(sn+' começa...'); bubble(onlineViewIdx(pub.turn),G.st.forcedTileId!=null?'Maior carroça é minha! 🀄':'Eu começo! 😏'); }
     return;
@@ -5563,6 +5630,8 @@ function onlineMatchEndFx(pub){
   G.busy=true; showActionBtns(false,false);
   if(!OU.matchCounted){
     OU.matchCounted=true;
+    /* RESENHA-HOOKS */ if(won)RH.track('domino','match_win');
+    try{if(window.ResenhaAds)ResenhaAds.noteResult('domino',won);}catch(e){} /* ADS */
     if(won){ S.records.wins++; bumpCounter('totalWins'); if(!o.is4&&pub.scores[1-s.mySeat]===0)bumpCounter('shutout'); if(o.is4&&pub.mode==='duplas'&&pub.scores[1-(s.mySeat%2)]===0)bumpCounter('shutout'); }
     else S.records.losses++;
     store.save(); syncSharedStats(won);
@@ -5582,10 +5651,14 @@ function showOnlineMatchPop(pub){
     '<p class="scoreLine">'+onlineScoreTxt()+'</p>'+
     '<p>⭐ Estrelas: '+totalStars()+' / 36'+(gained>0?(' (+'+gained+' nessa partida!)'):'')+'</p>'+
     '<p>🏆 Partidas: '+S.records.wins+'V – '+S.records.losses+'D</p><p id="popReadyNote" style="font-size:14px"></p>'+
+    
     '<div class="popBtns"><button class="bigbtn" id="popRematchOnline" type="button">🔁 REVANCHE</button>'+
+    '<button class="bigbtn" id="popShareOnline" type="button">📲 COMPARTILHAR RESULTADO</button>'+ /* RESENHA-SHARE */
     '<button class="bigbtn alt" id="popMenuOnline2" type="button">SAIR DA SALA</button></div>';
   $('pop').classList.add('on');
   $('popRematchOnline').addEventListener('click',function(){ this.disabled=true; this.textContent='⏳ Aguardando o amigo…'; s.readyNext().catch(function(){}); });
+  /* RESENHA-SHARE: cartão de resultado + revanche em sala nova */
+  var _rsBtn=$('popShareOnline'); if(_rsBtn)_rsBtn.addEventListener('click',function(){ if(window.ResenhaShare)ResenhaShare.card({game:'domino-do-boteco',title:(won?'🏆 VOCÊ VENCEU!':'😢 VOCÊ PERDEU...'),scoreText:onlineScoreTxt(),roomCode:s.code,online:true}); });
   $('popMenuOnline2').addEventListener('click',function(){ onlineLeaveToMenu('menu'); });
   updateReadyNote();
 }
@@ -5662,6 +5735,7 @@ function onlinePause(){
    já é sala encerrada. */
 function onlineCleanupLeave(clearSession){
   const o=G.online; if(!o)return false;
+  try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS: cleanup compartilhado limpa o flag online */
   clearTimers(); stopVoice();
   if(o.voice){ try{ o.voice.hangup(); }catch(e){} }
   if(OU.woTimer){ clearInterval(OU.woTimer); OU.woTimer=null; }
@@ -5677,6 +5751,7 @@ function onlineCleanupLeave(clearSession){
   return true;
 }
 function onlineLeaveToMenu(target,opts){
+  try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS */
   onlineCleanupLeave(!!(opts&&opts.clearSession));
   navExitTo(target||'menu');
 }
@@ -5911,8 +5986,38 @@ function showOwnEmote(v){ const el=$('ownEmote'); el.textContent=v; el.classList
   $('muteBtn').addEventListener('click',function(){ const o=G.online; if(o&&o.voice){ o.voice.setMuted(!o.voice.muted); renderVoiceState(); } });
   $('tglOpenMic').addEventListener('click',function(){ S.settings.openMic=!S.settings.openMic; store.save(); refreshSettings();
     if(G.online&&G.online.voice){ G.online.voice.setOpenMic(!!S.settings.openMic); renderVoiceState(); } });
-  const salaParam=new URLSearchParams(location.search).get('sala');
-  if(salaParam){ $('codeInput').value=salaParam.toUpperCase().slice(0,4); enterOnline(); }
+  /* RESENHA-SHARE: revanche cria sala nova pelo fluxo real (createRoomFlow) */
+  window.ResenhaShareHooks=window.ResenhaShareHooks||{};
+  window.ResenhaShareHooks.createRoom=function(game){ return (async function(){
+    if(G.online){ onlineCleanupLeave(true); await new Promise(function(r){setTimeout(r,500);}); } /* RESENHA-SHARE: espera a saída da sala antiga assentar */
+    enterOnline();
+    await createRoomFlow();
+    var code=G.online&&G.online.session&&G.online.session.code;
+    if(!code)throw new Error('Não consegui criar a sala 😕');
+    return code;
+  })(); };
+  /* RESENHA-SHARE: deep link ?sala=/#sala= — preenche, entra sozinho quando
+     o nome estiver pronto e limpa o parâmetro da URL depois de consumir */
+  (function(){
+    if(!window.ResenhaShare)return;
+    var dl=ResenhaShare.readSalaParam(); if(!dl)return;
+    ResenhaShare.stripSalaParam();
+    enterOnline();
+    if(!dl.valid){ toast('Link de sala inválido 😕 Confere o código!'); return; }
+    $('codeInput').value=dl.code;
+    var joined=false;
+    var tryJoin=function(){
+      if(joined)return;
+      if(!$('nickInput').value.trim()){ toast('Coloca teu nome pra entrar na sala '+dl.code+' 👤'); $('nickInput').focus(); return; }
+      joined=true;
+      (async function(){
+        try{ var tr=makeOnlineTransport(); await tr.signIn(); var peek=await tr.get('rooms/'+dl.code+'/meta'); if(!peek.value){ toast('Esse link de sala não vale mais 😕 A sala não existe ou já foi encerrada.'); return; } }catch(e){}
+        joinRoomFlow(dl.code);
+      })();
+    };
+    if($('nickInput').value.trim())tryJoin();
+    else{ toast('Coloca teu nome pra entrar na sala '+dl.code+' 👤'); var onNick=function(){ if($('nickInput').value.trim()){ $('nickInput').removeEventListener('input',onNick); tryJoin(); } }; $('nickInput').addEventListener('input',onNick); }
+  })();
 })();
 </script>
 <script>

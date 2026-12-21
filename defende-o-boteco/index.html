@@ -7,6 +7,58 @@
 <meta name="theme-color" content="#17102b">
 <!-- MONETIZACAO FASE1: anuncios + fichas (modulo compartilhado do hub) -->
 <script src="../resenha-ads.js"></script>
+<!-- RESENHA-HOOKS: módulos de retenção/share (inline no test build) -->
+<script src="../resenha-retention.js"></script>
+<script src="../resenha-share.js"></script>
+<script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
+window.RH=window.RH||(function(){
+  function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
+  function hasDouble(){return !!(window.ResenhaAds&&typeof window.ResenhaAds.doubleLevelReward==='function');}
+  function hasShare(){return !!(window.ResenhaShare&&typeof window.ResenhaShare.card==='function');}
+  function wireDouble(btn,stars,opts){
+    if(!btn)return;
+    if(!hasDouble()||!(stars>0)){btn.style.display='none';return;}
+    btn.style.display='';btn.disabled=false;btn.textContent='2× fichas 📺';
+    btn.onclick=function(){
+      btn.disabled=true;btn.textContent='Carregando…';
+      var done=function(ok){if(ok){btn.textContent='Dobrado ✓';btn.disabled=true;}else{btn.disabled=false;btn.textContent='2× fichas 📺';}};
+      try{
+        var p=window.ResenhaAds.doubleLevelReward(stars,{game:(opts&&opts.game)||'',levelKey:(opts&&opts.levelKey)});
+        if(p&&typeof p.then==='function')p.then(function(r){done(!!(r&&(r.ok===true||r===true||r.fichas>0)));},function(){done(false);});
+        else done(!!p);
+      }catch(_){done(false);}
+    };
+  }
+  function wireShare(btn,opts){
+    if(!btn)return;
+    if(!hasShare()){btn.style.display='none';return;}
+    btn.style.display='';
+    btn.onclick=function(){try{window.ResenhaShare.card(opts);}catch(_){}};
+  }
+  function btnsHtml(prefix,showDouble){
+    return '<div class="rh-btns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px">'
+      +(showDouble?'<button type="button" class="bigbtn rh-double" id="'+prefix+'Double" style="min-height:44px">2× fichas 📺</button>':'')
+      +'<button type="button" class="bigbtn alt rh-share" id="'+prefix+'Share" style="min-height:44px">📸 Compartilhar</button></div>';
+  }
+  function wire(prefix,opts){wireDouble(document.getElementById(prefix+'Double'),opts.stars||0,opts);wireShare(document.getElementById(prefix+'Share'),opts);}
+  /* Defende (Phaser/canvas): botões DOM fixos sob o painel de vitória */
+  function defendeShow(stars,scoreText){
+    var el=document.getElementById('rh-defende-btns');
+    if(!el){
+      el=document.createElement('div');el.id='rh-defende-btns';
+      el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+      el.innerHTML='<button type="button" id="rhDefDouble" style="min-height:48px;padding:12px 18px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 17px system-ui,sans-serif;cursor:pointer">2× fichas 📺</button>'
+        +'<button type="button" id="rhDefShare" style="min-height:48px;padding:12px 18px;border:3px solid #14532d;border-radius:16px;background:linear-gradient(#7be495,#22c55e);color:#052e16;font:800 17px system-ui,sans-serif;cursor:pointer">📸 Compartilhar</button>';
+      document.body.appendChild(el);
+    }
+    el.style.display='flex';
+    wireDouble(document.getElementById('rhDefDouble'),stars,{game:'defende',levelKey:window.__DEFENDE_FASE});
+    wireShare(document.getElementById('rhDefShare'),{game:'defende',title:'Defende o Boteco',scoreText:scoreText,stars:stars});
+  }
+  function defendeHide(){var el=document.getElementById('rh-defende-btns');if(el)el.style.display='none';}
+  return {track:track,hasDouble:hasDouble,hasShare:hasShare,wireDouble:wireDouble,wireShare:wireShare,btnsHtml:btnsHtml,wire:wire,defendeShow:defendeShow,defendeHide:defendeHide};
+})();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Defende o Boteco — Resenha Games">
 <meta property="og:description" content="Defensores de verdade jogando garrafa: não deixa ninguém beber fiado no Bar do Zé!">
@@ -471,10 +523,11 @@ class Cena extends Phaser.Scene {
     this.cameras.main.fadeIn(300, 11, 6, 24);
     const f = FASES[idx];
     this.estado = "jogo";
+    /* RESENHA-HOOKS */ RH.track('defende','played'); RH.defendeHide();
     this.faseIdx = idx; this.fase = f;
     this.tampinhas = f.tampinhas; this.vidas = f.vidas; this.vidasMax = f.vidas;
     this.onda = 0; this.emOnda = false; this.pausado = false; this.velocidade = 1;
-    this._adsRetries = 0; /* MONETIZACAO FASE1: continuacoes (+1 vida) desta tentativa */
+    this._adsRetries = 0; /* MONETIZACAO FASE1 */ if (window.ResenhaAds) ResenhaAds.resetRevives("defende", idx); /* ADS */
     this.inimigos = []; this.torres = []; this.projeteis = [];
     this.filaSpawn = []; this.spawnTimer = 0; this.falaTimer = 2;
     this.selecionada = "tiao"; this.torreAberta = null;
@@ -829,6 +882,7 @@ class Cena extends Phaser.Scene {
     // fim da onda
     if (this.emOnda && !this.filaSpawn.length && !this.inimigos.length && this.estado === "jogo") {
       this.emOnda = false;
+      /* RESENHA-HOOKS */ RH.track('defende','wave_clear');
       if (this.onda >= 10) { this.vitoria(); return; }
       const bonus = 20 + this.onda * 2;
       this.tampinhas += bonus;
@@ -889,6 +943,7 @@ class Cena extends Phaser.Scene {
     if (this.vidas <= 0) this.derrota();
   }
   painelFim(titulo, linhas, estrelas, botoes) {
+    /* RESENHA-HOOKS */ RH.defendeHide();
     this.estado = "fim";
     const c = this.add.container(W / 2, H / 2).setDepth(2000);
     this._painelFimC = c; /* MONETIZACAO FASE1: referencia pra fechar o painel ao continuar com +1 vida */
@@ -913,7 +968,8 @@ class Cena extends Phaser.Scene {
     if (estrelas > (this.save.stars[this.faseIdx] || 0)) this.save.stars[this.faseIdx] = estrelas;
     /* MONETIZACAO FASE1: fichas por estrela nova + intersticial so na tela de vitoria da fase */
     try { if (window.Fichas) Fichas.awardStars("defende", this.faseIdx, estrelas); } catch (e) {}
-    try { if (window.ResenhaAds) { ResenhaAds.levelCompleted("defende"); setTimeout(() => { try { if (this.estado === "fim") ResenhaAds.interstitial("defende", "defende-entre-fases"); } catch (e) {} }, 900); } } catch (e) {}
+    /* RESENHA-HOOKS */ RH.track('defende','level_win'); RH.track('defende','stars',estrelas);
+    try { if (window.ResenhaAds) { ResenhaAds.levelCompleted("defende", this.faseIdx); setTimeout(() => { try { if (this.estado === "fim") ResenhaAds.interstitial("defende", "defende-entre-fases"); } catch (e) {} }, 900); } } catch (e) {}
     gravarSave(this.save);
     gravarStatsCompartilhadas(this.save, true);
     Som.vitoria();
@@ -926,8 +982,10 @@ class Cena extends Phaser.Scene {
       "🍾 Sobraram " + this.vidas + "/" + this.vidasMax + " garrafas no estoque.",
       estrelas === 3 ? "Defesa perfeita, rapaz! 🍺" : "Dá pra defender melhor e pegar 3 estrelas!"
     ], estrelas, botoes);
+    /* RESENHA-HOOKS */ window.__DEFENDE_FASE=this.faseIdx; RH.defendeShow(estrelas, "Defendi o boteco com " + this.vidas + "/" + this.vidasMax + " garrafas e " + estrelas + "★!");
   }
   derrota() {
+    try { if (window.ResenhaAds) ResenhaAds.noteResult("defende", false); } catch (e) {} /* ADS */
     gravarStatsCompartilhadas(this.save, false);
     Som.derrota();
     this.painelFim("😱 O BAR FALIU!", [
@@ -953,8 +1011,8 @@ class Cena extends Phaser.Scene {
       b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:60;padding:14px 22px;min-height:48px;border:3px solid #7a3c00;border-radius:16px;background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00;font:800 18px 'Baloo 2',system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.5);cursor:pointer";
       b.addEventListener("click", () => {
         if (!window.ResenhaAds) return;
-        ResenhaAds.offerReward({
-          placement: "defende-vida", fichasCost: 30,
+        ResenhaAds.reviveOffer("defende", this.faseIdx, 30, { /* ADS: 1o fichas-ou-ad, 2o so anuncio */
+          placement: "defende-vida",
           title: "O bar faliu! 😱",
           rewardLabel: "Continua a onda " + this.onda + " com +1 garrafa no estoque, mantendo teus defensores e tampinhas.",
           onReward: () => this._adsContinue(),
@@ -977,7 +1035,7 @@ class Cena extends Phaser.Scene {
   }
 }
 
-new Phaser.Game({
+window.__DEFENDE_GAME = new Phaser.Game({ /* RESENHA-HOOKS: handle p/ testes */
   type: Phaser.AUTO,
   parent: "game",
   width: W, height: H,

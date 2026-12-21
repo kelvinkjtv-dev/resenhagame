@@ -1070,24 +1070,25 @@
         </div>
       </section>
 
-      <section class="fichas-mission" id="fichas-mission" aria-live="polite" aria-label="Missão diária de fichas">
-        <div class="fichas-mission-head">
-          <div>
-            <div class="fichas-mission-kicker">Missão de hoje <span class="fichas-streak" id="fichas-streak">🔥 0 dias</span></div>
-            <h2 class="fichas-mission-title">Jogue 3 jogos diferentes → +50 fichas</h2>
-            <p class="fichas-mission-sub" id="fichas-mission-sub">Abre 3 jogos diferentes hoje pra garantir as fichas.</p>
-          </div>
-          <div class="fichas-mission-score">
-            <strong id="fichas-progress">0/3</strong>
-            <div class="fichas-track" aria-hidden="true"><div class="fichas-fill" id="fichas-fill"></div></div>
-          </div>
-        </div>
-        <div class="fichas-games" id="fichas-games" aria-label="Jogos abertos hoje"></div>
-        <div class="fichas-mission-foot">
+      <section class="retencao-hub" aria-label="Prêmio do dia, missões e loja">
+        <div id="resenha-retention-mount"></div>
+        <div class="hub-fichas-row">
           <div id="hub-fichas-btn"></div>
-          <span class="fichas-done-msg" id="fichas-done-msg" hidden>✓ +50 fichas garantidas hoje!</span>
+          <div id="resenha-loja-mount"></div>
         </div>
       </section>
+      <style>
+        .retencao-hub { margin-top: 6px; }
+        .hub-fichas-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; margin-top: 8px; }
+        .hub-fichas-row > div { display: flex; }
+        .hub-fichas-row button { min-height: 48px; }
+        @media (max-height: 500px) {
+          .retencao-hub { display: flex; gap: 8px; align-items: stretch; margin-top: 3px; }
+          #resenha-retention-mount { flex: 1 1 auto; min-width: 0; }
+          .hub-fichas-row { margin-top: 0; flex: none; }
+          .hub-fichas-row button { min-height: 44px; }
+        }
+      </style>
 
       <section class="games" id="games" aria-label="Jogos"></section>
 
@@ -1686,6 +1687,11 @@
       });
     </script>
     <script src="resenha-ads.js"></script>
+    <script src="resenha-retention.js"></script>
+    <script src="resenha-share.js"></script>
+    <script src="resenha-loja.js"></script>
+    <script src="resenha-vozes-gate.js"></script>
+    <script>try{var __loja=new URLSearchParams(location.search).get("loja");if(__loja&&window.ResenhaLoja&&ResenhaLoja.open){setTimeout(function(){ResenhaLoja.open(__loja);},350);}}catch(e){}</script>
     <script>
       /* MONETIZACAO FASE1 — saldo de fichas, missao diaria (3 jogos
          diferentes = +50 fichas, 1x/dia, com sequencia de dias),
@@ -1768,6 +1774,7 @@
           renderChip();
         }
         function grantIfDone() {
+          return false; /* RETENCAO: missao antiga (3 jogos -> +50) substituida pelas missoes do resenha-retention.js */
           if (!window.Fichas) return false;
           if (state.claimed || state.games.length < META) return false;
           state.streak = computeStreak(state.lastDone, state.streak, todayStr());
