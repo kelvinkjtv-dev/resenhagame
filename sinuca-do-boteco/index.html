@@ -250,6 +250,39 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #forceBar:active{cursor:grabbing}
 #forceBar.locked{opacity:.38}
+/* efeito na branca (Kelvin 22/12): botao + bola grande p/ escolher contato */
+#btnSpin{position:absolute;left:10px;bottom:10px;z-index:9;min-height:48px;padding:8px 14px;
+  border-radius:999px;border:2px solid rgba(255,179,64,.85);background:rgba(20,8,0,.82);
+  color:#ffe9c4;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#btnSpin.locked{opacity:.38}
+#spinMini{position:relative;width:26px;height:26px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,#fff,#e8e2d4 70%,#cfc6b2);border:2px solid rgba(20,8,0,.6)}
+#spinMiniDot{position:absolute;width:7px;height:7px;border-radius:50%;background:#e03131;
+  left:50%;top:50%;transform:translate(-50%,-50%)}
+#spinPop{position:fixed;inset:0;background:rgba(4,10,6,.72);display:none;align-items:center;
+  justify-content:center;z-index:35;padding:16px}
+#spinPop.on{display:flex}
+#spinCard{background:linear-gradient(#2b1608,#1a0d04);border:3px solid #ffb340;border-radius:24px;
+  padding:18px;width:min(92vw,360px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#spinCard h2{font-family:"Baloo 2",sans-serif;color:#ffd94d;margin:0 0 4px;font-size:24px}
+#spinCard p{color:#ffe9c4;font-weight:700;margin:4px 0 10px;font-size:14px}
+#spinBallWrap{position:relative;width:min(64vw,240px);height:min(64vw,240px);margin:0 auto}
+#spinBall{position:absolute;inset:0;border-radius:50%;touch-action:none;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#ffffff,#f1ead9 55%,#cfc6b2 85%,#a89a7d);
+  border:3px solid rgba(20,8,0,.55);box-shadow:inset -14px -18px 34px rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.55)}
+#spinBall::before,#spinBall::after{content:"";position:absolute;background:rgba(20,8,0,.18)}
+#spinBall::before{left:50%;top:6%;bottom:6%;width:2px;transform:translateX(-50%)}
+#spinBall::after{top:50%;left:6%;right:6%;height:2px;transform:translateY(-50%)}
+#spinDot{position:absolute;width:26px;height:26px;border-radius:50%;background:#e03131;
+  border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6);left:50%;top:50%;
+  transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.spinLbl{position:absolute;color:#ffcf87;font-weight:800;font-size:12px;pointer-events:none;z-index:2}
+#spinName{color:#ffd94d;font-weight:800;font-size:17px;min-height:24px;margin-top:8px}
+.spinBtns{display:flex;gap:10px;margin-top:12px}
+.spinBtns button{flex:1;min-height:48px;border-radius:14px;border:2px solid #ffb340;
+  background:rgba(0,0,0,.45);color:#ffe9c4;font-weight:800;font-size:15px}
+.spinBtns button.main{background:linear-gradient(#ffd94d,#ff9d1c);color:#4a1e00}
 #forceTrack{position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);
   border-radius:999px;border:2px solid rgba(20,8,0,.75);
   background:linear-gradient(180deg,#37b24d,#ffd94d 55%,#e03131);
@@ -530,6 +563,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
     <div id="voiceCap"></div>
     <div id="emoteFloatOpp" class="emoteFloat"></div>
     <div id="emoteFloatMe" class="emoteFloat"></div>
+    <button id="btnSpin" type="button" aria-label="Efeito na bola branca">🎯 Efeito<span id="spinMini"><span id="spinMiniDot"></span></span></button>
     <div id="forceBar" role="slider" aria-label="Força da tacada: puxa pra baixo e solta pra tacar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
       <div id="forceTrack"></div>
       <div id="forceVal">50%</div>
@@ -547,6 +581,22 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   </div>
 </div>
 
+<div id="spinPop"><div id="spinCard">
+  <h2>🎯 Efeito na branca</h2>
+  <p>Toca onde o taco bate na bola</p>
+  <div id="spinBallWrap">
+    <div id="spinBall"></div><div id="spinDot"></div>
+    <span class="spinLbl" style="top:-2px;left:50%;transform:translateX(-50%)">empurrão</span>
+    <span class="spinLbl" style="bottom:-2px;left:50%;transform:translateX(-50%)">puxada</span>
+    <span class="spinLbl" style="left:-2px;top:50%;transform:translateY(-50%)">◀</span>
+    <span class="spinLbl" style="right:-2px;top:50%;transform:translateY(-50%)">▶</span>
+  </div>
+  <div id="spinName">Centro — sem efeito</div>
+  <div class="spinBtns">
+    <button id="spinReset" type="button">↩ Centro</button>
+    <button id="spinClose" class="main" type="button">Pronto ✓</button>
+  </div>
+</div></div>
 <div id="pop" class="pop"><div class="popCard" id="popCard"></div></div>
 <div id="toast"></div>
 <script src="assets/bola-1-0.js"></script>
@@ -602,19 +652,30 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <script src="assets/voz-ze-branca-0.js"></script>
 <script src="assets/voz-ze-errou-0.js"></script>
 <script src="assets/voz-ze-perdeu-0.js"></script>
+<script src="assets/voz-errou-kelvin-0.js"></script>
+<script src="assets/voz-derrota-kelvin-0.js"></script>
+<script src="assets/voz-quebrou-kelvin-0.js"></script>
+<script src="assets/voz-branca-kelvin-0.js"></script>
 <script>
 /* ================= CORE (física + regras + IA) — sem DOM ================= */
 const SINCore=(()=>{
 const TW=800,TH=400,R=11;
+/* Kelvin 22/12: bocas menores (era 20/18, facil demais). Captura = r+4
+   (19 canto / 17,5 meio); visual holeR=r+4 acompanha. */
 const POCKETS=[
- {x:0,y:0,r:20},{x:400,y:0,r:18},{x:800,y:0,r:20},
- {x:0,y:400,r:20},{x:400,y:400,r:18},{x:800,y:400,r:20}];
+ {x:0,y:0,r:15},{x:400,y:0,r:13.5},{x:800,y:0,r:15},
+ {x:0,y:400,r:15},{x:400,y:400,r:13.5},{x:800,y:400,r:15}];
 const COLORS={0:'#ffffff',1:'#f7b731',2:'#2d6cdf',3:'#e03131',4:'#7b2cbf',5:'#f76707',6:'#2b8a3e',7:'#8a3324',8:'#212529',9:'#f7b731',10:'#2d6cdf',11:'#e03131',12:'#7b2cbf',13:'#f76707',14:'#2b8a3e',15:'#8a3324'};
 const FRICTION=150, STOPV=6, CUSH_REST=0.78, BALL_REST=0.96, OBS_REST=0.72;
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
 const dist=(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1);
-function mkBall(n,x,y){return{n,x,y,vx:0,vy:0,active:true,cush:false,rollPhase:0,rollDir:0,rollDist:0};}
-function cloneBalls(bs){return bs.map(b=>({n:b.n,x:b.x,y:b.y,vx:b.vx,vy:b.vy,active:b.active,cush:false,rollPhase:b.rollPhase||0,rollDir:b.rollDir||0,rollDist:b.rollDist||0}));}
+function mkBall(n,x,y){return{n,x,y,vx:0,vy:0,active:true,cush:false,rollPhase:0,rollDir:0,rollDist:0,spinF:0,spinS:0,spinA:0};}
+function cloneBalls(bs){return bs.map(b=>({n:b.n,x:b.x,y:b.y,vx:b.vx,vy:b.vy,active:b.active,cush:false,rollPhase:b.rollPhase||0,rollDir:b.rollDir||0,rollDist:b.rollDist||0,spinF:b.spinF||0,spinS:b.spinS||0,spinA:b.spinA||0}));}
+/* Efeito (Kelvin 22/12): contato x=lateral (-1 esq..1 dir), y=vertical
+   (+1 em cima=empurrao/follow, -1 embaixo=puxada/draw). Raio clampado
+   em 0.8 (limite de miscue). Centro (0,0) = comportamento antigo exato. */
+function clampSpin(spin){let x=clamp((spin&&spin.x)||0,-1,1),y=clamp((spin&&spin.y)||0,-1,1);const m=Math.hypot(x,y);if(m>0.8){x*=0.8/m;y*=0.8/m;}return{x:x,y:y};}
+function applySpin(cue,angle,spin){const sp=clampSpin(spin);cue.spinF=sp.y;cue.spinS=sp.x;cue.spinA=angle;return sp;}
 function updateRoll(b,dx,dy){
   const d=Math.hypot(dx,dy);
   if(d<=0.0001)return;
@@ -659,12 +720,22 @@ function stepPhysics(balls,obs,dt,ev){
     let sp=Math.hypot(b.vx,b.vy);
     if(sp>0){
       const ns=Math.max(0,sp-FRICTION*dt);
-      if(ns<STOPV&&sp<40){b.vx=0;b.vy=0;}
+      if(ns<STOPV&&sp<40&&!(b.n===0&&Math.abs(b.spinF||0)>0.08)){b.vx=0;b.vy=0;}
       else{const k=ns/sp;b.vx*=k;b.vy*=k;}
+    }
+    if(b.n===0&&(b.spinF||b.spinS)){
+      const ca=Math.cos(b.spinA),sa=Math.sin(b.spinA);
+      /* puxada/empurrao: aceleracao ao longo da tacada (age antes e
+         principalmente depois do contato); lateral: curva suave */
+      b.vx+=(ca*b.spinF*540-sa*b.spinS*55)*dt;
+      b.vy+=(sa*b.spinF*540+ca*b.spinS*55)*dt;
+      b.spinF*=Math.exp(-dt*0.65);b.spinS*=Math.exp(-dt*0.5);
+      if(Math.abs(b.spinF)<0.02)b.spinF=0;
+      if(Math.abs(b.spinS)<0.02)b.spinS=0;
     }
     b.x+=b.vx*dt;b.y+=b.vy*dt;
     // caçapas: captura + funil suave na boca (bola perto da boca é guiada pra dentro)
-    const pk=nearPocket(b.x,b.y,18);
+    const pk=nearPocket(b.x,b.y,10);
     if(pk){
       const d=dist(b.x,b.y,pk.x,pk.y);
       if(d<pk.r+4||b.x<-8||b.x>TW+8||b.y<-8||b.y>TH+8){
@@ -675,14 +746,14 @@ function stepPhysics(balls,obs,dt,ev){
         ev.events.push({t:'pocket',n:b.n});
         continue;
       }
-      if(d>0.01){b.vx+=(pk.x-b.x)/d*750*dt;b.vy+=(pk.y-b.y)/d*750*dt;}
+      if(d>0.01){b.vx+=(pk.x-b.x)/d*420*dt;b.vy+=(pk.y-b.y)/d*420*dt;}
     }
     // tabelas (sem quicar dentro da boca da caçapa)
-    const mouth=nearPocket(b.x,b.y,18);
-    if(b.x<R&&b.vx<0&&!mouth){b.x=R;b.vx=-b.vx*CUSH_REST;if(Math.abs(b.vx)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vx)});}}
-    if(b.x>TW-R&&b.vx>0&&!mouth){b.x=TW-R;b.vx=-b.vx*CUSH_REST;if(Math.abs(b.vx)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vx)});}}
-    if(b.y<R&&b.vy<0&&!mouth){b.y=R;b.vy=-b.vy*CUSH_REST;if(Math.abs(b.vy)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vy)});}}
-    if(b.y>TH-R&&b.vy>0&&!mouth){b.y=TH-R;b.vy=-b.vy*CUSH_REST;if(Math.abs(b.vy)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vy)});}}
+    const mouth=nearPocket(b.x,b.y,10);
+    if(b.x<R&&b.vx<0&&!mouth){b.x=R;if(b.n===0&&b.spinS)b.vy-=b.spinS*95;b.vx=-b.vx*CUSH_REST;if(Math.abs(b.vx)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vx)});}}
+    if(b.x>TW-R&&b.vx>0&&!mouth){b.x=TW-R;if(b.n===0&&b.spinS)b.vy+=b.spinS*95;b.vx=-b.vx*CUSH_REST;if(Math.abs(b.vx)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vx)});}}
+    if(b.y<R&&b.vy<0&&!mouth){b.y=R;if(b.n===0&&b.spinS)b.vx+=b.spinS*95;b.vy=-b.vy*CUSH_REST;if(Math.abs(b.vy)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vy)});}}
+    if(b.y>TH-R&&b.vy>0&&!mouth){b.y=TH-R;if(b.n===0&&b.spinS)b.vx-=b.spinS*95;b.vy=-b.vy*CUSH_REST;if(Math.abs(b.vy)>18){b.cush=true;ev.events.push({t:'cushion',v:Math.abs(b.vy)});}}
     // obstáculos (vidro — copo/garrafa — quebra em QUALQUER contato e perde a fase)
     for(const o of obs){
       if(o.broken)continue;
@@ -727,6 +798,8 @@ function stepPhysics(balls,obs,dt,ev){
         if(vn<0){
           const imp=-(1+BALL_REST)*vn/2;
           a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;
+          if(a.n===0&&a.spinS){b.vx+=-ny*a.spinS*16;b.vy+=nx*a.spinS*16;}
+          if(b.n===0&&b.spinS){a.vx+=ny*b.spinS*16;a.vy+=-nx*b.spinS*16;}
           ev.events.push({t:'click',v:-vn,a:a.n,b:b.n});
           if(ev.firstHit===null){if(a.n===0)ev.firstHit=b.n;else if(b.n===0)ev.firstHit=a.n;}
         }
@@ -734,14 +807,14 @@ function stepPhysics(balls,obs,dt,ev){
     }
   }
 }
-function allStopped(balls){return balls.every(b=>!b.active||(b.vx===0&&b.vy===0));}
-function simulate(ballsIn,obs,angle,power01){
+function allStopped(balls){return balls.every(b=>!b.active||((b.vx===0&&b.vy===0)&&!(b.n===0&&Math.abs(b.spinF||0)>0.05)));}
+function simulate(ballsIn,obs,angle,power01,spin){
   const balls=cloneBalls(ballsIn);
   const cue=balls.find(b=>b.n===0);
   const ev={pocketed:[],scratch:false,firstHit:null,events:[],broke:null};
   if(!cue||!cue.active)return{balls,ev,time:0};
   const sp=speedOf(power01);
-  cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
+  cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;applySpin(cue,angle,spin);
   const dt=1/480;let t=0;
   while(t<16&&!allStopped(balls)){stepPhysics(balls,obs,dt,ev);t+=dt;}
   for(const b of balls){b.vx=0;b.vy=0;}
@@ -1238,7 +1311,7 @@ function simulateFrames(ballsIn,obs,angle,power01,opts){
      (medido: sem reforço o deslocamento médio era ~69px e o triângulo ficava
      quase fechado; com 1.65x vai a ~155px, parecido com a saída do Tião) */
   const sp=speedOf(power01)*((opts&&opts.breakShot)?1.65:1);
-  cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
+  cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;applySpin(cue,angle,opts&&opts.spin);
   const dt=1/480;let t=0,steps=0,evSeen=0;
   while(t<16&&!allStopped(balls)){
     stepPhysics(balls,obs,dt,ev);t+=dt;steps++;
@@ -1265,7 +1338,7 @@ function deserializeBalls(arr){
 }
 
 return{TW,TH,R,POCKETS,COLORS,clamp,dist,mkBall,cloneBalls,speedOf,stepPhysics,allStopped,
-  simulate,predictAim,directCandidates,bankCandidates,cueBankCandidates,powerFor,findFreeSpot,respot,updateRoll,
+  simulate,predictAim,clampSpin,applySpin,directCandidates,bankCandidates,cueBankCandidates,powerFor,findFreeSpot,respot,updateRoll,
   PHASES,startSolo,resolveSolo,starsFor,DIFFS,startMatch,legalTargets,resolveMatch,botChoose,gauss,pathClear,
   groupOf,rack15,startOnlineMatch,legalTargetsOnline,resolveOnline,nextOnlineRack,simulateFrames,ballsHash,serializeBalls,deserializeBalls};
 })();
@@ -2068,7 +2141,7 @@ function SinucaSession(transport,C,opts){
     if(st.phase==='shot'){
       stopTimer(); /* cronômetro só conta em aim/place — nunca durante a tacada */
       const pre=C.deserializeBalls(st.balls);
-      const sim=C.simulateFrames(pre,[],st.lastShot.angle,st.lastShot.power,{breakShot:!!st.breakShot});
+      const sim=C.simulateFrames(pre,[],st.lastShot.angle,st.lastShot.power,{breakShot:!!st.breakShot,spin:{x:st.lastShot.spinX||0,y:st.lastShot.spinY||0}});
       if(self._divergePx&&st.lastShot.by!==self.myUid){
         sim.balls.forEach(function(b){ b.x+=self._divergePx; });
       }
@@ -2450,20 +2523,21 @@ function SinucaSession(transport,C,opts){
     }); });
   };
   /* ----- tacada determinística ----- */
-  this.shoot=function(angle,power,auto){
+  this.shoot=function(angle,power,auto,spin){
     const st=self.state;
     if(!st||st.phase!=='aim'||!self.myTurn()) return Promise.reject(new Error('não é a sua vez'));
     if(busy||playing) return Promise.reject(new Error('aguardando a tacada anterior…'));
     busy=true;
     const pre=C.deserializeBalls(st.balls);
     const preHash=C.ballsHash(pre);
-    const sim=C.simulateFrames(pre,[],angle,power,{breakShot:!!st.breakShot});
+    const spn=auto?{x:0,y:0}:C.clampSpin(spin); /* timeout: efeito zero */
+    const sim=C.simulateFrames(pre,[],angle,power,{breakShot:!!st.breakShot,spin:spn});
     const m=matchFromState(st);
     m.balls=sim.balls;
     const outcome=C.resolveOnline(m,sim.ev);
     const phase=outcome.rackOver?'over':(outcome.foul?'place':'aim');
     const reason=outcome.rackOver?(outcome.early8?'early8':(outcome.scratch?'scratch8':'eight')):'';
-    const lastShot={by:self.myUid,angle:angle,power:power,preHash:preHash,auto:!!auto};
+    const lastShot={by:self.myUid,angle:angle,power:power,preHash:preHash,auto:!!auto,spinX:Math.round(spn.x*1000)/1000,spinY:Math.round(spn.y*1000)/1000};
     return self._mutate(function(cur){
       if(cur.phase!=='aim'||cur.turnUid!==self.myUid) return null;
       const pm=matchFromState(cur);
@@ -2819,11 +2893,13 @@ const VOICE_FILES={
   amigoErrou1:__AUD["assets/voz-amigo-errou1.mp3"],amigoErrou2:__AUD["assets/voz-amigo-errou2.mp3"],
   amigoErrou3:__AUD["assets/voz-amigo-errou3.mp3"],amigoErrou4:__AUD["assets/voz-amigo-errou4.mp3"],
   tirulipa1:__AUD["assets/voz-tirulipa-joga1.mp3"],tirulipa2:__AUD["assets/voz-tirulipa-joga2.mp3"],
-  risada1:__AUD["assets/voz-risada1.mp3"],risada2:__AUD["assets/voz-risada2.mp3"],aeee1:__AUD["assets/voz-aeee1.mp3"],aeee2:__AUD["assets/voz-aeee2.mp3"]};
+  risada1:__AUD["assets/voz-risada1.mp3"],risada2:__AUD["assets/voz-risada2.mp3"],aeee1:__AUD["assets/voz-aeee1.mp3"],aeee2:__AUD["assets/voz-aeee2.mp3"],
+  errouKelvin:__AUD["assets/voz-errou-kelvin.mp3"],derrotaKelvin:__AUD["assets/voz-derrota-kelvin.mp3"],
+  quebrouKelvin:__AUD["assets/voz-quebrou-kelvin.mp3"],brancaKelvin:__AUD["assets/voz-branca-kelvin.mp3"]};
 const VOICE_DUR={zeErrou:1.9,zeBranca:2.58,zePerdeu:2.77,
   tiaoVez:2.47,tiaoErrou:2.44,tiaoMato:2.17,risada1:1.51,risada2:1.34,aeee1:1.29,aeee2:1.23,
   amigoErrou1:1.89,amigoErrou2:2.28,amigoErrou3:2.26,amigoErrou4:3.55,
-  tirulipa1:3.79,tirulipa2:5.24};
+  tirulipa1:3.79,tirulipa2:5.24,errouKelvin:1.82,derrotaKelvin:3.24,quebrouKelvin:3.19,brancaKelvin:2.37};
 const voiceEls={},voiceBuffers={},voiceDecoding={},voicePrimed={},voicePriming={};
 let vCur=null,vPending=null,vSeqId=0;
 const vStats={wa:0,el:0,rejected:0,fallback:0,custom:0};
@@ -2872,11 +2948,11 @@ function primeVoices(){
     const el=voiceEl(key);if(el._vTok)return;
     voicePriming[key]=true;
     try{
-      el.volume=0;
+      el.muted=true;el.volume=0;
       const p=el.play();
-      const finish=ok=>{voicePriming[key]=false;try{el.pause();}catch(e){}try{el.currentTime=0;}catch(e){}try{el.volume=0.95;}catch(e){}if(ok)voicePrimed[key]=true;};
+      const finish=ok=>{voicePriming[key]=false;try{el.pause();}catch(e){}try{el.currentTime=0;}catch(e){}try{el.volume=0.95;}catch(e){}try{el.muted=false;}catch(e){}if(ok)voicePrimed[key]=true;};
       if(p&&p.then)p.then(()=>finish(true),()=>finish(false));else finish(true);
-    }catch(e){voicePriming[key]=false;try{el.volume=0.95;}catch(_){}}
+    }catch(e){voicePriming[key]=false;try{el.volume=0.95;}catch(_){}try{el.muted=false;}catch(_){}}
   });
 }
 function preloadVoices(){vSafe(()=>{Object.keys(VOICE_FILES).forEach(voiceEl);ensureVoiceBuffers();});}
@@ -2944,7 +3020,7 @@ function startVoiceKey(key,vol,id,idx,done){
     if(!el){finish(true);return;}
     el._vTok={id,idx,done:finish};
     try{el.currentTime=0;}catch(e){}
-    try{el.volume=(vol!=null?vol:0.95)*duckFactor;}catch(e){}
+    try{el.muted=false;}catch(e){}try{el.volume=(vol!=null?vol:0.95)*duckFactor;}catch(e){}
     if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
     const p=el.play();vStats.el++;if(custom)vStats.custom++;
     if(p&&p.then){p.then(()=>{if(!custom)voicePrimed[key]=true;},()=>{
@@ -3016,12 +3092,12 @@ if(document.addEventListener){
    "sinuca-boteco-voices" (chave "acao:slot"); sem IndexedDB, memória. */
 const ACTION_VOICES=[
   {id:'encacapou',emoji:'🎱',label:'Encaçapou',desc:'Quando você encaçapa uma bola',def:'Padrão: Tirulipa (2 cortes)'},
-  {id:'errou',emoji:'😅',label:'Errou',desc:'Quando a tacada não encaçapa nada',def:'Padrão: amigos zoando (4 falas)'},
-  {id:'quebrou',emoji:'💥',label:'Quebrou o vidro',desc:'Quando uma bola quebra o copo ou a garrafa',def:'Padrão: grito do Zé + risada'},
+  {id:'errou',emoji:'😅',label:'Errou',desc:'Quando a tacada não encaçapa nada',def:'Padrão: “Errou!” + amigos zoando'},
+  {id:'quebrou',emoji:'💥',label:'Quebrou o vidro',desc:'Quando uma bola quebra o copo ou a garrafa',def:'Padrão: risada do gato'},
   {id:'vitoria',emoji:'🏆',label:'Vitória',desc:'Quando você completa a fase ou vence o Tião',def:'Padrão: Tirulipa (2 cortes)'},
-  {id:'derrota',emoji:'😢',label:'Derrota',desc:'Quando acabam as tacadas ou o Tião vence',def:'Padrão: Zé lamentando + risada'},
+  {id:'derrota',emoji:'😢',label:'Derrota',desc:'Quando acabam as tacadas ou o Tião vence',def:'Padrão: som de derrota + risada'},
   {id:'tabela',emoji:'🏓',label:'Pela Tabela',desc:'Quando a bola alvo cai pela tabela',def:'Padrão: Tirulipa (2 cortes)'},
-  {id:'branca',emoji:'⚪',label:'Branca',desc:'Quando a bola branca cai na caçapa',def:'Padrão: Zé reclamando + risada'}];
+  {id:'branca',emoji:'⚪',label:'Branca',desc:'Quando a bola branca cai na caçapa',def:'Padrão: “Já entendi agora!” + risada'}];
 const ACTION_BY_ID={};ACTION_VOICES.forEach(a=>{ACTION_BY_ID[a.id]=a;});
 const MAX_CUSTOM_CLIPS=3,REC_MAX_S=6,UPLOAD_MAX_S=10,UPLOAD_MAX_BYTES=2*1024*1024;
 const customClips={},customBuffers={},customEls={},customDecoding={},customMemStore={};
@@ -3207,7 +3283,7 @@ function previewClip(id){
   decodeCustoms();
   return previewURL(c.url);
 }
-const DEFAULT_PREVIEW_KEY={encacapou:'tirulipa1',errou:'amigoErrou1',quebrou:'zeErrou',vitoria:'tirulipa2',derrota:'zePerdeu',tabela:'tirulipa1',branca:'zeBranca'};
+const DEFAULT_PREVIEW_KEY={encacapou:'tirulipa1',errou:'errouKelvin',quebrou:'quebrouKelvin',vitoria:'tirulipa2',derrota:'derrotaKelvin',tabela:'tirulipa1',branca:'brancaKelvin'};
 function previewDefault(actionId){
   const key=DEFAULT_PREVIEW_KEY[actionId];if(!key)return false;
   stopVoice();
@@ -3412,13 +3488,14 @@ customLoad();
 /* sequências de voz */
 const seqOito=()=>playActionVoice('encacapou',5,()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],5);});
 const seqTabela=()=>playActionVoice('tabela',4,()=>{const v=pickFromBag(pocketBag);voiceSeq([{play:v.keys}],4);});
-const seqBranca=()=>playActionVoice('branca',3,()=>voiceSeq([{play:['zeBranca']},{play:['risada1','risada2']}],3));
+const seqBranca=()=>playActionVoice('branca',3,()=>voiceSeq([{play:['brancaKelvin']},{play:['risada1','risada2']}],3));
 /* erro: amigos bêbados zoando — sorteio ponderado sem repetir a fala anterior */
-const MISS_VOICES=[
-  {key:'amigoErrou1',text:'Errou de novo, Zé!',speaker:'amigo',weight:3},
-  {key:'amigoErrou2',text:'Essa aí nem passou perto!',speaker:'amigo',weight:3},
-  {key:'amigoErrou3',text:'Tá vendo dobrado, é, Zé?',speaker:'amigo',weight:3},
-  {key:'amigoErrou4',text:'O taco tá torto ou é tu que tá torto?',speaker:'amigo',weight:3},
+const MISS_VOICES=[ /* Kelvin 22/12: "Errou!" dele é a principal do pool */
+  {key:'errouKelvin',text:'Errou!',speaker:'kelvin',weight:6},
+  {key:'amigoErrou1',text:'Errou de novo, Zé!',speaker:'amigo',weight:1},
+  {key:'amigoErrou2',text:'Essa aí nem passou perto!',speaker:'amigo',weight:1},
+  {key:'amigoErrou3',text:'Tá vendo dobrado, é, Zé?',speaker:'amigo',weight:1},
+  {key:'amigoErrou4',text:'O taco tá torto ou é tu que tá torto?',speaker:'amigo',weight:1},
   {key:'zeErrou',text:'Eita, passou longe!',speaker:'ze',weight:1}];
 let missBag=[],missLaughBag=[],lastMissKey=null;
 const missVoiceState={plays:0,laughs:0,history:[]};
@@ -3494,8 +3571,8 @@ const seqWin=()=>playActionVoice('vitoria',5,()=>{
   const v=pickFromBag(winBag);
   voiceSeq([{play:v.keys}],5);
 });
-const seqLose=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['zePerdeu']},{play:['risada1'],vol:0.45}],5));
-const seqQuebrou=()=>playActionVoice('quebrou',5,()=>voiceSeq([{play:['zeErrou']},{play:['risada1','risada2']}],5));
+const seqLose=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['derrotaKelvin']},{play:['risada1'],vol:0.45}],5));
+const seqQuebrou=()=>playActionVoice('quebrou',5,()=>voiceSeq([{play:['quebrouKelvin']}],5));
 const seqTiaoVez=()=>voiceSeq([{play:['tiaoVez']}],1);
 const seqTiaoErrou=()=>voiceSeq([{play:['tiaoErrou']}],2);
 const seqTiaoMato=()=>voiceSeq([{play:['tiaoMato']}],2);
@@ -3503,7 +3580,7 @@ const seqPlayerBeatsBot=()=>playActionVoice('vitoria',5,()=>{
   const v=pickFromBag(winBag);
   voiceSeq([{play:v.keys}],5);
 });
-const seqBotWins=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['zePerdeu']},{play:['aeee2','aeee1']}],5));
+const seqBotWins=()=>playActionVoice('derrota',5,()=>voiceSeq([{play:['derrotaKelvin']},{play:['aeee2','aeee1']}],5));
 </script>
 <script>
 /* ================= JOGO ================= */
@@ -3514,7 +3591,7 @@ let tableBG=null;
 const G={mode:'solo',solo:null,match:null,state:'menu',aim:0,aimTarget:0,power:0.5,
   ev:null,animT:0,botTimer:0,botAimAnim:null,ballInHand:false,bihValid:true,
   pocketFx:[],fx:[],breakTimer:0,breakType:null,countedWin:false,missStreak:0,tiaoVezCount:0,dragged:false,lastTime:0,
-  pull:{active:false,frac:0}};
+  pull:{active:false,frac:0},spin:{x:0,y:0}};
 function normAngle(a){while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a;}
 function angleDelta(to,from){return normAngle(to-from);}
 function setAim(angle,immediate){
@@ -5048,6 +5125,9 @@ function launchShot(){
   for(const b of curBalls())b.cush=false;
   const sp=C.speedOf(G.power);
   cue.vx=Math.cos(G.aim)*sp;cue.vy=Math.sin(G.aim)*sp;
+  const botShot=(G.mode==='match'&&G.match&&G.match.turn!=='player');
+  C.applySpin(cue,G.aim,botShot?{x:0,y:0}:G.spin);
+  if(!botShot)setSpin(0,0);
   sfxCue();
   G.state='rolling';
 }
@@ -5264,6 +5344,40 @@ function setForceHandle(frac){
   const h=$('forceHandle');if(h)h.style.transform='translate(-50%,'+y+'px)';
   const v=$('forceVal');if(v)v.style.transform='translateY('+(y+4)+'px)';
 }
+function spinLabel(sp){
+  const m=Math.hypot(sp.x,sp.y);
+  if(m<0.12)return'Centro — sem efeito';
+  const parts=[];
+  if(sp.y>0.25)parts.push('empurrão ⬆');else if(sp.y<-0.25)parts.push('puxada ⬇');
+  if(sp.x>0.25)parts.push('efeito direita ▶');else if(sp.x<-0.25)parts.push('efeito esquerda ◀');
+  return parts.join(' + ')||'Efeito leve';
+}
+function setSpin(x,y){
+  G.spin=C.clampSpin({x:x,y:y});
+  const d=$('spinDot'),md=$('spinMiniDot'),nm=$('spinName');
+  if(d){d.style.left=(50+G.spin.x*42)+'%';d.style.top=(50-G.spin.y*42)+'%';}
+  if(md){md.style.left=(50+G.spin.x*36)+'%';md.style.top=(50-G.spin.y*36)+'%';}
+  if(nm)nm.textContent=spinLabel(G.spin);
+}
+(function(){
+  const btn=$('btnSpin'),pop=$('spinPop'),ball=$('spinBall');
+  if(!btn||!pop||!ball)return;
+  btn.addEventListener('click',()=>{if(!canShootInput())return;audio();setSpin(G.spin.x,G.spin.y);pop.classList.add('on');});
+  $('spinClose').addEventListener('click',()=>pop.classList.remove('on'));
+  $('spinReset').addEventListener('click',()=>setSpin(0,0));
+  pop.addEventListener('click',e=>{if(e.target===pop)pop.classList.remove('on');});
+  let down=false;
+  const pick=e=>{
+    const r=ball.getBoundingClientRect();
+    const x=((e.clientX-r.left)/r.width)*2-1;
+    const y=-(((e.clientY-r.top)/r.height)*2-1);
+    setSpin(x,y);
+  };
+  ball.addEventListener('pointerdown',e=>{down=true;ball.setPointerCapture(e.pointerId);pick(e);e.preventDefault();});
+  ball.addEventListener('pointermove',e=>{if(down)pick(e);});
+  ball.addEventListener('pointerup',()=>{down=false;});
+  ball.addEventListener('pointercancel',()=>{down=false;});
+})();
 function canShootInput(){
   if(G.state!=='aim'||G.ballInHand)return false; // bolas rolando / bola na mao: travado
   if(G.mode==='match'&&G.match.turn!=='player')return false;
@@ -5276,6 +5390,7 @@ function syncForceBarLock(){
   if(locked===forceLockShown)return;
   forceLockShown=locked;
   const bar=$('forceBar');if(bar)bar.classList.toggle('locked',locked);
+  const sb=$('btnSpin');if(sb)sb.classList.toggle('locked',locked);
 }
 /* timeout no meio do gesto: cancela limpo (sem fantasma/ponteiro preso) — a
    tacada automatica amostra a tela depois: anguloMira e a forca como estao
@@ -6188,7 +6303,7 @@ function onlineBeginShot(){
   const o=G.online;if(!o)return;
   if(G.state!=='aim'||G.ballInHand||!o.session.myTurn())return;
   G.aim=G.aimTarget;
-  o.session.shoot(G.aim,G.power,false).catch(e=>{toast('⚠️ '+(e.message||'Tacada não confirmada'));});
+  o.session.shoot(G.aim,G.power,false,G.spin).catch(e=>{toast('⚠️ '+(e.message||'Tacada não confirmada'));});setSpin(0,0);
 }
 function onlineConfirmPlace(x,y){
   const o=G.online;if(!o)return;

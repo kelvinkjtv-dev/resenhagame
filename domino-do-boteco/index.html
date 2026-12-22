@@ -3784,10 +3784,10 @@ function primeVoices(){
   Object.keys(VOICE_FILES).forEach(key=>{
     if(voicePrimed[key]||voicePriming[key])return;
     const el=voiceEl(key);if(el._vTok)return;voicePriming[key]=true;
-    try{el.volume=0;const p=el.play();
-      const finish=ok=>{voicePriming[key]=false;try{el.pause();}catch(e){}try{el.currentTime=0;}catch(e){}try{el.volume=0.95;}catch(e){}if(ok)voicePrimed[key]=true;};
+    try{el.muted=true;el.volume=0;const p=el.play();
+      const finish=ok=>{voicePriming[key]=false;try{el.pause();}catch(e){}try{el.currentTime=0;}catch(e){}try{el.volume=0.95;}catch(e){}try{el.muted=false;}catch(e){}if(ok)voicePrimed[key]=true;};
       if(p&&p.then)p.then(()=>finish(true),()=>finish(false));else finish(true);
-    }catch(e){voicePriming[key]=false;try{el.volume=0.95;}catch(_){}}
+    }catch(e){voicePriming[key]=false;try{el.volume=0.95;}catch(_){}try{el.muted=false;}catch(_){}}
   });
 }
 function preloadVoices(){vSafe(()=>{Object.keys(VOICE_FILES).forEach(voiceEl);ensureVoiceBuffers();});}
@@ -3812,7 +3812,7 @@ function startVoiceKey(key,vol,id,idx,done){
     if(vCur&&vCur.id===id)vCur.nodes.push(src);src.start();vStats.wa++;if(custom||hostk)vStats.custom++;};
   if(AC&&AC.state==='running'&&buf){try{playWA();return;}catch(e){}}
   try{const el=custom?customEl(cid):(hostk?hostEl(cid):voiceEl(key));if(!el){finish(true);return;}
-    el._vTok={id,idx,done:finish};try{el.currentTime=0;}catch(e){}try{el.volume=vol!=null?vol:0.95;}catch(e){}
+    el._vTok={id,idx,done:finish};try{el.currentTime=0;}catch(e){}try{el.muted=false;}catch(e){}try{el.volume=vol!=null?vol:0.95;}catch(e){}
     if(vCur&&vCur.id===id&&vCur.els.indexOf(el)<0)vCur.els.push(el);
     const p=el.play();vStats.el++;if(custom||hostk)vStats.custom++;
     if(p&&p.then){p.then(()=>{if(!custom)voicePrimed[key]=true;},()=>{el._vTok=null;
