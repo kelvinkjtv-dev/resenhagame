@@ -8999,7 +8999,9 @@ function renderEntry(e){
 function showScreen(name,opts){
   opts=opts||{};
   var e=navEntryFor(name);
-  if(opts.replace) navReplaceEntry(e);
+  /* aba de mundo dentro de "fases" não é tela nova: troca a entrada,
+     senão o voltar desce aba por aba em vez de ir pro menu */
+  if(opts.replace||(name==="levels"&&navStack[navDepth]&&navStack[navDepth].screen==="levels")) navReplaceEntry(e);
   else if(!navSame(navStack[navDepth],e)) navPushEntry(e);
   renderScreen(name);
 }
@@ -9069,8 +9071,10 @@ function handlePop(st){
   if(navPending){ var p=navPending; navPending=null; applyNavPending(p,entry); return; }
   if(st.depth>=beforeDepth){ renderEntry(entry); return; } /* avançar / restaurar: só mostra */
   if(leaving==="playing"&&G.door&&G.door.state==="closed"){
-    /* na cena da porta a corrida nem começou: voltar vai pras fases */
-    if(entry.screen==="levels"){ renderEntry(entry); return; }
+    /* na cena da porta a corrida nem começou: voltar vai pra tela
+       anterior de verdade (fases ou menu; Infinito só tem o menu) */
+    if(entry.screen==="levels"||entry.screen==="menu"){ renderEntry(entry); return; }
+    if(G.endless){ unwindTo("menu"); return; }
     unwindTo("levels",mundoOf(Math.max(0,S.level))-1); return;
   }
   if(leaving==="playing"){

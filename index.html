@@ -1578,6 +1578,78 @@
       // Passada unica pronta: revela o hub ja com os valores reais.
       document.documentElement.classList.remove("rg-loading");
 
+      // ── Voltar do celular: um passo por camada ────────────────────────────
+      // Regra do Kelvin: o voltar fecha UMA tela por vez; o hub é a raiz.
+      // Os painéis dos módulos já cuidam do próprio passo (loja:
+      // {resenhaLoja}, retenção: {rrPanel}, compartilhar: {resenhaShare},
+      // modal de anúncio: {resenhaAdsModal}). Aqui ficam só os modais do
+      // próprio hub (perfil e instalar): abrir empilha um passo
+      // {resenhaHubModal, rgHubId}; voltar fecha só o modal do topo;
+      // fechar pelo ×/botão consome o passo (history.back), pra não sobrar
+      // passo morto em que o voltar não faz nada. Na raiz, sem modal, o
+      // voltar é o normal do navegador (sai do hub).
+      // Este listener é registrado ANTES dos módulos (script inline roda
+      // antes das tags deles): quando o voltar fecha um modal do hub, ele
+      // consome o evento pra camada de baixo (loja/retenção/anúncio) não
+      // fechar junto; quando o voltar pousa num modal do hub (a camada de
+      // cima fechou), ele não consome — quem fecha é o módulo de cima.
+      var voltarPilha = []; // [{ nome, id, fecharVisual }] — topo = último
+      var voltarSeq = 0;
+      function voltarAbrir(nome, fecharVisual) {
+        for (var i = 0; i < voltarPilha.length; i++) {
+          if (voltarPilha[i].nome === nome) return; // já aberto: sem passo duplicado
+        }
+        var id = ++voltarSeq;
+        voltarPilha.push({ nome: nome, id: id, fecharVisual: fecharVisual });
+        try { history.pushState({ resenhaHubModal: nome, rgHubId: id }, ""); } catch (e) { /* sem history: fecha pelo × */ }
+      }
+      function voltarFechar(nome) {
+        for (var i = voltarPilha.length - 1; i >= 0; i--) {
+          if (voltarPilha[i].nome !== nome) continue;
+          var camada = voltarPilha[i];
+          var ehTopo = i === voltarPilha.length - 1;
+          var estado = null;
+          try { estado = history.state; } catch (e) { /* segue sem estado */ }
+          if (ehTopo && estado && estado.rgHubId === camada.id) {
+            history.back(); // o popstate fecha o visual e tira da pilha
+          } else {
+            // Fechado por baixo de outra camada (ou sem passo nosso no
+            // topo): fecha o visual já; o passo dele, se sobrar no
+            // histórico, é pulado quando o voltar pousar nele.
+            voltarPilha.splice(i, 1);
+            camada.fecharVisual();
+          }
+          return;
+        }
+      }
+      window.addEventListener("popstate", function (event) {
+        var estado = event.state;
+        var pousouId = estado && estado.rgHubId;
+        if (pousouId) {
+          for (var i = voltarPilha.length - 1; i >= 0; i--) {
+            if (voltarPilha[i].id === pousouId) {
+              // Pousou num modal do hub ainda aberto: a camada de cima
+              // fechou com este voltar; este modal continua aberto.
+              return;
+            }
+          }
+          // Passo de um modal do hub já fechado pelo ×: pula ele, pra um
+          // toque no voltar fechar a próxima camada (ou sair), sem passo
+          // morto. Também impede o avançar de reabrir modal já fechado.
+          try { history.back(); } catch (e) { /* nada a pular */ }
+          return;
+        }
+        if (!voltarPilha.length) return; // raiz ou camada de módulo: não é nosso
+        var camada = voltarPilha.pop();
+        camada.fecharVisual();
+        // Um voltar = uma camada: a de baixo fica aberta.
+        try { event.stopImmediatePropagation(); } catch (e) { /* segue */ }
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape" || !voltarPilha.length) return;
+        voltarFechar(voltarPilha[voltarPilha.length - 1].nome); // só o topo
+      });
+
       // ── Meu perfil (resenha_profile: compartilhado com os jogos) ─────────
       var PROFILE_KEY = "resenha_profile";
       var AVATAR_EMOJIS = ["🍺","👵","🤵","🧓","🧺","💁‍♀️","😏","👴🏻","🧔","👩‍🍳","🎤","🎱","📣","🎣","🏍️","🥟"];
@@ -1650,13 +1722,18 @@
       });
       pintarPerfil();
       carregarAvatar(perfil.avatarId);
-      profileChip.addEventListener("click", function () { pintarPerfil(); carregarTodosAvatares(); profileModal.hidden = false; profileClose.focus(); });
-      function fecharPerfil() { if (!profileModal.hidden) { profileModal.hidden = true; profileChip.focus(); } }
+      profileChip.addEventListener("click", function () {
+        pintarPerfil(); carregarTodosAvatares();
+        if (!profileModal.hidden) return;
+        profileModal.hidden = false;
+        voltarAbrir("perfil", function () { profileModal.hidden = true; profileChip.focus(); });
+        profileClose.focus();
+      });
+      function fecharPerfil() { if (!profileModal.hidden) voltarFechar("perfil"); }
       profileClose.addEventListener("click", fecharPerfil);
       profileOk.addEventListener("click", function () { salvarPerfil(); fecharPerfil(); });
       nickInput.addEventListener("change", salvarPerfil);
       profileModal.addEventListener("click", function (event) { if (event.target === profileModal) fecharPerfil(); });
-      document.addEventListener("keydown", function (event) { if (event.key === "Escape") fecharPerfil(); });
       window.addEventListener("storage", function (event) {
         if (event.key === PROFILE_KEY) { perfil = lerPerfil(); pintarPerfil(); carregarAvatar(perfil.avatarId); }
       });
@@ -1690,13 +1767,17 @@
       });
 
       function abrirModal() {
+        if (!installModal.hidden) return;
         installModal.hidden = false;
+        voltarAbrir("instalar", function () {
+          installModal.hidden = true;
+          if (!installButton.hidden) installButton.focus();
+        });
         installClose.focus();
       }
       function fecharModal() {
         if (installModal.hidden) return;
-        installModal.hidden = true;
-        if (!installButton.hidden) installButton.focus();
+        voltarFechar("instalar");
       }
 
       installButton.addEventListener("click", function () {
@@ -1718,9 +1799,6 @@
       installOk.addEventListener("click", fecharModal);
       installModal.addEventListener("click", function (event) {
         if (event.target === installModal) fecharModal();
-      });
-      document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") fecharModal();
       });
     </script>
     <script src="resenha-ads.js"></script>

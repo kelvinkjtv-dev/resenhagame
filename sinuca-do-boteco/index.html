@@ -4842,6 +4842,7 @@ function navHome(){
 }
 function navBackOr(fallback){if(navStack.length>1)navBack();else show(fallback);}
 function onPopState(e){
+  if(e&&e.state&&e.state.ro)return; /* sentinela do modulo online: quem anda e ele (pulo transparente se enterrada) */
   if(window.ResenhaShare&&ResenhaShare.handlePopState&&ResenhaShare.handlePopState(e))return; /* RESENHA-SHARE: voltar fecha o painel de compartilhar */
   const st=e&&e.state;
   if(!st||typeof st.depth!=='number'){const prev=navTop();navStack.length=1;navStack[0]={screen:'menu',pop:null};applyEntry(navTop(),prev,true);return;}
@@ -5594,8 +5595,13 @@ function voltarParaOnline(){
   const ro=roMod();
   if(RO_OK&&ro&&ro.abrirTelaOnline){
     show('menu');
-    setTimeout(()=>{try{const p=ro.abrirTelaOnline();
-      if(p&&p.catch)p.catch(()=>show('online'));}catch(e){show('online');}},60);
+    /* espera o desenrolar da pilha assentar pra sentinela do modulo
+       nao brigar com a travessia do navHome */
+    let tentativas=0;
+    (function esperar(){ if((navStack.length<=1&&!navGoingHome)||++tentativas>20){
+        try{const p=ro.abrirTelaOnline();
+          if(p&&p.catch)p.catch(()=>show('online'));}catch(e){show('online');} return; }
+      setTimeout(esperar,50); })();
     return;
   }
   const abaixo=navStack[navStack.length-2];

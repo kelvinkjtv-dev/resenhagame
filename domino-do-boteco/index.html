@@ -4397,6 +4397,7 @@ function handleModalBack(){
   $('pop').classList.remove('on');
 }
 window.addEventListener('popstate',function(e){
+  if(e.state&&e.state.ro)return; /* sentinela do módulo online: quem anda é ele (pulo transparente se enterrada) */
   if(window.ResenhaShare&&ResenhaShare.handlePopState&&ResenhaShare.handlePopState(e))return; /* RESENHA-SHARE: voltar fecha o painel de compartilhar */
   const st=e.state;
   const target=(st&&st.dominoNav)?st.screen:null;
@@ -6145,8 +6146,12 @@ window.__dominoAbrirTelaOnline=function(){ abrirOverlayOnline(); };
 function sairParaTelaOnline(){
   onlineCleanupLeave(false);
   navExitTo('online');
-  /* sair da sala cai na tela online (plano 6.2), não no menu */
-  setTimeout(function(){ abrirOverlayOnline(); },60);
+  /* sair da sala cai na tela online (plano 6.2), não no menu; espera o
+     desenrolar da pilha assentar pra sentinela do módulo não brigar
+     com a travessia do pendingExit */
+  var tentativas=0;
+  (function esperar(){ if(NAV.pendingExit==null||++tentativas>20){ abrirOverlayOnline(); return; }
+    setTimeout(esperar,50); })();
 }
 /* ----- adaptador pro módulo ----- */
 function escolherModoPrivada(){
@@ -6238,7 +6243,19 @@ function initModuloOnline(){
   migrarNickAntigo();
   const m=moduloOnline();
   if(m&&typeof m.init==='function'){
-    try{ m.init({jogo:'domino',titulo:'Dominó do Boteco',cor:'#ffb340',adapter:adapterOnlineUnificado}); }
+    try{ m.init({jogo:'domino',titulo:'Dominó do Boteco',cor:'#ffb340',adapter:adapterOnlineUnificado,
+      /* fechar o lobby online = menu inicial (não a tela privada que
+         fica embaixo do overlay); em lobby/partida não mexe. Espera o
+         pouso da travessia da sentinela (state deixar de ser ro):
+         navExitTo no meio dela faria o handler daqui enfileirar um
+         go(-1) a mais e cair no hub. */
+      onFechar:function(){ var tentativas=0;
+        var esperar=function(){ if(NAV.cur!=='online')return;
+          var st=null; try{ st=history.state; }catch(e){}
+          if((!st||!st.ro)||++tentativas>20){ navExitTo('menu'); return; }
+          setTimeout(esperar,30); };
+        /* primeiro tick fora do popstate que fechou o overlay */
+        setTimeout(esperar,0); }}); }
     catch(e){ /* módulo quebrado não trava o jogo: privada continua */ }
   }
   atualizarSubOnlineMenu();

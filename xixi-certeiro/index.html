@@ -4457,7 +4457,8 @@ const NAV_OK = (() => { try { return !!(window.history && window.history.pushSta
 let navSeq = 0;
 let navStack = [];
 let navIdx = -1;
-let navExiting = false; // saída programática do jogo: não interceptar como "voltar" 
+let navExiting = false; // saída programática do jogo: não interceptar como "voltar"
+let navPendingPush = null; // destino empilhado limpo ao chegar no menu (unwind sem ancestral na pilha)
 function navEntry(screenName, extra) {
   return Object.assign({ rg: 1, n: ++navSeq, screen: screenName, popup: null }, extra || {});
 }
@@ -4496,7 +4497,14 @@ function navUnwindTo(screenName, planetId) {
       navIdx = i; renderEntry(e); return;
     }
   }
-  navPush(navEntry(screenName, screenName === "levels" ? { planet: planetId } : null));
+  /* destino fora da pilha (ex.: jogo aberto direto do menu): desce até o
+     menu e empilha o destino limpo — empilhar por cima deixaria a partida
+     embaixo e o voltar a ressuscitaria */
+  if (screenName === "menu" || navIdx <= 0) { navPush(navEntry(screenName, screenName === "levels" ? { planet: planetId } : null)); return; }
+  navPendingPush = navEntry(screenName, screenName === "levels" ? { planet: planetId } : null);
+  if (navCur() && navCur().screen === "game") navExiting = true;
+  if (NAV_OK) { try { window.history.go(-navIdx); return; } catch { /* ignore */ } }
+  navIdx = 0; const p = navPendingPush; navPendingPush = null; navPush(p);
 }
 function markTutorialSeen() {
   try { localStorage.setItem("xixi-tutorial-v2", "seen"); } catch { /* ignore */ }
@@ -4562,6 +4570,9 @@ window.addEventListener("popstate", (ev) => {
   if (idx < 0) { navStack = [entry]; navIdx = 0; renderEntry(entry); return; }
   const goingBack = idx < navIdx;
   const exiting = navExiting; navExiting = false;
+  if (navPendingPush && idx === 0) {
+    navIdx = 0; const p = navPendingPush; navPendingPush = null; navPush(p); return;
+  }
   /* voltar durante a partida (sem popup): abre a pausa, nunca sai */
   if (goingBack && !exiting && prev && prev.screen === "game" && !prev.popup &&
       screen === "game" && engine.status === "playing") {
@@ -4574,6 +4585,13 @@ window.addEventListener("popstate", (ev) => {
   if (goingBack && prev && prev.screen === "game" && prev.popup === "beer") {
     navIdx = idx;
     engine.awaitingBeer = false;
+    exitGame();
+    return;
+  }
+  /* voltar no resultado = sair pras fases (diário: menu), igual ao botão
+     "Fases" do popup — nunca cair na partida já encerrada, sem pausa */
+  if (goingBack && prev && prev.screen === "game" && prev.popup === "result") {
+    navIdx = idx;
     exitGame();
     return;
   }
