@@ -888,7 +888,49 @@ window.RH=window.RH||(function(){
 <script src="assets/a83.js"></script>
 <script src="assets/a84.js"></script>
 <script src="assets/a85.js"></script>
-<!-- a86–a128 (visual novo) carregam sob demanda via visChunk(): fora do caminho de abertura do menu -->
+<script src="assets/a86.js"></script>
+<script src="assets/a87.js"></script>
+<script src="assets/a88.js"></script>
+<script src="assets/a89.js"></script>
+<script src="assets/a90.js"></script>
+<script src="assets/a91.js"></script>
+<script src="assets/a92.js"></script>
+<script src="assets/a93.js"></script>
+<script src="assets/a94.js"></script>
+<script src="assets/a95.js"></script>
+<script src="assets/a96.js"></script>
+<script src="assets/a97.js"></script>
+<script src="assets/a98.js"></script>
+<script src="assets/a99.js"></script>
+<script src="assets/a100.js"></script>
+<script src="assets/a101.js"></script>
+<script src="assets/a102.js"></script>
+<script src="assets/a103.js"></script>
+<script src="assets/a104.js"></script>
+<script src="assets/a105.js"></script>
+<script src="assets/a106.js"></script>
+<script src="assets/a107.js"></script>
+<script src="assets/a108.js"></script>
+<script src="assets/a109.js"></script>
+<script src="assets/a110.js"></script>
+<script src="assets/a111.js"></script>
+<script src="assets/a112.js"></script>
+<script src="assets/a113.js"></script>
+<script src="assets/a114.js"></script>
+<script src="assets/a115.js"></script>
+<script src="assets/a116.js"></script>
+<script src="assets/a117.js"></script>
+<script src="assets/a118.js"></script>
+<script src="assets/a119.js"></script>
+<script src="assets/a120.js"></script>
+<script src="assets/a121.js"></script>
+<script src="assets/a122.js"></script>
+<script src="assets/a123.js"></script>
+<script src="assets/a124.js"></script>
+<script src="assets/a125.js"></script>
+<script src="assets/a126.js"></script>
+<script src="assets/a127.js"></script>
+<script src="assets/a128.js"></script>
 <script src="assets/voz-bebado-0.js"></script>
 <script src="assets/voz-bike-0.js"></script>
 <script src="assets/voz-bode-fale-0.js"></script>
@@ -1977,7 +2019,7 @@ var BGM_MAX_GAIN=0.3,BGM_DUCK=0.45,BGM_MENU_F=0.65;
 var BGM_MAX_BYTES=8*1024*1024,BGM_MAX_S=900,BGM_MIN_S=2;
 var bgmGain=null,bgmSrcNode=null,bgmBufDefault=null,bgmBufCustom=null,bgmCustomMeta=null,bgmCurBuf=null;
 var bgmPlaying=false,bgmDucked=false,bgmStartedAt=0,bgmOffset=0,bgmDefaultLoading=false,bgmCustomLoaded=false;
-var bgmMem=null,bgmIdbPromise=null,bgmCustomGen=0; /* geração: invalida loads/decodes antigos quando uma música nova entra ou é removida */
+var bgmMem=null,bgmIdbPromise=null;
 function bgmBus(ac){ if(!bgmGain){ bgmGain=ac.createGain(); bgmGain.gain.value=0; bgmGain.connect(ac.destination); } return bgmGain; }
 function bgmTargetGain(){
   if(!S.settings.sound||!S.settings.music) return 0;
@@ -2085,39 +2127,29 @@ function bgmDecodeBlob(blob){
 function bgmLoadCustom(){
   if(bgmCustomLoaded) return;
   bgmCustomLoaded=true;
-  var gen=bgmCustomGen; /* se uma música nova entrar (ou a antiga sair) no meio, este load morre */
   var apply=function(rec){
-    if(gen!==bgmCustomGen) return;
     if(!rec||!rec.blob){ refreshBgmUI(); return; }
     bgmMem=rec; bgmCustomMeta={name:rec.name||"minha música",dur:rec.dur||0};
     bgmDecodeBlob(rec.blob).then(function(b){
-      if(gen!==bgmCustomGen) return; /* decode velho não sobrescreve a música nova */
       if(b){ bgmBufCustom=b; if(bgmCustomMeta) bgmCustomMeta.dur=b.duration; }
       refreshBgmUI(); bgmEnsure();
     });
   };
   bgmIdbReq("readonly",function(st){ return st.get("custom"); }).then(function(rec){
-    if(gen!==bgmCustomGen) return;
     if(rec) apply(rec); else if(bgmMem) apply(bgmMem); else refreshBgmUI();
-  }).catch(function(){ if(gen===bgmCustomGen) refreshBgmUI(); });
+  }).catch(function(){ refreshBgmUI(); });
 }
 function bgmSetCustom(file){
   /* valida (tamanho/formato/decode) e só troca se der certo — arquivo
      inválido mantém a música atual. Retorna Promise<{ok,msg}> */
   if(!file) return Promise.resolve({ok:false,msg:"Nenhum arquivo escolhido."});
   if(file.size>BGM_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 8 MB — manda uma versão menor."});
-  if(file.type&&file.type.indexOf("audio/")!==0&&!/\.(mp3|ogg|m4a)$/i.test(file.name||""))
+  if(file.type&&file.type.indexOf("audio/")!==0&&!/\\.(mp3|ogg|m4a)$/i.test(file.name||""))
     return Promise.resolve({ok:false,msg:"Isso não parece uma música 😕 Envia mp3, ogg ou m4a."});
-  var gen=++bgmCustomGen; /* esta tentativa manda: loads e tentativas anteriores viram obsoletos */
-  var fail=function(msg){ /* arquivo inválido mantém a música atual: religa o load da salva se ele foi invalidado */
-    if(gen===bgmCustomGen&&!bgmBufCustom){ bgmCustomLoaded=false; bgmLoadCustom(); }
-    return {ok:false,msg:msg};
-  };
   return bgmDecodeBlob(file).then(function(buf){
-    if(gen!==bgmCustomGen) return {ok:false,msg:"Troca substituída por outra música 🎧"};
-    if(!buf) return fail("Não consegui ler essa música 😕 Tenta outro arquivo (mp3, ogg ou m4a).");
-    if(buf.duration<BGM_MIN_S) return fail("Música curtinha demais ("+fmtDur(buf.duration)+") 😕 Manda uma com pelo menos "+BGM_MIN_S+"s.");
-    if(buf.duration>BGM_MAX_S) return fail("Música longa demais 😕 Máximo 15 min.");
+    if(!buf) return {ok:false,msg:"Não consegui ler essa música 😕 Tenta outro arquivo (mp3, ogg ou m4a)."};
+    if(buf.duration<BGM_MIN_S) return {ok:false,msg:"Música curtinha demais ("+fmtDur(buf.duration)+") 😕 Manda uma com pelo menos "+BGM_MIN_S+"s."};
+    if(buf.duration>BGM_MAX_S) return {ok:false,msg:"Música longa demais 😕 Máximo 15 min."};
     var rec={id:"custom",blob:file,name:file.name||"minha música",dur:buf.duration,ts:Date.now()};
     bgmMem=rec; bgmCustomMeta={name:rec.name,dur:buf.duration}; bgmBufCustom=buf; bgmCustomLoaded=true;
     S.settings.musicSrc="minha"; S.settings.music=true; store.save();
@@ -2128,8 +2160,6 @@ function bgmSetCustom(file){
   });
 }
 function bgmRemoveCustom(){
-  bgmCustomGen++; /* load/decode pendente não ressuscita a música removida */
-  bgmCustomLoaded=true;
   bgmMem=null; bgmBufCustom=null; bgmCustomMeta=null;
   if(S.settings.musicSrc==="minha"){ S.settings.musicSrc="padrao"; store.save(); }
   bgmOffset=0; bgmStop(false); bgmEnsure(); refreshBgmUI();
@@ -2453,46 +2483,30 @@ var VISIDX={bg1far:86,bg1mid:87,piso1:88,bg2far:89,bg2mid:90,piso2:91,
  caixasSom:116,carrinhoBagagem:117,carrinhoSorvete:118,catraca:119,cerca:120,
  engradado:121,fardo:122,guardaSol:123,malao:124,marquise:125,pilhaMalas:126,tetoOnibus:127};
 var VIS={};
-/* Chunks visuais 86–128 fora do boot: o <script> de cada um só baixa
-   quando o mundo/prop é pedido (visImg/visPreload) ou no pré-carregamento
-   ocioso depois do menu. Enquanto o chunk não chega, visReady() fica
-   falso e o desenho vetorial antigo cobre a tela; quando a imagem entra,
-   o onload invalida PX.staticKey e o cenário troca sozinho. */
-var VISCH={};
-function visChunk(n){
-  if(window.__A&&__A[n]) return Promise.resolve(true);
-  if(VISCH[n]) return VISCH[n];
-  VISCH[n]=new Promise(function(res){
-    var sc=document.createElement("script");
-    sc.src="assets/a"+n+".js";
-    sc.onload=function(){ res(!!(window.__A&&__A[n])); };
-    sc.onerror=function(){ delete VISCH[n]; res(false); };
-    document.head.appendChild(sc);
-  });
-  return VISCH[n];
-}
-function visChunks(list){ return Promise.all(list.map(visChunk)); }
-function visWorldChunks(m){ return [VISIDX["bg"+m+"far"],VISIDX["bg"+m+"mid"],VISIDX["piso"+m]]; }
-function visPropChunks(){ return Object.keys(VISIDX).filter(function(k){ return !/^(bg|piso)/.test(k); }).map(function(k){ return VISIDX[k]; }); }
 function visImg(key){
   if(!VIS[key]){ var i=new Image();
     i.onload=function(){ if(typeof PX!=="undefined"&&PX) PX.staticKey=""; };
-    var idx=VISIDX[key];
-    if(window.__A&&__A[idx]){ try{ i.src=__A[idx]; }catch(e){} }
-    else visChunk(idx).then(function(){ if(window.__A&&__A[idx]&&!i.naturalWidth){ try{ i.src=__A[idx]; }catch(e){} } });
+    try{ i.src=__A[VISIDX[key]]; }catch(e){}
     VIS[key]=i; }
   return VIS[key];
 }
-function visIdlePreload(){
-  var list=[]; for(var n=86;n<=128;n++) list.push(n);
-  var step=function(){
-    var n=list.shift(); if(n===undefined) return;
-    visChunk(n).then(function(){ setTimeout(step,30); });
-  };
-  if(window.requestIdleCallback) requestIdleCallback(function(){ step(); },{timeout:3000});
-  else setTimeout(step,1200);
-}
 function visReady(img){ return !!(img&&img.complete&&img.naturalWidth); }
+/* Fundos espelhados (Kelvin 2026-12-21, fase 40): as imagens de fundo não
+   são tileáveis — a emenda aparecia como um corte vertical duro no meio da
+   tela. Espelhar a imagem (original + flip) torna o tile contínuo nos dois
+   renderizadores. Cache curto (4) pra não segurar canvas de todos os mundos. */
+var VISMIR={}, VISMIR_Q=[];
+function visMirror(key){
+  var img=visImg(key); if(!visReady(img)) return null;
+  if(VISMIR[key]) return VISMIR[key];
+  var c=document.createElement("canvas");
+  c.width=img.naturalWidth*2; c.height=img.naturalHeight;
+  var x=c.getContext("2d"); x.drawImage(img,0,0);
+  x.save(); x.translate(c.width,0); x.scale(-1,1); x.drawImage(img,0,0); x.restore();
+  VISMIR[key]=c; VISMIR_Q.push(key);
+  while(VISMIR_Q.length>4){ var old=VISMIR_Q.shift(); if(old!==key) delete VISMIR[old]; }
+  return c;
+}
 function visWorld(m){ m=m||1; return {far:visImg("bg"+m+"far"),mid:visImg("bg"+m+"mid"),piso:visImg("piso"+m)}; }
 /* Transição de cenário sem travada (Kelvin 2026-12-21): o mundo seguinte
    é decodificado ADIANTADO (decode assíncrono) e as texturas Pixi são
@@ -2546,23 +2560,19 @@ function visPreload(m){
     cx.getImageData(0,0,1,1);
   });
   visWarmKick();
-  visChunks(visWorldChunks(m)).then(function(){
-    [[v.far,240],[v.far,280],[v.mid,560],[v.piso,100,512]].forEach(function(pair){
-      var img=pair[0]; if(!img) return;
-      var done=function(){ visRasterWarm(img,pair[1],pair[2],1); };
-      if(img.decode) img.decode().then(done).catch(done); else done();
-    });
+  [[v.far,240],[v.far,280],[v.mid,560],[v.piso,100,512]].forEach(function(pair){
+    var img=pair[0]; if(!img) return;
+    var done=function(){ visRasterWarm(img,pair[1],pair[2],1); };
+    if(img.decode) img.decode().then(done).catch(done); else done();
   });
 }
 function visPreloadProps(){ /* sprites de props/personagens: decode+raster adiantados, 1x */
   if(VISPRE.props) return; VISPRE.props=1;
-  visChunks(visPropChunks()).then(function(){
-    Object.keys(VISIDX).forEach(function(k){
-      if(/^(bg|piso)/.test(k)) return;
-      var img=visImg(k); if(!img) return;
-      var done=function(){ visRasterWarm(img,220); };
-      if(img.decode) img.decode().then(done).catch(done); else done();
-    });
+  Object.keys(VISIDX).forEach(function(k){
+    if(/^(bg|piso)/.test(k)) return;
+    var img=visImg(k); if(!img) return;
+    var done=function(){ visRasterWarm(img,220); };
+    if(img.decode) img.decode().then(done).catch(done); else done();
   });
 }
 function visMundoOf(L){ /* mundo visual pelo tema (o infinito troca de tema sem trocar L.mundo) */
@@ -2575,17 +2585,23 @@ function visMundoOf(L){ /* mundo visual pelo tema (o infinito troca de tema sem 
   if(t==="carnaval"||t==="carnavalNoite") return 7;
   return L.mundo||1;
 }
-function visTiled(img,par,topY,h){
-  var sc=h/img.naturalHeight, period=img.naturalWidth*sc;
+function visTiled(key,par,topY,h){
+  var img=visMirror(key)||visImg(key); if(!img||!(img.naturalWidth||img.width)) return;
+  var iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height;
+  var sc=h/ih, period=iw*sc;
   var off=G.camX*par, x0=G.camX-(((off%period)+period)%period)-period;
   for(var x=x0;x<G.camX+view.w+period;x+=period) ctx.drawImage(img,x,topY,period+1,h);
 }
 function visDrawLayers(mundo,alpha){
   var vis=visWorld(mundo);
   if(alpha<1) ctx.globalAlpha=alpha;
-  if(visReady(vis.far)){ var farTop=G.camY-8; visTiled(vis.far,0.25,farTop,(GY-240)-farTop); }
-  if(visReady(vis.mid)){ var midH=560; visTiled(vis.mid,0.55,GY-midH,midH);
-    ctx.fillStyle="rgba(24,18,48,.10)"; ctx.fillRect(G.camX-4,GY-midH,view.w+8,midH); /* suaviza o mid p/ plataformas e personagens lerem */ }
+  if(visReady(vis.far)){ var farTop=G.camY-8; visTiled("bg"+mundo+"far",0.25,farTop,(GY-240)-farTop); }
+  if(visReady(vis.mid)){ /* mid empurrado pra trás (Kelvin 2026-12-21): a arte tem
+       objetos de primeiro plano na base (caixas de som/pote de confete do
+       Carnaval, mesas, ônibus) que liam como obstáculo sólido e camuflavam
+       os props reais — véu escuro + base cortada atrás do subsolo */
+    var midH=630; visTiled("bg"+mundo+"mid",0.55,GY+70-midH,midH);
+    ctx.fillStyle="rgba(24,18,48,.30)"; ctx.fillRect(G.camX-4,GY+70-midH,view.w+8,midH); }
   if(alpha<1) ctx.globalAlpha=1;
 }
 function drawVisBackground(L,th){
@@ -4494,7 +4510,27 @@ function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath();
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function hash(n){ var x=Math.sin(n*127.1)*43758.5453; return x-Math.floor(x); }
 
-function drawBackground(L){ if(drawVisBackground(L,THEMES[L.tema])) return; drawBackgroundVector(L); }
+/* Subsolo atrás de tudo (Kelvin 2026-12-21): sem ele, o buraco entre dois
+   trechos de chão mostrava a cor do céu como um retângulo chapado
+   (magenta/preto) — lia como textura faltando. Com o subsolo, o buraco
+   lê como buraco e a base do fundo mid fica escondida atrás dele. */
+function shadeHex(hex,f){
+  var n=parseInt(hex.slice(1),16);
+  var r=Math.round(((n>>16)&255)*f), g=Math.round(((n>>8)&255)*f), b=Math.round((n&255)*f);
+  return "rgb("+r+","+g+","+b+")";
+}
+function drawSubsoil(L){
+  var th=THEMES[L.tema], top=GY, bot=G.camY+view.h+8;
+  if(bot<=top) return;
+  var g=ctx.createLinearGradient(0,top,0,Math.max(bot,top+240));
+  g.addColorStop(0,shadeHex(th.dirt,0.72)); g.addColorStop(1,shadeHex(th.dirt,0.28));
+  ctx.fillStyle=g; ctx.fillRect(G.camX-4,top,view.w+8,bot-top);
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(G.camX-4,top,view.w+8,5);
+}
+function drawBackground(L){
+  if(!drawVisBackground(L,THEMES[L.tema])) drawBackgroundVector(L);
+  drawSubsoil(L);
+}
 function drawBackgroundVector(L){
   var th=THEMES[L.tema], w=view.w, h=view.h;
   var g=ctx.createLinearGradient(0,-G.camY,0,GY+60-G.camY);
@@ -5109,14 +5145,18 @@ function drawPropImg(key,dx,dy,dw,dh,crop){
   return true;
 }
 function propTopLine(x,y,w){
-  ctx.fillStyle="rgba(255,255,255,.45)"; ctx.fillRect(x,y,w,3);
-  ctx.fillStyle="rgba(0,0,0,.22)"; ctx.fillRect(x,y+3,w,2);
+  /* linha de pouso bem visível: é ela que separa o prop real do fundo
+     pintado (Kelvin 2026-12-21: "ficando em cima de algo invisível") */
+  ctx.fillStyle="rgba(255,244,200,.92)"; ctx.fillRect(x,y,w,4);
+  ctx.fillStyle="rgba(0,0,0,.35)"; ctx.fillRect(x,y+4,w,2);
 }
 function drawPropPlat(pl,L,spec){
   var x=pl.x,y=pl.y,w=pl.w,h=pl.h;
   ctx.fillStyle="rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(x+w/2,y+h+3,w/2,4,0,0,6.29); ctx.fill();
   if(spec.mode==="box"){ drawPropImg(spec.img,x-2,y-2,w+4,h+4); propTopLine(x,y,w); }
-  else if(spec.mode==="som"){ drawPropImg(spec.img,x-3,y,w+6,h+6,[0,0.04,1,0.62]); propTopLine(x,y,w); }
+  else if(spec.mode==="som"){ drawPropImg(spec.img,x-3,y,w+6,h+6,[0,0.04,1,0.62]);
+    ctx.strokeStyle="rgba(255,244,200,.75)"; ctx.lineWidth=2; ctx.strokeRect(x+1,y+1,w-2,h-2);
+    propTopLine(x,y,w); }
   else if(spec.mode==="awning"){ var ah=Math.max(30,Math.min(58,w*0.30)); drawPropImg(spec.img,x-6,y-4,w+12,ah,[0,0,1,0.58]); propTopLine(x,y,w); }
   else if(spec.mode==="stall"){ /* caixas empilhadas até o chão: nada flutua (Kelvin 2026-12-21) */
     for(var sy=y-4;sy<GY;sy+=52) drawPropImg("caixasFeira",x,sy,w,Math.min(54,GY-sy+4));
@@ -5124,8 +5164,15 @@ function drawPropPlat(pl,L,spec){
   else if(spec.mode==="sorvete"){ /* carrinho com as rodas no chão: topo no pouso (y), base em GY */
     var sH=Math.max(72,GY-y+8), sW=Math.min(w+16,sH*0.79*1.45);
     drawPropImg(spec.img,x+w/2-sW/2,y-6,sW,sH); propTopLine(x,y,w); }
-  else if(spec.mode==="steps"){ /* arquibancada desce até o chão em fileiras */
-    for(var ty=y;ty<GY;ty+=42) drawPropImg(spec.img,x,ty,w,Math.min(44,GY-ty+4));
+  else if(spec.mode==="steps"){ /* arquibancada: corpo sólido na largura
+       INTEIRA da colisão até o chão (o sprite dos degraus é em perspectiva
+       e mais estreito — sem o corpo, o Zé pousava no ar nas bordas) */
+    var sg=ctx.createLinearGradient(x,y,x,GY);
+    sg.addColorStop(0,"#9a8a76"); sg.addColorStop(1,"#5d5044");
+    ctx.fillStyle=sg; ctx.fillRect(x,y,w,GY-y);
+    ctx.fillStyle="rgba(0,0,0,.28)"; ctx.fillRect(x+w-10,y,10,GY-y);
+    ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(x,y,5,GY-y);
+    for(var ty=y;ty<GY;ty+=42) drawPropImg(spec.img,x+4,ty,w-8,Math.min(44,GY-ty+4));
     propTopLine(x,y,w); }
   else if(spec.mode==="tile"){ var n=Math.max(1,Math.round(w/72)), tw=w/n;
     for(var i=0;i<n;i++) drawPropImg(spec.img,x+i*tw,y,tw,46); propTopLine(x,y,w); }
@@ -6829,10 +6876,10 @@ function pxInit(){
     PX.sunGlow=new PIXI.Sprite(pxGlowTex()); PX.sunGlow.anchor.set(0.5);
     PX.sunGlow.blendMode=PIXI.BLEND_MODES.ADD; PX.screenC.addChild(PX.sunGlow);
     PX.sunCore=new PIXI.Sprite(pxCircleTex()); PX.sunCore.anchor.set(0.5); PX.screenC.addChild(PX.sunCore);
-    PX.midSpr=new PIXI.TilingSprite(PIXI.Texture.WHITE,10,10); PX.midSpr.tint=0xd9d9e2; PX.midSpr.visible=false; PX.screenC.addChild(PX.midSpr);
+    PX.midSpr=new PIXI.TilingSprite(PIXI.Texture.WHITE,10,10); PX.midSpr.tint=0xaaa6c4; PX.midSpr.visible=false; PX.screenC.addChild(PX.midSpr);
     /* par B: crossfade do fundo na troca de mundo (Infinito) */
     PX.farSprB=new PIXI.TilingSprite(PIXI.Texture.WHITE,10,10); PX.farSprB.visible=false; PX.screenC.addChild(PX.farSprB);
-    PX.midSprB=new PIXI.TilingSprite(PIXI.Texture.WHITE,10,10); PX.midSprB.tint=0xd9d9e2; PX.midSprB.visible=false; PX.screenC.addChild(PX.midSprB);
+    PX.midSprB=new PIXI.TilingSprite(PIXI.Texture.WHITE,10,10); PX.midSprB.tint=0xaaa6c4; PX.midSprB.visible=false; PX.screenC.addChild(PX.midSprB);
     /* sprite de aquecimento: força o upload da textura à GPU num frame ocioso */
     for(var wi=0;wi<3;wi++){ var ws=new PIXI.Sprite(PIXI.Texture.WHITE); ws.width=2; ws.height=2; ws.alpha=0.004; ws.position.set(wi*3,0); PX.screenC.addChild(ws); PX.warmSprs.push(ws); }
     PX.seaSpr=new PIXI.Sprite(pxGen("sea",4,256,function(g){
@@ -7127,22 +7174,42 @@ function pxHouseLayer(g,par,color,spacing,baseH,alpha,gyS,laundry){
   }
 }
 
+function pxImgMirror(key){
+  var c=visMirror(key); if(!c) return null;
+  var k=key+"|mir";
+  if(!PX.tex[k]){ try{ PX.tex[k]=PIXI.Texture.from(c); }catch(e){ return null; } }
+  return PX.tex[k];
+}
 function pxSetBgPair(farSpr,midSpr,mundo,alpha,w,gyS){
   var vis=visWorld(mundo);
   farSpr.visible=visReady(vis.far); midSpr.visible=visReady(vis.mid);
-  farSpr.alpha=alpha; midSpr.alpha=alpha;
-  if(visReady(vis.far)){ var ftex=pxImg(vis.far);
+  farSpr.alpha=alpha; midSpr.alpha=alpha*0.88;
+  if(visReady(vis.far)){ var ftex=pxImgMirror("bg"+mundo+"far")||pxImg(vis.far);
     if(ftex){ farSpr.texture=ftex;
       var farTop=-8, farH=Math.max(10,(gyS-240)-farTop), fsc=farH/ftex.height;
       farSpr.position.set(0,farTop); farSpr.width=w; farSpr.height=farH;
       farSpr.tileScale.set(fsc,fsc);
       farSpr.tilePosition.set(-((G.camX*0.25)%(ftex.width*fsc))/fsc,0); } }
-  if(visReady(vis.mid)){ var mtex=pxImg(vis.mid);
+  if(visReady(vis.mid)){ var mtex=pxImgMirror("bg"+mundo+"mid")||pxImg(vis.mid);
     if(mtex){ midSpr.texture=mtex;
-      var midH=560, msc=midH/mtex.height;
-      midSpr.position.set(0,gyS-midH); midSpr.width=w; midSpr.height=midH;
+      /* mid empurrado pra trás: véu (tint+alpha) e base cortada atrás do
+         subsolo — objetos da arte não leem mais como obstáculo sólido */
+      var midH=630, msc=midH/mtex.height;
+      midSpr.position.set(0,gyS+70-midH); midSpr.width=w; midSpr.height=midH;
       midSpr.tileScale.set(msc,msc);
       midSpr.tilePosition.set(-((G.camX*0.55)%(mtex.width*msc))/msc,0); } }
+}
+function pxSubsoil(th,w,h,gyS){
+  if(h<=gyS) return;
+  var g=PX.bgG, dc=pxColor(th.dirt).n;
+  var dr=(dc>>16)&255, dg=(dc>>8)&255, db=dc&255;
+  for(var band=0;band<5;band++){
+    var f=0.72-(band/4)*0.44;
+    var bc=(Math.round(dr*f)<<16)|(Math.round(dg*f)<<8)|Math.round(db*f);
+    var y0=gyS+band*Math.max(60,(h-gyS)/5);
+    g.beginFill(bc,1); g.drawRect(0,y0,w,Math.max(62,(h-gyS)/5+2)); g.endFill();
+  }
+  g.beginFill(0x000000,0.35); g.drawRect(0,gyS,w,5); g.endFill();
 }
 function pxBackground(L,th){
   var vis=visWorld(visMundoOf(L));
@@ -7182,6 +7249,7 @@ function pxBackground(L,th){
   }
   pxBirds(g,visMundoOf(L)===2?5:3,0.7);
   PX.pools.glowS.hideRest(); PX.pools.neon.hideRest();
+  pxSubsoil(th,w,h,gyS); /* buraco lê como buraco, não retângulo de céu */
   /* primeiro plano: tufos/conchas passando mais rápido (parallax 1.18) */
   var fg=PX.fgG; fg.clear();
   var fpar=1.18, foff2=G.camX*fpar, fsI=Math.floor(foff2/46)-1;
@@ -7478,6 +7546,7 @@ function pxBackgroundVector(L,th){
     pxBirds(g,3,0.45);
   }
   PX.pools.glowS.hideRest(); PX.pools.neon.hideRest();
+  pxSubsoil(th,w,h,gyS); /* buraco lê como buraco, não retângulo de céu */
   /* primeiro plano: tufos/conchas passando mais rápido (parallax 1.18) */
   var fg=PX.fgG; fg.clear();
   var fpar=1.18, foff2=G.camX*fpar, fsI=Math.floor(foff2/46)-1;
@@ -8849,7 +8918,7 @@ function uploadValidate(file){
   /* retorna Promise<{ok,msg,dur}> */
   if(!file) return Promise.resolve({ok:false,msg:"Nenhum arquivo escolhido."});
   if(file.size>UPLOAD_MAX_BYTES) return Promise.resolve({ok:false,msg:"Arquivo grande demais 😕 Máximo 2 MB — recorta um trechinho curto."});
-  if(file.type&&file.type.indexOf("audio/")!==0&&!/\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||""))
+  if(file.type&&file.type.indexOf("audio/")!==0&&!/\\.(mp3|m4a|ogg|wav|opus|aac|webm)$/i.test(file.name||""))
     return Promise.resolve({ok:false,msg:"Isso não parece um áudio 😕 Envia mp3, m4a, ogg ou wav."});
   return decodeBlobDur(file).then(function(dur){
     if(dur<0) return {ok:false,msg:"Não consegui ler esse áudio 😕 Tenta outro arquivo (mp3, m4a, ogg…)."};
@@ -9183,12 +9252,11 @@ G={L:cloneLevel(0),t:0,timeLeft:60,hearts:3,cansGot:0,score:0,particles:[],float
    vira a base (menu, depth 0), ignorando qualquer estado anterior */
 navReplaceState({screen:"menu"},0);
 resize(); showScreen("menu",{replace:true});
-visIdlePreload(); /* chunks visuais 86–128 em segundo plano, menu já aberto */
 requestAnimationFrame(frame);
 
 /* ganchos de teste (verificação automatizada) */
 window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
-  vis:{img:visImg,world:visWorld,ready:visReady,propFor:propFor,mundoOf:visMundoOf},
+  vis:{img:visImg,world:visWorld,ready:visReady,propFor:propFor,mundoOf:visMundoOf,mirror:visMirror},
   get G(){ return G; }, get S(){ return S; }, get view(){ return view; },
   startLevel:startLevel, startEndless:startEndless, genChunk:genChunk, genClimbChunk:genClimbChunk,
   endEndless:endEndless, cloneLevel:cloneLevel, canKindOf:canKindOf, lightState:lightState,
@@ -9255,5 +9323,6 @@ window.CPB={ LEVELS:LEVELS, PHYS:PHYS, input:input, IMG:IMG,
    no primeiro toque/tecla, nas estatísticas compartilhadas. */
 (function(){var feito=false;function marcar(){if(feito)return;feito=true;try{var sh=JSON.parse(localStorage.getItem('resenha_games_stats'))||{};if(!sh.jogouCorre){sh.jogouCorre=1;localStorage.setItem('resenha_games_stats',JSON.stringify(sh));}}catch(e){}}window.addEventListener('pointerdown',marcar,{once:true});window.addEventListener('keydown',marcar,{once:true});})();
 </script>
+<script defer src="../resenha-sw.js"></script>
 </body>
 </html>
