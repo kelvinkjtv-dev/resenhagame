@@ -45,9 +45,11 @@ var AVATAR_EMOJIS = ["🍺","👵","🤵","🧓","🧺","💁‍♀️","😏","
                      "🧔","👩‍🍳","🎤","🎱","📣","🎣","🏍️","🥟"];
 var AVA_LEGACY = { ze:0, vovo:1, garcom:2, cida:3, feirante:4, patroa:5, tiao:6, vovotremedeira:7 };
 var RATING_INICIAL = 1000, ELO_K = 32;
-var FILA_HEARTBEAT_MS = 10000, FILA_POLL_MS = 2000, FILA_FANTASMA_MS = 90000;
-/* claim só em entrada com heartbeat fresco (≤30s): quem sumiu há mais
-   que isso não é pareado (a limpeza de fantasmas continua em 90s) */
+var FILA_HEARTBEAT_MS = 10000, FILA_POLL_MS = 2000, FILA_FANTASMA_MS = 30000;
+/* claim só em entrada com heartbeat fresco (≤30s) e fantasma
+   (>30s sem heartbeat) é apagado por quem está na fila — o
+   equivalente REST do onDisconnect (regras v11 liberam o delete
+   de terceiro a partir de 30s; antes disso o claim já ignora) */
 var FILA_CLAIM_FRESCA_MS = 30000;
 var VS_MIN_MS = 1400; /* splash VS fica no mínimo isso antes da partida */
 var PRESENCA_HEARTBEAT_MS = 20000, PRESENCA_POLL_MS = 10000, PRESENCA_FRESCA_MS = 60000;
@@ -120,11 +122,12 @@ function elo(ratingA, ratingB, scoreA) {
   return [ratingA + delta, ratingB - delta];
 }
 /* Faixa de pareamento pela espera (o maior dos dois tempos):
-   ≤15s ±100 · ≤30s ±200 · ≤60s ±400 · >60s qualquer */
+   ≤8s ±100 · ≤16s ±250 · ≤25s ±500 · >25s qualquer (fallback).
+   Dentro da faixa vale sempre o rating mais próximo. */
 function faixaPermitida(esperaMs) {
-  if (esperaMs <= 15000) return 100;
-  if (esperaMs <= 30000) return 200;
-  if (esperaMs <= 60000) return 400;
+  if (esperaMs <= 8000) return 100;
+  if (esperaMs <= 16000) return 250;
+  if (esperaMs <= 25000) return 500;
   return Infinity;
 }
 /* Escolhe o parceiro: esperando, fresco (heartbeat ≤30s p/ claim), outro uid,
@@ -150,7 +153,24 @@ function escolherCandidato(fila, meuUid, meuRating, meuDesde, agoraMs) {
         (delta === melhor.delta && desde < melhor.desde))
       melhor = { uid: uid, entrada: e, delta: delta, desde: desde };
   });
-  return melhor;
+  if (!melhor) return null;
+  /* alto×baixo nunca rouba de quem está mais perto: se outro jogador
+     esperando (fresco) está mais perto do candidato que eu E dentro
+     da faixa dele, deixo o par mais próximo se formar no tick dele */
+  var ratingCand = melhor.entrada.rating || RATING_INICIAL;
+  var roubaria = false;
+  Object.keys(fila || {}).forEach(function (uid) {
+    if (uid === meuUid || uid === melhor.uid || roubaria) return;
+    var e = fila[uid];
+    if (!e || e.estado !== "esperando") return;
+    if (typeof e.ts !== "number" || agoraMs - e.ts > FILA_CLAIM_FRESCA_MS) return;
+    var desde = (typeof e.desde === "number") ? e.desde : e.ts;
+    var deltaOutro = Math.abs((e.rating || RATING_INICIAL) - ratingCand);
+    var esperaOutro = Math.max(agoraMs - desde, agoraMs - melhor.desde);
+    if (deltaOutro < melhor.delta &&
+        deltaOutro <= faixaPermitida(esperaOutro)) roubaria = true;
+  });
+  return roubaria ? null : melhor;
 }
 function ordenarRanking(mapa) {
   return Object.keys(mapa || {}).map(function (uid) {
@@ -1229,7 +1249,36 @@ function novaFila(rating, desdeServidor, opts) {
            codigo: null, souAnfitriao: false, oponente: null,
            vsCancelado: false };
 }
+/* Limpeza ao fechar/sair da tela esperando: REST não tem
+   onDisconnect, então pagehide dispara DELETE com keepalive (o
+   navegador entrega mesmo fechando a aba) e o heartbeat+fantasma
+   de 30s cobre o resto. visibilitychange NÃO apaga (trocar de app
+   não pode te tirar da fila): ao voltar, heartbeat+tick na hora. */
+var filaSaidaRegistrada = false;
+function registrarSaidaFila() {
+  if (filaSaidaRegistrada || typeof window === "undefined" ||
+      !window.addEventListener) return;
+  filaSaidaRegistrada = true;
+  window.addEventListener("pagehide", function () {
+    if (!S.fila || S.fila.encerrada || S.fila.entrando || !S.uid) return;
+    var path = "fila/" + S.jogo + "/" + S.uid;
+    if (S.transporte) { req("DELETE", path).catch(function () {}); return; }
+    try {
+      fetchFn()(DB_URL + "/" + path + ".json?auth=" +
+                encodeURIComponent(S.idToken || ""),
+                { method: "DELETE", keepalive: true }).catch(function () {});
+    } catch (e) {}
+  });
+  if (typeof document !== "undefined" && document.addEventListener)
+    document.addEventListener("visibilitychange", function () {
+      if (!S.fila || S.fila.encerrada) return;
+      if (document.visibilityState === "visible") {
+        heartbeatFila(); tickFila();
+      } else heartbeatFila();
+    });
+}
 function iniciarTimersFila() {
+  registrarSaidaFila();
   if (S.semTimers || !S.fila) return;
   S.fila.timers.push(setInterval(function () { tickFila(); }, FILA_POLL_MS));
   S.fila.timers.push(setInterval(function () { heartbeatFila(); }, FILA_HEARTBEAT_MS));
@@ -1514,7 +1563,7 @@ async function tickFila() {
       } catch (e) { return; }
       if (!S.fila || S.fila !== fila || fila.encerrada || fila.entrando) return;
     }
-    /* fantasmas: >90s sem heartbeat — ignora e limpa */
+    /* fantasmas: >30s sem heartbeat — ignora e limpa (onDisconnect REST) */
     var frescos = 0;
     Object.keys(filaMapa).forEach(function (uid) {
       var e = filaMapa[uid];
@@ -1546,28 +1595,89 @@ async function tentarClaim(cand) {
     var eu = { uid: S.uid, nome: p.nome || "Jogador", avatarId: p.avatarId, rating: fila.rating };
     var oponente = { uid: cand.uid, nome: cand.entrada.nome,
                      avatarId: cand.entrada.avatarId, rating: cand.entrada.rating };
-    /* 1) claim condicional na entrada do parceiro (ETag/if-match) */
-    var atual;
-    try {
-      atual = await req("GET", "fila/" + S.jogo + "/" + cand.uid, undefined, { wantEtag: true });
-    } catch (e) { return; }
-    if (!atual.value || atual.value.estado !== "esperando") return;
-    if (typeof atual.value.ts !== "number" ||
-        serverNow() - atual.value.ts > FILA_CLAIM_FRESCA_MS) return;
-    var reivindicada = clone(atual.value);
-    reivindicada.estado = "pareado";
-    reivindicada.sala = "";
-    reivindicada.anfitriao = eu;
-    try {
-      await req("PUT", "fila/" + S.jogo + "/" + cand.uid, reivindicada,
-                { etag: atual.etag, wantEtag: true });
-    } catch (e) {
-      return; /* 412: outro pareou primeiro — próximo ciclo tenta outro */
+    /* 0) marco MINHA entrada pareado antes (também atômico): sem
+       isso, com 3 clicando juntos, B reivindica A enquanto C
+       reivindica B — claim cruzado, duas salas. Quem já está
+       pareado não é candidato de ninguém; se alguém me reivindicou
+       primeiro, o if-match falha e o tick adota esse pareamento. */
+    var euMarcado = false;
+    for (var tentEu = 0; tentEu < 3 && !euMarcado; tentEu++) {
+      var minhaAtual;
+      try {
+        minhaAtual = await req("GET", "fila/" + S.jogo + "/" + S.uid,
+                               undefined, { wantEtag: true });
+      } catch (e) { return; }
+      if (!minhaAtual.value || minhaAtual.value.estado !== "esperando") return;
+      var minhaNova = clone(minhaAtual.value);
+      minhaNova.estado = "pareado"; minhaNova.sala = "";
+      minhaNova.anfitriao = eu;
+      try {
+        await req("PUT", "fila/" + S.jogo + "/" + S.uid, minhaNova,
+                  { etag: minhaAtual.etag, wantEtag: true });
+        euMarcado = true;
+      } catch (e) {
+        if (!e || e.status !== 412) return;
+      }
     }
+    if (!euMarcado) return;
+    function desmarcarEu() {
+      if (S.fila !== fila || fila.encerrada) return; /* cancelamento apaga */
+      req("GET", "fila/" + S.jogo + "/" + S.uid, undefined, { wantEtag: true })
+        .then(function (a) {
+          if (!a.value || a.value.estado !== "pareado" || a.value.sala ||
+              !a.value.anfitriao || a.value.anfitriao.uid !== S.uid) return;
+          var volta = clone(a.value);
+          volta.estado = "esperando"; delete volta.anfitriao; volta.sala = "";
+          return req("PUT", "fila/" + S.jogo + "/" + S.uid, volta,
+                     { etag: a.etag });
+        }).catch(function () {});
+    }
+    /* 1) claim atômico na entrada do parceiro: ETag/if-match é a
+       transação do RTDB REST — só grava player2 (anfitriao) se a
+       entrada continua 'esperando' sem ninguém, exatamente como
+       lida. 412 = alguém mexeu no meio (heartbeat ou outro claim):
+       relê, revalida e tenta de novo; se já pareou com outro,
+       desiste — um 3º nunca entra em sala cheia. */
+    var reivindicada = null;
+    for (var tentClaim = 0; tentClaim < 3 && !reivindicada; tentClaim++) {
+      var atual;
+      try {
+        atual = await req("GET", "fila/" + S.jogo + "/" + cand.uid,
+                          undefined, { wantEtag: true });
+      } catch (e) { desmarcarEu(); return; }
+      if (!atual.value || atual.value.estado !== "esperando") {
+        desmarcarEu(); return;
+      }
+      if (typeof atual.value.ts !== "number" ||
+          serverNow() - atual.value.ts > FILA_CLAIM_FRESCA_MS) {
+        desmarcarEu(); return;
+      }
+      var tentativa = clone(atual.value);
+      tentativa.estado = "pareado";
+      tentativa.sala = "";
+      tentativa.anfitriao = eu;
+      try {
+        await req("PUT", "fila/" + S.jogo + "/" + cand.uid, tentativa,
+                  { etag: atual.etag, wantEtag: true });
+        reivindicada = tentativa;
+      } catch (e) {
+        if (!e || e.status !== 412) { desmarcarEu(); return; }
+        /* conflito: volta pro GET e revalida (pode ser só heartbeat) */
+      }
+    }
+    if (!reivindicada) { desmarcarEu(); return; }
     function devolverParceiro() {
-      var volta = clone(reivindicada);
-      volta.estado = "esperando"; delete volta.anfitriao; volta.sala = "";
-      req("PUT", "fila/" + S.jogo + "/" + cand.uid, volta).catch(function () {});
+      /* devolve só se a entrada ainda é o meu pareamento sem sala —
+         PUT cego poderia atropelar um pareamento novo do parceiro */
+      req("GET", "fila/" + S.jogo + "/" + cand.uid, undefined, { wantEtag: true })
+        .then(function (a) {
+          if (!a.value || a.value.estado !== "pareado" || a.value.sala ||
+              !a.value.anfitriao || a.value.anfitriao.uid !== S.uid) return;
+          var volta = clone(a.value);
+          volta.estado = "esperando"; delete volta.anfitriao; volta.sala = "";
+          return req("PUT", "fila/" + S.jogo + "/" + cand.uid, volta,
+                     { etag: a.etag });
+        }).catch(function () {});
     }
     /* 2) anfitrião cria a sala do jogo (adapter grava meta.ranqueada=1) */
     var codigo;
@@ -1832,6 +1942,7 @@ var api = {
     entrarNaPartida: entrarNaPartida, telaVS: telaVS, passoVoltar: passoVoltar,
     cancelarVS: function () { return cancelarPareamento(true); },
     FILA_CLAIM_FRESCA_MS: FILA_CLAIM_FRESCA_MS, VS_MIN_MS: VS_MIN_MS,
+    FILA_FANTASMA_MS: FILA_FANTASMA_MS, registrarSaidaFila: registrarSaidaFila,
     estado: function () { return S; },
     serverNow: serverNow
   }
