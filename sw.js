@@ -10,7 +10,7 @@
    o precache antigo é apagado na ativação; o runtime se renova via SWR. */
 'use strict';
 
-var VERSION = 'v4-20261221-sinuca-voz';
+var VERSION = 'v5-20261221-mira';
 var PRECACHE = 'resenha-precache-' + VERSION;
 var RUNTIME = 'resenha-runtime';
 var RUNTIME_MAX_ENTRIES = 450;
