@@ -46,6 +46,10 @@ var AVATAR_EMOJIS = ["🍺","👵","🤵","🧓","🧺","💁‍♀️","😏","
 var AVA_LEGACY = { ze:0, vovo:1, garcom:2, cida:3, feirante:4, patroa:5, tiao:6, vovotremedeira:7 };
 var RATING_INICIAL = 1000, ELO_K = 32;
 var FILA_HEARTBEAT_MS = 10000, FILA_POLL_MS = 2000, FILA_FANTASMA_MS = 90000;
+/* claim só em entrada com heartbeat fresco (≤30s): quem sumiu há mais
+   que isso não é pareado (a limpeza de fantasmas continua em 90s) */
+var FILA_CLAIM_FRESCA_MS = 30000;
+var VS_MIN_MS = 1400; /* splash VS fica no mínimo isso antes da partida */
 var PRESENCA_HEARTBEAT_MS = 20000, PRESENCA_POLL_MS = 10000, PRESENCA_FRESCA_MS = 60000;
 var OFFLINE_TETO_DIA = 100;
 var REVANCHE_PRAZO_MS = 30000;
@@ -53,7 +57,7 @@ var REVANCHE_PRAZO_MS = 30000;
 /* ---------------- estado ---------------- */
 var S = {
   jogo: null, titulo: "Resenha", cor: "#16a34a", adapter: {},
-  assetsBase: "../assets/", onFechar: null, semTimers: false,
+  assetsBase: "../assets/", onFechar: null, semTimers: false, vsMinMs: VS_MIN_MS,
   transporte: null,          /* injetável p/ testes: {req(method,path,body,opts)} */
   storage: null,             /* injetável p/ testes */
   nowFn: function () { return Date.now(); },
@@ -123,7 +127,7 @@ function faixaPermitida(esperaMs) {
   if (esperaMs <= 60000) return 400;
   return Infinity;
 }
-/* Escolhe o parceiro: esperando, fresco (heartbeat ≤90s), outro uid,
+/* Escolhe o parceiro: esperando, fresco (heartbeat ≤30s p/ claim), outro uid,
    rating mais próximo dentro da faixa; desempate: espera há mais tempo.
    Só tenta parear quem chegou DEPOIS (ou empate de chegada: uid maior)
    — assim nunca há claim cruzado (os dois criando sala um pro outro);
@@ -135,7 +139,7 @@ function escolherCandidato(fila, meuUid, meuRating, meuDesde, agoraMs) {
     if (uid === meuUid) return;
     var e = fila[uid];
     if (!e || e.estado !== "esperando") return;
-    if (typeof e.ts !== "number" || agoraMs - e.ts > FILA_FANTASMA_MS) return;
+    if (typeof e.ts !== "number" || agoraMs - e.ts > FILA_CLAIM_FRESCA_MS) return;
     var desde = (typeof e.desde === "number") ? e.desde : e.ts;
     var euDepois = meuDesde > desde || (meuDesde === desde && String(meuUid) > String(uid));
     if (!euDepois) return;
@@ -502,6 +506,20 @@ function injetarCSS() {
     "#ro-overlay .ro-fila-cancelar{width:min(320px,84%);border-radius:999px;padding:16px;",
     "font-size:21px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));",
     "border:1.5px solid rgba(255,255,255,.45)}",
+    "#ro-overlay .ro-proc-nota{font-size:16px;font-weight:800;color:#fde68a;min-height:20px}",
+    /* splash VS: eu × oponente, conectando, cancelar — sem rolagem */
+    "#ro-overlay .ro-vs-col{align-items:center;text-align:center;flex:1;width:100%;",
+    "justify-content:flex-start;gap:10px;padding-top:13vh}",
+    "#ro-overlay .ro-vs-linha{display:flex;align-items:flex-start;justify-content:center;",
+    "gap:4px;width:100%}",
+    "#ro-overlay .ro-vs-jogador{flex:1;min-width:0;display:flex;flex-direction:column;",
+    "align-items:center;gap:6px}",
+    "#ro-overlay .ro-vs-jogador .ro-fila-ava{margin-bottom:4px}",
+    "#ro-overlay .ro-vs-nome{font-size:23px;font-weight:900;line-height:1.15;max-width:100%;",
+    "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#ro-overlay .ro-vs-meio{flex:none;padding-top:34px;font-size:34px}",
+    "#ro-overlay .ro-vs-jogador .ro-liga{font-size:11px;padding:2px 7px;max-width:100%}",
+    "#ro-overlay .ro-vs-conectando{font-size:16px;font-weight:700;color:#bbf7d0}",
     /* paisagem: duas colunas compostas, tudo menor */
     "@media (max-height:500px){",
     " #ro-overlay{padding:8px 12px}",
@@ -540,6 +558,10 @@ function injetarCSS() {
     " #ro-overlay .ro-vs{font-size:30px}",
     " #ro-overlay .ro-fila-tempo{font-size:44px}",
     " #ro-overlay .ro-fila-cancelar{padding:11px;font-size:18px}",
+    " #ro-overlay .ro-vs-col{padding-top:2vh;gap:5px}",
+    " #ro-overlay .ro-vs-nome{font-size:19px}",
+    " #ro-overlay .ro-vs-meio{padding-top:20px}",
+    " #ro-overlay .ro-vs-conectando{font-size:14px}",
     "}",
     "@media (prefers-reduced-motion:reduce){",
     " #ro-overlay .ro-hero,#ro-overlay .ro-fila-ava::before,",
@@ -622,11 +644,18 @@ function renderTopo() {
   else if (topo === "ranking") abrirRanking();
   else if (topo === "codigo") telaCodigo();
   else if (topo === "procurando") telaProcurando();
+  else if (topo === "vs" && S.fila && S.fila.entrando) telaVS();
   else abrirTelaOnline();
 }
 /* um passo pra trás dentro do módulo (sentinela já consumida) */
 function passoVoltar() {
   var topo = navTopo();
+  if (topo === "vs") {
+    /* voltar no splash = cancelar o pareamento (igual ao botão) */
+    cancelarPareamento(false);
+    S.nav.pilha = ["online"]; abrirTelaOnline(); empurrarSentinela();
+    return;
+  }
   if (topo === "procurando") cancelarFila();
   if (topo === "aviso") {
     if (S.nav.avisoVoltar === "online") {
@@ -706,7 +735,8 @@ function fecharTelaOnline() {
 function aviso(texto, voltarPara) {
   S.nav.avisoVoltar = voltarPara || null;
   if (!S.overlay) S.nav.pilha = ["aviso"];
-  else if (navTopo() === "procurando") S.nav.pilha[S.nav.pilha.length - 1] = "aviso";
+  else if (navTopo() === "procurando" || navTopo() === "vs")
+    S.nav.pilha[S.nav.pilha.length - 1] = "aviso";
   else if (navTopo() !== "aviso") S.nav.pilha.push("aviso");
   S.telaAtual = "aviso";
   var d = abrirOverlay(
@@ -1184,28 +1214,75 @@ function telaCodigo() {
    servidor), desde (entrada, servidor), estado, sala, anfitriao?}
    sala '' = ainda sem sala (RTDB apaga campo null). Claim do parceiro
    via ETag/if-match: só vale se a entrada não mudou desde a leitura. */
-async function jogarAgora() {
+function esperaMs(ms) {
+  return ms > 0 ? new Promise(function (res) { setTimeout(res, ms); })
+                : Promise.resolve();
+}
+function novaFila(rating, desdeServidor, opts) {
+  opts = opts || {};
+  return { desdeLocal: agora(), desdeServidor: desdeServidor,
+           rating: rating, encerrada: false, entrando: false, naFila: 1,
+           fantasmasLimpos: {}, timers: [], pareadoDesde: null,
+           nota: opts.nota || null, notaDesde: agora(),
+           requeues: opts.requeues || 0,
+           tickEmCurso: false, claimEmCurso: false,
+           codigo: null, souAnfitriao: false, oponente: null,
+           vsCancelado: false };
+}
+function iniciarTimersFila() {
+  if (S.semTimers || !S.fila) return;
+  S.fila.timers.push(setInterval(function () { tickFila(); }, FILA_POLL_MS));
+  S.fila.timers.push(setInterval(function () { heartbeatFila(); }, FILA_HEARTBEAT_MS));
+  S.fila.timers.push(setInterval(pintarProcurando, 1000));
+}
+/* ⚡ Jogar agora: auto-conecta. Antes de gravar, olha minha entrada:
+   pareado+sala de uma sessão anterior é ADOTADO (não sobrescreve);
+   pareado sem sala fresco espera o tick resolver; o resto entra novo.
+   opts internos: {nota, ignorarAdocao, requeues} (re-fila automática). */
+async function jogarAgora(opts) {
+  opts = opts || {};
+  if (S.fila && !S.fila.encerrada) return; /* já procurando / no splash */
   await garantirPersonagem();
   var pc = personagem();
   if (!pc.criado || !nomeValido(pc.nome)) return; /* voltou na criação */
+  if (S.fila && !S.fila.encerrada) return;
   try {
     await identidade();
     var rating = await ratingAtual();
     var p = personagem();
+    if (!opts.ignorarAdocao) {
+      var atual = await req("GET", "fila/" + S.jogo + "/" + S.uid);
+      var minha = atual.value;
+      if (minha && minha.estado === "pareado" && minha.sala) {
+        S.emBreve = false;
+        S.fila = novaFila(rating,
+          (typeof minha.desde === "number") ? minha.desde : serverNow(), opts);
+        iniciarTimersFila();
+        entrarNaPartida(minha.sala, false, minha.anfitriao || {});
+        return;
+      }
+      if (minha && minha.estado === "pareado" && !minha.sala &&
+          typeof minha.ts === "number" &&
+          serverNow() - minha.ts < FILA_CLAIM_FRESCA_MS) {
+        /* anfitrião reivindicou e ainda cria a sala: não sobrescreve;
+           o tick espera a sala (timeout de 20s re-entra na fila) */
+        S.emBreve = false;
+        S.fila = novaFila(rating,
+          (typeof minha.desde === "number") ? minha.desde : serverNow(), opts);
+        telaProcurando();
+        iniciarTimersFila();
+        tickFila();
+        return;
+      }
+    }
     var entrada = { nome: p.nome || "Jogador", avatarId: p.avatarId, rating: rating,
       ts: { ".sv": "timestamp" }, desde: { ".sv": "timestamp" },
       estado: "esperando", sala: "" };
     var r = await req("PUT", "fila/" + S.jogo + "/" + S.uid, entrada, { wantEtag: true });
     S.emBreve = false;
-    S.fila = { desdeLocal: agora(), desdeServidor: (r.value && r.value.desde) || serverNow(),
-               rating: rating, encerrada: false, entrando: false, naFila: 1,
-               fantasmasLimpos: {}, timers: [] };
+    S.fila = novaFila(rating, (r.value && r.value.desde) || serverNow(), opts);
     telaProcurando();
-    if (!S.semTimers) {
-      S.fila.timers.push(setInterval(function () { tickFila(); }, FILA_POLL_MS));
-      S.fila.timers.push(setInterval(function () { heartbeatFila(); }, FILA_HEARTBEAT_MS));
-      S.fila.timers.push(setInterval(pintarProcurando, 1000));
-    }
+    iniciarTimersFila();
     tickFila();
   } catch (e) {
     if (marcarEmBreve(e)) { pintarTelaOnline(); aviso("⚡ Jogar agora em breve…\nPor enquanto, cria uma sala privada e chama um amigo! 🔒", "online"); }
@@ -1213,7 +1290,8 @@ async function jogarAgora() {
   }
 }
 function telaProcurando() {
-  if (navTopo() !== "procurando") S.nav.pilha.push("procurando");
+  if (navTopo() === "vs") S.nav.pilha[S.nav.pilha.length - 1] = "procurando";
+  else if (navTopo() !== "procurando") S.nav.pilha.push("procurando");
   S.telaAtual = "procurando";
   var p = personagem();
   var lg = liga(S.fila ? S.fila.rating : RATING_INICIAL);
@@ -1222,6 +1300,7 @@ function telaProcurando() {
     '<span class="ro-fila-ava">' + avatarHTML(p.avatarId, "grande") + "</span>" +
     '<div class="ro-fila-nome">' + esc(p.nome) + " · " + lg.icone + " " + lg.nome + "</div>" +
     '<div class="ro-vs">⚡ VS ⚡</div>' +
+    '<div class="ro-proc-nota" id="ro-proc-nota"></div>' +
     '<div class="ro-fila-tempo" id="ro-proc-tempo">0:00</div>' +
     '<div class="ro-fila-espaco"></div>' +
     '<div id="ro-proc-oferta" style="display:none">' +
@@ -1253,128 +1332,284 @@ function pintarProcurando() {
   var seg = Math.floor((agora() - S.fila.desdeLocal) / 1000);
   var el = S.overlay.querySelector("#ro-proc-tempo");
   if (el) el.textContent = Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
+  var en = S.overlay.querySelector("#ro-proc-nota");
+  if (en) en.textContent =
+    (S.fila.nota && agora() - S.fila.notaDesde < 8000) ? S.fila.nota : "";
   var eo = S.overlay.querySelector("#ro-proc-oferta");
   if (eo && seg >= 60) eo.style.display = "block";
 }
 async function heartbeatFila() {
   if (!S.fila || S.fila.encerrada) return;
-  try { await req("PATCH", "fila/" + S.jogo + "/" + S.uid, { ts: { ".sv": "timestamp" } }); }
-  catch (e) { /* próximo heartbeat tenta de novo */ }
+  try {
+    if (S.fila.entrando) {
+      /* no splash: se minha entrada sumiu (anfitrião cancelou), um
+         PATCH cego recriaria um zumbi {ts} — confere antes */
+      var atual = await req("GET", "fila/" + S.jogo + "/" + S.uid);
+      if (!atual.value || !atual.value.estado) return;
+    }
+    await req("PATCH", "fila/" + S.jogo + "/" + S.uid, { ts: { ".sv": "timestamp" } });
+  } catch (e) { /* próximo heartbeat tenta de novo */ }
 }
 function pararTimersFila() {
   if (S.fila) S.fila.timers.forEach(clearInterval);
 }
 async function cancelarFila() {
   if (!S.fila) return;
+  if (S.fila.entrando) { await cancelarPareamento(false); return; }
   S.fila.encerrada = true;
   pararTimersFila();
   S.fila = null;
   try { await req("DELETE", "fila/" + S.jogo + "/" + S.uid); } catch (e) {}
 }
-async function entrarNaPartida(codigo, souAnfitriao, oponente) {
-  if (!S.fila || S.fila.entrando) return;
-  S.fila.entrando = true;
-  S.fila.encerrada = true;
+/* Splash VS: eu × oponente enquanto o adapter conecta os dois.
+   Sem lobby de código, sem botão de começar: resolveu, entra. */
+function telaVS() {
+  if (navTopo() === "procurando") S.nav.pilha[S.nav.pilha.length - 1] = "vs";
+  else if (navTopo() !== "vs") S.nav.pilha.push("vs");
+  S.telaAtual = "vs";
+  var p = personagem();
+  var op = (S.fila && S.fila.oponente) || {};
+  var meuRating = S.fila ? S.fila.rating : RATING_INICIAL;
+  var opRating = (typeof op.rating === "number") ? op.rating : RATING_INICIAL;
+  var lgEu = liga(meuRating), lgOp = liga(opRating);
+  function jogador(nome, avatarId, lg, rating) {
+    return '<div class="ro-vs-jogador">' +
+      '<span class="ro-fila-ava">' + avatarHTML(avatarId, "grande") + "</span>" +
+      '<div class="ro-vs-nome">' + esc(nome || "Jogador") + "</div>" +
+      '<span class="ro-liga">' + lg.icone + " " + lg.nome + " · " + rating + "</span></div>";
+  }
+  var d = abrirOverlay(
+    '<div class="ro-corpo"><div class="ro-col ro-vs-col">' +
+    '<div class="ro-vs-linha">' +
+    jogador(p.nome, p.avatarId, lgEu, meuRating) +
+    '<div class="ro-vs ro-vs-meio">⚡VS⚡</div>' +
+    jogador(op.nome, op.avatarId, lgOp, opRating) +
+    "</div>" +
+    '<div class="ro-vs-conectando">Conectando…</div>' +
+    '<div class="ro-fila-espaco"></div>' +
+    '<button class="ro-btn ro-fila-cancelar" id="ro-vs-cancelar">Cancelar</button>' +
+    "</div></div>");
+  if (!d) return; /* headless: estado/nav já valem, sem DOM p/ pintar */
+  empurrarSentinela();
+  /* Cancelar = voltar do celular (passoVoltar cancela o pareamento) */
+  d.querySelector("#ro-vs-cancelar").addEventListener("click", voltar);
+}
+/* Cancela o pareamento no splash: sai da sala, apaga minha entrada
+   (e a do oponente se eu for anfitrião, pra ele se curar e voltar
+   pra fila) e — se pedido — volta pro lobby online. */
+async function cancelarPareamento(voltarLobby) {
+  var fila = S.fila;
+  if (!fila || !fila.entrando || fila.vsCancelado) return false;
+  fila.vsCancelado = true;
+  fila.encerrada = true;
   pararTimersFila();
-  var fila = S.fila; S.fila = null;
+  var codigo = fila.codigo, souAnfitriao = fila.souAnfitriao, op = fila.oponente;
+  S.fila = null;
+  try {
+    if (S.adapter.sairSalaFila) await S.adapter.sairSalaFila(codigo, souAnfitriao);
+  } catch (e) {}
+  req("DELETE", "fila/" + S.jogo + "/" + S.uid).catch(function () {});
+  if (souAnfitriao && op && op.uid)
+    req("DELETE", "fila/" + S.jogo + "/" + op.uid).catch(function () {});
+  if (voltarLobby) {
+    S.nav.pilha = ["online"]; abrirTelaOnline(); empurrarSentinela();
+  }
+  return true;
+}
+/* Pareou: splash VS até o adapter resolver (partida começou pros
+   dois) — só aí fecha o overlay. Rejeitou (oponente não chegou):
+   sai da sala e volta pra fila sozinho, com aviso na tela. */
+async function entrarNaPartida(codigo, souAnfitriao, oponente) {
+  if (!S.fila || S.fila.entrando || S.fila.encerrada) return;
+  var fila = S.fila;
+  fila.entrando = true;
+  fila.codigo = codigo;
+  fila.souAnfitriao = !!souAnfitriao;
+  fila.oponente = oponente || {};
+  telaVS();
+  var inicio = agora();
+  try {
+    await S.adapter.entrarPartidaFila(codigo, souAnfitriao, oponente);
+    await esperaMs(Math.max(0, S.vsMinMs - (agora() - inicio)));
+  } catch (e) {
+    if (fila.vsCancelado || S.fila !== fila) return; /* eu cancelei */
+    try {
+      if (S.adapter.sairSalaFila) await S.adapter.sairSalaFila(codigo, souAnfitriao);
+    } catch (e2) {}
+    if (fila.vsCancelado || S.fila !== fila) return;
+    fila.encerrada = true;
+    pararTimersFila();
+    S.fila = null;
+    req("DELETE", "fila/" + S.jogo + "/" + S.uid).catch(function () {});
+    if (souAnfitriao && oponente && oponente.uid)
+      req("DELETE", "fila/" + S.jogo + "/" + oponente.uid).catch(function () {});
+    if (fila.requeues >= 5) {
+      aviso("O oponente caiu 😅 tenta de novo", "online");
+      return;
+    }
+    jogarAgora({ nota: "Oponente caiu — procurando outro…",
+                 ignorarAdocao: true, requeues: fila.requeues + 1 });
+    return;
+  }
+  if (fila.vsCancelado || S.fila !== fila) return; /* cancelei no splash */
+  fila.encerrada = true;
+  pararTimersFila();
+  S.fila = null;
   /* limpa minha entrada e marca presença como jogando (expira sozinha) */
   req("DELETE", "fila/" + S.jogo + "/" + S.uid).catch(function () {});
   if (S.presencaAtiva) baterPresenca("jogando").catch(function () {});
   pararPresenca(false);
   fecharProgramatico();
-  await S.adapter.entrarPartidaFila(codigo, souAnfitriao, oponente);
 }
 /* Um ciclo da fila: lê a fila, limpa fantasmas, vê se já pareei,
    senão tenta parear com o candidato escolhido. Exportado p/ testes. */
 async function tickFila() {
-  if (!S.fila || S.fila.encerrada || S.fila.entrando) return;
-  var filaMapa;
+  if (!S.fila || S.fila.encerrada || S.fila.entrando ||
+      S.fila.tickEmCurso || S.fila.claimEmCurso) return;
+  var fila = S.fila;
+  fila.tickEmCurso = true;
   try {
-    var r = await req("GET", "fila/" + S.jogo);
-    filaMapa = r.value || {};
-  } catch (e) { return; }
-  if (!S.fila || S.fila.encerrada) return;
-  var agoraMs = serverNow();
-  var minha = filaMapa[S.uid];
-  if (minha && minha.estado === "pareado" && minha.sala) {
-    var anf = minha.anfitriao || {};
-    await entrarNaPartida(minha.sala, false,
-      { uid: anf.uid, nome: anf.nome, avatarId: anf.avatarId, rating: anf.rating });
-    return;
-  }
-  if (minha && minha.estado === "pareado" && !minha.sala) {
-    /* anfitrião reivindicou mas ainda não criou a sala: espera;
-       se passar de 25s, ele sumiu — saio e reentro na fila */
-    if (!S.fila.pareadoDesde) S.fila.pareadoDesde = agora();
-    if (agora() - S.fila.pareadoDesde > 25000) {
-      var rating = S.fila.rating;
-      await cancelarFila();
-      S.meuRating = rating;
-      jogarAgora();
+    var filaMapa;
+    try {
+      var r = await req("GET", "fila/" + S.jogo);
+      filaMapa = r.value || {};
+    } catch (e) { return; }
+    if (!S.fila || S.fila !== fila || fila.encerrada || fila.entrando) return;
+    var agoraMs = serverNow();
+    var minha = filaMapa[S.uid];
+    if (minha && minha.estado === "pareado" && minha.sala) {
+      var anf = minha.anfitriao || {};
+      fila.tickEmCurso = false;
+      await entrarNaPartida(minha.sala, false,
+        { uid: anf.uid, nome: anf.nome, avatarId: anf.avatarId, rating: anf.rating });
+      return;
     }
-    return;
-  }
-  S.fila.pareadoDesde = null;
-  /* fantasmas: >90s sem heartbeat — ignora e limpa */
-  var frescos = 0;
-  Object.keys(filaMapa).forEach(function (uid) {
-    var e = filaMapa[uid];
-    if (!e || typeof e.ts !== "number") return;
-    if (agoraMs - e.ts > FILA_FANTASMA_MS) {
-      if (uid !== S.uid && !S.fila.fantasmasLimpos[uid]) {
-        S.fila.fantasmasLimpos[uid] = true;
-        req("DELETE", "fila/" + S.jogo + "/" + uid).catch(function () {});
+    if (minha && minha.estado === "pareado" && !minha.sala) {
+      /* anfitrião reivindicou mas ainda não criou a sala: espera;
+         se passar de 20s, ele sumiu — saio e reentro na fila */
+      if (!fila.pareadoDesde) fila.pareadoDesde = agora();
+      if (agora() - fila.pareadoDesde > 20000) {
+        var rating = fila.rating, requeues = fila.requeues;
+        fila.tickEmCurso = false;
+        await cancelarFila();
+        S.meuRating = rating;
+        jogarAgora({ nota: "Oponente caiu — procurando outro…",
+                     ignorarAdocao: true, requeues: requeues });
       }
-    } else if (e.estado === "esperando") frescos++;
-  });
-  S.fila.naFila = Math.max(1, frescos);
-  pintarProcurando();
-  var cand = escolherCandidato(filaMapa, S.uid, S.fila.rating,
-                               S.fila.desdeServidor, agoraMs);
-  if (!cand) return;
-  await tentarClaim(cand);
+      return;
+    }
+    fila.pareadoDesde = null;
+    if (!minha || !minha.estado) {
+      /* minha entrada sumiu (anfitrião cancelou e apagou, limpeza de
+         fantasma) ou virou zumbi sem estado: re-grava esperando,
+         preservando o desde pra não perder a vez */
+      var p = personagem();
+      var entrada = { nome: p.nome || "Jogador", avatarId: p.avatarId,
+        rating: fila.rating, ts: { ".sv": "timestamp" },
+        desde: fila.desdeServidor, estado: "esperando", sala: "" };
+      try {
+        var rp = await req("PUT", "fila/" + S.jogo + "/" + S.uid, entrada,
+                           { wantEtag: true });
+        filaMapa[S.uid] = (rp && rp.value) || entrada;
+      } catch (e) { return; }
+      if (!S.fila || S.fila !== fila || fila.encerrada || fila.entrando) return;
+    }
+    /* fantasmas: >90s sem heartbeat — ignora e limpa */
+    var frescos = 0;
+    Object.keys(filaMapa).forEach(function (uid) {
+      var e = filaMapa[uid];
+      if (!e || typeof e.ts !== "number") return;
+      if (agoraMs - e.ts > FILA_FANTASMA_MS) {
+        if (uid !== S.uid && !fila.fantasmasLimpos[uid]) {
+          fila.fantasmasLimpos[uid] = true;
+          req("DELETE", "fila/" + S.jogo + "/" + uid).catch(function () {});
+        }
+      } else if (e.estado === "esperando") frescos++;
+    });
+    fila.naFila = Math.max(1, frescos);
+    pintarProcurando();
+    var cand = escolherCandidato(filaMapa, S.uid, fila.rating,
+                                 fila.desdeServidor, agoraMs);
+    if (!cand) return;
+    fila.tickEmCurso = false;
+    await tentarClaim(cand);
+  } finally {
+    fila.tickEmCurso = false;
+  }
 }
 async function tentarClaim(cand) {
-  var p = personagem();
-  var eu = { uid: S.uid, nome: p.nome || "Jogador", avatarId: p.avatarId, rating: S.fila.rating };
-  var oponente = { uid: cand.uid, nome: cand.entrada.nome,
-                   avatarId: cand.entrada.avatarId, rating: cand.entrada.rating };
-  /* 1) claim condicional na entrada do parceiro (ETag/if-match) */
-  var atual;
+  if (!S.fila || S.fila.encerrada || S.fila.entrando || S.fila.claimEmCurso) return;
+  var fila = S.fila;
+  fila.claimEmCurso = true;
   try {
-    atual = await req("GET", "fila/" + S.jogo + "/" + cand.uid, undefined, { wantEtag: true });
-  } catch (e) { return; }
-  if (!atual.value || atual.value.estado !== "esperando") return;
-  var reivindicada = clone(atual.value);
-  reivindicada.estado = "pareado";
-  reivindicada.sala = "";
-  reivindicada.anfitriao = eu;
-  try {
-    await req("PUT", "fila/" + S.jogo + "/" + cand.uid, reivindicada,
-              { etag: atual.etag, wantEtag: true });
-  } catch (e) {
-    return; /* 412: outro pareou primeiro — próximo ciclo tenta outro */
+    var p = personagem();
+    var eu = { uid: S.uid, nome: p.nome || "Jogador", avatarId: p.avatarId, rating: fila.rating };
+    var oponente = { uid: cand.uid, nome: cand.entrada.nome,
+                     avatarId: cand.entrada.avatarId, rating: cand.entrada.rating };
+    /* 1) claim condicional na entrada do parceiro (ETag/if-match) */
+    var atual;
+    try {
+      atual = await req("GET", "fila/" + S.jogo + "/" + cand.uid, undefined, { wantEtag: true });
+    } catch (e) { return; }
+    if (!atual.value || atual.value.estado !== "esperando") return;
+    if (typeof atual.value.ts !== "number" ||
+        serverNow() - atual.value.ts > FILA_CLAIM_FRESCA_MS) return;
+    var reivindicada = clone(atual.value);
+    reivindicada.estado = "pareado";
+    reivindicada.sala = "";
+    reivindicada.anfitriao = eu;
+    try {
+      await req("PUT", "fila/" + S.jogo + "/" + cand.uid, reivindicada,
+                { etag: atual.etag, wantEtag: true });
+    } catch (e) {
+      return; /* 412: outro pareou primeiro — próximo ciclo tenta outro */
+    }
+    function devolverParceiro() {
+      var volta = clone(reivindicada);
+      volta.estado = "esperando"; delete volta.anfitriao; volta.sala = "";
+      req("PUT", "fila/" + S.jogo + "/" + cand.uid, volta).catch(function () {});
+    }
+    /* 2) anfitrião cria a sala do jogo (adapter grava meta.ranqueada=1) */
+    var codigo;
+    try {
+      codigo = await S.adapter.criarSalaFila(oponente);
+    } catch (e) {
+      /* devolve o parceiro pra fila e sai com aviso */
+      devolverParceiro();
+      fila.claimEmCurso = false;
+      await cancelarFila();
+      aviso("Não consegui criar a partida 😅 tenta de novo", "online");
+      return;
+    }
+    if (S.fila !== fila || fila.encerrada) {
+      /* cancelei a fila no meio do claim: desfaz e devolve o parceiro */
+      try {
+        if (S.adapter.sairSalaFila) await S.adapter.sairSalaFila(codigo, true);
+      } catch (e) {}
+      devolverParceiro();
+      return;
+    }
+    /* 3) marca a sala na entrada do parceiro (retry + confere) e na
+       minha. Se o PATCH falhar de vez, o parceiro não vê a sala e
+       meu adapter rejeita por espera — aí re-entra na fila sozinho. */
+    var entregou = false;
+    for (var tentativa = 0; tentativa < 3 && !entregou; tentativa++) {
+      try {
+        await req("PATCH", "fila/" + S.jogo + "/" + cand.uid, { sala: codigo });
+        var confere = await req("GET", "fila/" + S.jogo + "/" + cand.uid);
+        entregou = !!(confere.value && confere.value.sala === codigo);
+      } catch (e) { entregou = false; }
+      if (!entregou && tentativa < 2) await esperaMs(S.semTimers ? 0 : 300);
+    }
+    try {
+      await req("PATCH", "fila/" + S.jogo + "/" + S.uid,
+        { estado: "pareado", sala: codigo, anfitriao: eu });
+    } catch (e) { /* minha entrada é só p/ adoção; segue pro splash */ }
+    fila.claimEmCurso = false;
+    await entrarNaPartida(codigo, true, oponente);
+  } finally {
+    fila.claimEmCurso = false;
   }
-  /* 2) anfitrião cria a sala do jogo (adapter grava meta.ranqueada=1) */
-  var codigo;
-  try {
-    codigo = await S.adapter.criarSalaFila(oponente);
-  } catch (e) {
-    /* devolve o parceiro pra fila e sai com aviso */
-    var volta = clone(reivindicada);
-    volta.estado = "esperando"; delete volta.anfitriao;
-    req("PUT", "fila/" + S.jogo + "/" + cand.uid, volta).catch(function () {});
-    await cancelarFila();
-    aviso("Não consegui criar a partida 😅 tenta de novo", "online");
-    return;
-  }
-  /* 3) marca a sala na entrada do parceiro e na minha, e entra */
-  try {
-    await req("PATCH", "fila/" + S.jogo + "/" + cand.uid, { sala: codigo });
-    await req("PATCH", "fila/" + S.jogo + "/" + S.uid,
-      { estado: "pareado", sala: codigo, anfitriao: eu });
-  } catch (e) { /* parceiro também vê pelo polling; segue */ }
-  await entrarNaPartida(codigo, true, oponente);
 }
 
 /* ---------------- revanche (seção 6 do plano) ----------------
@@ -1565,6 +1800,7 @@ function init(opts) {
   if (opts.storage) S.storage = opts.storage;
   if (opts.nowFn) S.nowFn = opts.nowFn;
   if (opts.semTimers) S.semTimers = true;
+  if (typeof opts.vsMinMs === "number") S.vsMinMs = opts.vsMinMs;
   carregarAuth();
   return api;
 }
@@ -1593,6 +1829,9 @@ var api = {
     elo: elo, faixaPermitida: faixaPermitida, escolherCandidato: escolherCandidato,
     ordenarRanking: ordenarRanking, nomeValido: nomeValido, normAvatarId: normAvatarId,
     sanitizarMatchId: sanitizarMatchId, tickFila: tickFila, heartbeatFila: heartbeatFila,
+    entrarNaPartida: entrarNaPartida, telaVS: telaVS, passoVoltar: passoVoltar,
+    cancelarVS: function () { return cancelarPareamento(true); },
+    FILA_CLAIM_FRESCA_MS: FILA_CLAIM_FRESCA_MS, VS_MIN_MS: VS_MIN_MS,
     estado: function () { return S; },
     serverNow: serverNow
   }
