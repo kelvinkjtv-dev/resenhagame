@@ -429,7 +429,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <h2>Ajustes</h2>
   <div class="setRow"><span>🔊 Som e vozes</span><button id="tglSound" class="tgl on" type="button" aria-label="Som"></button></div>
   <div class="setRow"><span>🎙️ Vozes das ações</span><button id="btnVoices" class="setBtn" type="button">Personalizar</button></div>
-  <div class="setRow"><span>📣 Minhas vozes na sala online</span><button id="tglShareVoices" class="tgl on" type="button" aria-label="Vozes do anfitrião online"></button></div>
+  <div class="setRow"><span>📣 Vozes do anfitrião na sala online</span><span class="setBtn" aria-label="Vozes do anfitrião sempre valem para os dois">Sempre 🎙️</span></div>
   <div class="setRow"><span>⭐ Estrelas</span><span id="setStars">… / 72</span></div>
   <div class="setRow"><span>🏆 Vitórias contra o Tião</span><span id="setWins">0</span></div>
   <div class="setRow"><span>Apagar progresso</span><button id="btnReset" class="setBtn danger" type="button">Apagar</button></div>
@@ -2334,7 +2334,7 @@ function SinucaSession(transport,C,opts){
   function onMeta(v){
     if(!v){ if(self.meta) emit('roomGone',{}); self.meta=null; return; }
     self.meta=v;
-    self.voiceShare=v.voiceShare!==0&&v.voiceShare!==false;
+    self.voiceShare=true; /* Kelvin 21/12: sempre p/ os dois */
     self.timerSec=typeof v.timerSec==='number'?v.timerSec:25;
     self.racksToWin=v.racksToWin||1;
     if(self.myRole==='host'){ self.oppUid=v.guestUid||null; self.oppName=v.guestName||''; }
@@ -2350,7 +2350,7 @@ function SinucaSession(transport,C,opts){
     self.myName=name||'Jogador';
     self.racksToWin=opts.racksToWin===2?2:1;
     self.timerSec=[0,15,25,40].indexOf(opts.timerSec)>=0?opts.timerSec:25;
-    self.voiceShare=opts.voiceShare!==false;
+    self.voiceShare=true;
     return self.signIn().then(function(){
       const tryCode=function(tries){
         const code=genCode(rng);
@@ -2358,7 +2358,7 @@ function SinucaSession(transport,C,opts){
           if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
           self.code=code; self.myRole='host';
           const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
-            racksToWin:self.racksToWin,timerSec:self.timerSec,voiceShare:self.voiceShare?1:0,createdAt:now()};
+            racksToWin:self.racksToWin,timerSec:self.timerSec,voiceShare:1,createdAt:now()};
           self.meta=meta;
           return transport.put('sinucaRooms/'+code+'/meta',meta,r.etag)
             .then(function(){ return transport.put(roomPath('state'),lobbyState()); })
@@ -2377,7 +2377,7 @@ function SinucaSession(transport,C,opts){
         self.code=code;
         self.timerSec=typeof meta.timerSec==='number'?meta.timerSec:25;
         self.racksToWin=meta.racksToWin||1;
-        self.voiceShare=meta.voiceShare!==0&&meta.voiceShare!==false;
+        self.voiceShare=true;
         function afterJoin(){ subscribeAll(); presenceTick(); hbTimer=setInt(presenceTick,heartbeatMs); }
         if(meta.hostUid===self.myUid){ self.myRole='host'; self.meta=meta; afterJoin(); return code; }
         if(meta.guestUid===self.myUid){ self.myRole='guest'; self.meta=meta; afterJoin(); return code; }
@@ -2395,9 +2395,10 @@ function SinucaSession(transport,C,opts){
     });
   };
   this.setVoiceShare=function(on){
-    if(!self.isHost()||!self.code) return Promise.resolve(false);
-    self.voiceShare=!!on;
-    return transport.patch(roomPath('meta'),{voiceShare:self.voiceShare?1:0}).then(function(){ return true; });
+    /* regra fixa (Kelvin 21/12): nao desliga — audio do anfitriao p/ os dois */
+    self.voiceShare=true;
+    if(!self.isHost()||!self.code) return Promise.resolve(true);
+    return transport.patch(roomPath('meta'),{voiceShare:1}).then(function(){ return true; });
   };
   this.startMatch=function(){
     if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa'));
@@ -2628,7 +2629,7 @@ function VoicePackReceiver(opts){
    ownHas = meu pacote tem clip. Anfitrião: hostHas===ownHas na prática. */
 function resolveVoiceSource(o){
   o=o||{};
-  if(o.online&&o.shareOn) return o.hostHas?'host':'default';
+  if(o.online) return o.hostHas?'host':'default'; /* shareOn ignorado: sempre anfitriao */
   if(o.ownHas) return 'own';
   return 'default';
 }
@@ -2715,7 +2716,7 @@ const TEST_UNLOCK_ALL = true;
 const SAVE_KEY='sinuca_boteco_save';
 let S={stars:new Array(24).fill(0),settings:{sound:true},records:{matchWins:0,matchPlayed:0,totalWins:0}};
 try{const raw=JSON.parse(localStorage.getItem(SAVE_KEY));if(raw&&raw.stars&&raw.stars.length===24)S=raw;}catch(e){}
-if(S.settings.shareVoices===undefined)S.settings.shareVoices=true;
+S.settings.shareVoices=true; /* regra do Kelvin: vozes do anfitriao valem p/ os dois, sem desligar */
 const store={save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}};
 function totalStars(){return S.stars.reduce((a,b)=>a+b,0);}
 function unlocked(i){return TEST_UNLOCK_ALL||i===0||S.stars[i]>0||S.stars[i-1]>0;}
@@ -3084,22 +3085,22 @@ function addCustomClip(actionId,blob,dur,name){
   const slot=freeSlot(actionId);
   if(slot<0)return Promise.resolve({ok:false,msg:'Máximo de '+MAX_CUSTOM_CLIPS+' áudios nessa ação 😕 Apaga um pra adicionar outro.'});
   const rec={id:actionId+':'+slot,action:actionId,slot:slot,blob:blob,dur:dur||0,name:name||'',ts:Date.now()};
-  return customStorePut(rec).then(()=>{customApply(rec);return{ok:true,id:rec.id,slot:slot};});
+  return customStorePut(rec).then(()=>{customApply(rec);vpOnOwnClipsChanged();return{ok:true,id:rec.id,slot:slot};});
 }
 function deleteCustomClip(id){
   if(!customClips[id])return Promise.resolve(false);
   const _ga=customClips[id].action;
   if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('sinuca',_ga,(ACTION_BY_ID[_ga]||{}).label||_ga))return Promise.resolve(false);
-  return customStoreDel(id).then(()=>{customRemoveLocal(id);return true;});
+  return customStoreDel(id).then(()=>{customRemoveLocal(id);vpOnOwnClipsChanged();return true;});
 }
 function resetActionVoices(actionId){
   if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('sinuca',actionId,(ACTION_BY_ID[actionId]||{}).label||actionId))return Promise.resolve(0);
   const ids=clipsOf(actionId).map(c=>c.id);
-  return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);return ids.length;});
+  return Promise.all(ids.map(id=>customStoreDel(id))).then(()=>{ids.forEach(customRemoveLocal);vpOnOwnClipsChanged();return ids.length;});
 }
 function resetAllVoices(){
   if(window.ResenhaVozesGate&&!ResenhaVozesGate.guard('sinuca',ACTION_VOICES[0].id,'todas as vozes'))return Promise.resolve(false);
-  return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);return true;});
+  return customStoreClear().then(()=>{Object.keys(customClips).slice().forEach(customRemoveLocal);vpOnOwnClipsChanged();return true;});
 }
 function pickCustomClip(actionId){
   const clips=clipsOf(actionId);if(!clips.length)return null;
@@ -3113,7 +3114,7 @@ function pickCustomClip(actionId){
 function playActionVoice(actionId,prio,defaultFn){
   /* online com vozes do anfitrião: o convidado ouve o pacote do host
      (nunca os próprios customs); sem clip do host, vale o padrão */
-  if(G.mode==='online'&&G.online&&G.online.session&&G.online.session.voiceShare&&!G.online.session.isHost()){
+  if(G.mode==='online'&&G.online&&G.online.session&&!G.online.session.isHost()){
     const hc=pickHostClip(actionId);
     if(hc){voiceSeq([{play:['hostpack:'+hc.id]}],prio);return true;}
     if(defaultFn)defaultFn();
@@ -4869,7 +4870,7 @@ function refreshMenu(){
 }
 function refreshSettings(){
   $('tglSound').classList.toggle('on',S.settings.sound);
-  const tsv=$('tglShareVoices');if(tsv)tsv.classList.toggle('on',S.settings.shareVoices!==false);
+  
   $('setStars').textContent=totalStars()+' / 72';
   $('setWins').textContent=S.records.matchWins+' de '+S.records.matchPlayed;
 }
@@ -5400,13 +5401,6 @@ $('btnBot').addEventListener('click',()=>{
 });
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>navBackOr('menu')));
 $('tglSound').addEventListener('click',()=>{S.settings.sound=!S.settings.sound;store.save();refreshSettings();});
-$('tglShareVoices').addEventListener('click',()=>{
-  S.settings.shareVoices=S.settings.shareVoices===false?true:false;store.save();refreshSettings();
-  if(G.mode==='online'&&G.online&&G.online.session.isHost()){
-    G.online.session.setVoiceShare(S.settings.shareVoices).then(()=>{vpPublishAll();renderLobby();});
-  }
-  toast(S.settings.shareVoices?'📣 Tuas vozes valem pra sala online':'📣 Sala online usa as vozes padrão');
-});
 $('btnReset').addEventListener('click',()=>{
   openPop('reset',()=>{
     showPop('<h2>Apagar progresso?</h2><p>Estrelas e vitórias serão apagadas.</p><div class="popBtns">'+
@@ -5456,7 +5450,7 @@ async function createRoomFlow(){
   audio();preloadVoices();setOnlineBusy(true);
   try{
     const session=newOnlineSession(makeOnlineTransport());
-    await session.createRoom(nick,{racksToWin:pickVal('racksPick','racks',1),timerSec:pickVal('timerPick','timer',25),voiceShare:S.settings.shareVoices!==false});
+    await session.createRoom(nick,{racksToWin:pickVal('racksPick','racks',1),timerSec:pickVal('timerPick','timer',25),voiceShare:true});
     saveOnlineSession();enterLobby();
   }catch(e){toast('⚠️ '+(e.message||'Não consegui criar a sala'));G.online=null;}
   setOnlineBusy(false);
@@ -5473,7 +5467,8 @@ async function joinRoomFlow(code,nickOverride){
   }catch(e){toast('⚠️ '+(e.message||'Não consegui entrar'));G.online=null;}
   setOnlineBusy(false);
 }
-function enterLobby(){try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS: zero anuncio em partida online */ show('lobby');renderLobby();maybeStartVoice();vpFetchRtdb();if(G.online.session.isHost())vpPublishAll();}
+function enterLobby(){try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS: zero anuncio em partida online */ show('lobby');renderLobby();maybeStartVoice();vpFetchRtdb();vpStartGuestPoll();if(G.online.session.isHost())vpPublishAll();}
+function vpRefreshOnMatchStart(){const o=G.online;if(!o)return;if(o.session.isHost())vpPublishAll();else vpFetchRtdb();}
 function renderLobby(){
   const o=G.online;if(!o||curScreen!=='lobby')return;const s=o.session,meta=s.meta;
   $('lobbyCode').textContent=s.code||'----';
@@ -5495,7 +5490,7 @@ function renderLobby(){
     startBtn.disabled=true;startBtn.textContent='⏳ AGUARDANDO O ANFITRIÃO…';
     $('lobbyStatus').textContent='Você entrou! '+racksTxt+' · '+timerTxt+'. O anfitrião começa a partida.';
   }
-  $('voiceNoteLobby').textContent=s.voiceShare?'🎙️ Vozes do anfitrião: o som da sala é o do anfitrião ('+hostName+') — Tirulipa e vozes personalizadas dele tocam pra todo mundo.':'🔇 O anfitrião desligou as vozes dele: a sala usa as vozes padrão.';
+  $('voiceNoteLobby').textContent='🎙️ Vozes do anfitrião: o som da sala é o do anfitrião ('+hostName+') — o padrão (Tirulipa) e as vozes personalizadas dele tocam pra todo mundo.';
   renderVoiceState();
 }
 function onSessionEvent(type,data){
@@ -5520,7 +5515,7 @@ function enterGameOnline(){
   /* RESENHA-HOOKS */ RH.track('sinuca','played');
   G.ballInHand=false;G.state='oppWait';G.pocketFx=[];G.fx=[];G.breakType=null;pendingPause=false;
   $('game').classList.add('online');$('game').classList.remove('solo');
-  preloadVoices();hideBankBanner();hidePop();
+  preloadVoices();hideBankBanner();hidePop();vpRefreshOnMatchStart();
   show('game');resize();
   phrase(o.session.myTurn()?'Valendo! Você sai! 🎱':'Valendo! '+(o.session.oppName||'O amigo')+' sai! 🎱');
   updateOnlineHUD();
@@ -5586,14 +5581,14 @@ function onlineOutcomeFx(state,outcome){
     return;
   }
   if(outcome.scored>0){
-    if(shooterMe){
-      /* RESENHA-HOOKS */ RH.track('sinuca','pot',outcome.scored);
-      const ev=OU.lastEv;
-      const banked=ev&&ev.pocketed.some(pk=>pk.cush&&outcome.pocketed.indexOf(pk.n)>=0);
-      if(banked)seqTabela();else seqPocket();
-    }else seqTiaoMato();
+    /* Kelvin 21/12: mesmo evento, mesmo audio p/ os dois — pacote do
+       anfitriao (ou padrao Tirulipa), quem quer que tenha encaçapado */
+    if(shooterMe){ /* RESENHA-HOOKS */ RH.track('sinuca','pot',outcome.scored); }
+    const ev=OU.lastEv;
+    const banked=ev&&ev.pocketed.some(pk=>pk.cush&&outcome.pocketed.indexOf(pk.n)>=0);
+    if(banked)seqTabela();else seqPocket();
   }else{
-    if(shooterMe)seqErrou();else seqTiaoErrou();
+    seqErrou();
   }
 }
 function onlineBeginShot(){
@@ -5722,7 +5717,7 @@ function updateOnlineHUD(){
   const dot=$('oppDot');
   if(dot)dot.className='pDot'+(s.oppPresenceState==='online'?' on':(s.oppPresenceState==='offline'?'':' wait'));
   const nl=$('oppNameLine');
-  if(nl)nl.textContent=(s.oppName||'Aguardando amigo…')+(s.voiceShare?' · 🎙️ vozes do anfitrião':'');
+  if(nl)nl.textContent=(s.oppName||'Aguardando amigo…')+' · 🎙️ vozes do anfitrião';
   $('btnShoot').disabled=!(G.state==='aim'&&!G.ballInHand&&s.myTurn());
   $('dragHint').style.display='none';
 }
@@ -5783,6 +5778,7 @@ function onlineLeaveToMenu(){
   hidePop();show('menu');
 }
 function onlineCleanup(){
+  vpStopGuestPoll();hostPackReset();
   try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS: cleanup compartilhado (roomGone/menu) tambem limpa o flag online */
   const o=G.online;
   if(o&&o.voice){try{o.voice.hangup();}catch(e){}o.voice=null;}
@@ -5896,7 +5892,7 @@ function hostPackStore(clip){
   if(AC&&typeof AC.decodeAudioData==='function'){
     try{
       const ab=clip.bytes.buffer.slice(clip.bytes.byteOffset,clip.bytes.byteOffset+clip.bytes.byteLength);
-      const p=AC.decodeAudioData(ab.slice(0),d=>{rec.buf=d;rec.dur=d.duration;},()=>{});
+      const p=AC.decodeAudioData(ab.slice(0),d=>{rec.buf=d;rec.dur=d.duration;},()=>{/* clip invalido: descarta, vale o padrao */if(hostPackClips[id]===rec){delete hostPackClips[id];customURLRevoke(rec.url);}});
       if(p&&p.catch)p.catch(()=>{});
     }catch(e){}
   }
@@ -5927,16 +5923,64 @@ async function collectHostClips(){
   }
   return out;
 }
+function vpOnOwnClipsChanged(){
+  /* anfitriao gravou/apagou voz com a sala aberta: republica p/ o convidado
+     ouvir a versao nova (e clip apagado parar de tocar la) */
+  const o=G.online;if(o&&o.session&&o.session.isHost())vpPublishAll();
+}
+/* compressao p/ fallback RTDB (clips >200KB): WAV 16k, opus 24kbps reserva */
+function vpCompressClip(clip){
+  const blob=new Blob([clip.bytes],{type:clip.type||'audio/webm'});
+  return decodeBlobDur(blob).then(dur=>{
+    if(dur<0)return null;
+    const ac=audio();if(!ac)return null;
+    return blob.arrayBuffer().then(ab=>new Promise(resolve=>{
+      try{ac.decodeAudioData(ab.slice(0),buf=>resolve(buf),()=>resolve(null));}catch(e){resolve(null);}
+    })).then(buf=>{
+      if(!buf)return null;
+      const wav=vpEncodeWav16k(buf);
+      if(wav&&wav.length<=SINOnline.VP_RTDB_MAX_BYTES)return{bytes:wav,type:'audio/wav'};
+      return vpEncodeOpus(buf).then(op=>{
+        if(op&&op.length<=SINOnline.VP_RTDB_MAX_BYTES)return{bytes:op,type:'audio/webm;codecs=opus'};
+        return null;
+      });
+    });
+  }).catch(()=>null);
+}
+function vpEncodeWav16k(buf){
+  try{
+    const sr=16000,src=buf.getChannelData(0),ratio=buf.sampleRate/sr;
+    const n=Math.floor(src.length/ratio);const pcm=new Int16Array(n);
+    for(let i=0;i<n;i++){const v=Math.max(-1,Math.min(1,src[Math.floor(i*ratio)]));pcm[i]=v<0?v*0x8000:v*0x7FFF;}
+    const out=new Uint8Array(44+n*2);const dv=new DataView(out.buffer);
+    const wstr=(off,str)=>{for(let i=0;i<str.length;i++)out[off+i]=str.charCodeAt(i);};
+    wstr(0,'RIFF');dv.setUint32(4,36+n*2,true);wstr(8,'WAVEfmt ');dv.setUint32(16,16,true);
+    dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*2,true);
+    dv.setUint16(32,2,true);dv.setUint16(34,16,true);wstr(36,'data');dv.setUint32(40,n*2,true);
+    for(let i=0;i<n;i++)dv.setInt16(44+i*2,pcm[i],true);
+    return out;
+  }catch(e){return null;}
+}
+function vpEncodeOpus(buf){
+  return new Promise(resolve=>{
+    try{
+      if(typeof MediaRecorder==='undefined'||!AC||!AC.createMediaStreamDestination){resolve(null);return;}
+      const mime=recPickMime();if(!mime||mime.indexOf('opus')<0){resolve(null);return;}
+      const dest=AC.createMediaStreamDestination();
+      const mr=new MediaRecorder(dest.stream,{mimeType:mime,audioBitsPerSecond:24000});
+      const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+      mr.onstop=()=>{new Blob(chunks).arrayBuffer().then(ab=>resolve(new Uint8Array(ab))).catch(()=>resolve(null));};
+      const src=AC.createBufferSource();src.buffer=buf;src.connect(dest);
+      mr.start();src.start();
+      src.onended=()=>{try{mr.stop();}catch(e){resolve(null);}};
+    }catch(e){resolve(null);}
+  });
+}
 async function vpPublishAll(){
   const o=G.online;if(!o||!o.session.isHost())return;
-  if(!o.session.voiceShare){
-    if(o.dc&&o.dc.readyState==='open'){try{SINOnline.vpSendClear(m=>o.dc.send(m));}catch(e){}}
-    SINOnline.vpRtdbPublish(o.transport,o.session.code,[],null).catch(()=>{});
-    return;
-  }
   const clips=await collectHostClips();
   if(o.dc&&o.dc.readyState==='open'){try{SINOnline.vpSendPack(m=>o.dc.send(m),clips);}catch(e){}}
-  SINOnline.vpRtdbPublish(o.transport,o.session.code,clips,null).catch(()=>{});
+  SINOnline.vpRtdbPublish(o.transport,o.session.code,clips,c=>vpCompressClip(c)).catch(()=>{});
 }
 function vpWireDataChannel(dc){
   const o=G.online;if(!o)return;
@@ -5961,6 +6005,7 @@ function vpWireDataChannel(dc){
     dc.onopen=()=>vpPublishAll();
   }
 }
+let vpMetaTs=0,vpPollTimer=null;
 function vpFetchRtdb(){
   const o=G.online;if(!o||o.session.isHost())return;
   SINOnline.vpRtdbFetch(o.transport,o.session.code).then(r=>{
@@ -5970,6 +6015,23 @@ function vpFetchRtdb(){
     }
   }).catch(()=>{});
 }
+/* convidado: polling curto do meta do pacote (GET leve, sem SSE) — se o
+   anfitriao gravar/apagar voz com a sala aberta, o pacote novo chega em
+   segundos e clip apagado para de tocar aqui */
+function vpStartGuestPoll(){
+  vpStopGuestPoll();
+  const o=G.online;if(!o||o.session.isHost())return;
+  const tick=()=>{
+    const oo=G.online;if(!oo||oo.session.isHost())return;
+    oo.transport.get('sinucaRooms/'+oo.session.code+'/voicepack/meta').then(r=>{
+      const ts=r&&r.value&&r.value.ts;
+      if(ts&&ts!==vpMetaTs){vpMetaTs=ts;vpFetchRtdb();}
+    }).catch(()=>{});
+  };
+  tick();
+  vpPollTimer=setInterval(tick,5000);
+}
+function vpStopGuestPoll(){if(vpPollTimer){clearInterval(vpPollTimer);vpPollTimer=null;}}
 /* ----- ligações da UI online ----- */
 $('btnCreateRoom').addEventListener('click',createRoomFlow);
 $('btnJoinRoom').addEventListener('click',()=>joinRoomFlow());
@@ -6039,7 +6101,7 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
   nav:{stack:()=>navStack.map(e=>({screen:e.screen,pop:e.pop||null})),current:()=>({screen:curScreen,pop:navTop().pop||null,depth:navDepth()}),back:navBack,home:navHome,openPause,closePop:closePopUI},
   online:{session:()=>G.online?G.online.session:null,OU:()=>OU,createRoomFlow,joinRoomFlow,enterLobby,renderLobby,
-    hostPack:()=>Object.keys(hostPackClips),duck:()=>duckFactor,
+    hostPack:()=>Object.keys(hostPackClips),duck:()=>duckFactor,vpPublishAll,vpFetchRtdb,hostPackClips:()=>hostPackClips,
     startLocalTest:async()=>{const s=newOnlineSession(new SINOnline.LocalTransport());return s;}},
   voice:{state:()=>({cur:!!vCur,pending:!!vPending}),stats:()=>({...vStats}),
     miss:()=>({lastKey:lastMissKey,plays:missVoiceState.plays,laughs:missVoiceState.laughs,
