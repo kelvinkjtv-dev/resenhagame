@@ -13,7 +13,19 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="/api/img?g=favicon">
+<link rel="icon" type="image/png" sizes="128x128" href="/api/img?g=favicon&v=5b20261221">
+<link rel="apple-touch-icon" sizes="180x180" href="/api/img?g=apple&v=5b20261221">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Resenha Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="/api/img?g=apple&v=5b20261221">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Resenha Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="color-scheme" content="dark" />
     <title>Resenha Games</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -52,6 +64,24 @@
       }
 
       header { text-align: center; flex: none; }
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .brand-mark {
+        width: clamp(44px, 11vw, 60px);
+        height: auto;
+        aspect-ratio: 1;
+        flex: none;
+        border-radius: 22%;
+        box-shadow: 0 6px 16px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.16);
+      }
+      .brand-copy { min-width: 0; text-align: left; }
+      .brand-copy h1 { font-size: clamp(1.65rem, 7.4vw, 2.4rem); white-space: nowrap; }
+      .brand-copy .tagline { white-space: nowrap; }
       h1 {
         margin: 0;
         font-size: clamp(34px, 10vw, 52px);
@@ -554,6 +584,8 @@
       @media (orientation: landscape) and (max-height: 560px) {
         .hub { max-width: 1180px; padding: 4px 10px calc(4px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
         header { display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; column-gap: 14px; }
+        .brand-lockup { justify-content: flex-start; gap: 8px; }
+        .brand-mark { width: 32px; border-radius: 8px; }
         h1 { font-size: clamp(19px, 5.4dvh, 26px); }
         .tagline { display: none; }
         .top-actions { margin-top: 0; justify-content: flex-end; gap: 6px; }
@@ -906,6 +938,8 @@
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px),
        (orientation: landscape) and (max-height: 400px) and (max-width: 843px) {
   .hub { padding: 3px 8px calc(3px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .brand-lockup { gap: 7px; }
+  .brand-mark { width: 28px; border-radius: 7px; }
   h1 { font-size: clamp(16px, 4.6dvh, 21px); }
   .tagline { display: none; }
   .total-stars, .install-button { min-height: 23px; font-size: 10.5px; padding: 2px 8px; }
@@ -1038,9 +1072,12 @@
   <body>
     <main class="hub">
       <header>
-        <div>
-          <h1>Resenha Games</h1>
-          <p class="tagline">Jogos pra rir e jogar 🎮</p>
+        <div class="brand-lockup">
+          <img class="brand-mark" src="/api/img?g=icon192&v=5b20261221" alt="" width="64" height="64" decoding="async">
+          <div class="brand-copy">
+            <h1>Resenha Games</h1>
+            <p class="tagline">Jogos pra rir e jogar 🍺</p>
+          </div>
         </div>
         <div class="top-actions">
           <div class="total-stars" id="total-stars" aria-label="Estrelas conquistadas nos sete jogos">★ …/447</div>

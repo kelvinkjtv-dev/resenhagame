@@ -6,8 +6,15 @@
    - COMPRADOR DE PACOTE: slots do pacote comprado
    - Quem já gravou uma voz continua ouvindo ela (grandfather):
      o gate trava EDITAR, nunca tocar.
+   Tiers de PRÉVIA (Kelvin, 2026-12-21): falas marcadas em
+   PREVIEW_ONLY podem ser OUVIDAS nas configurações por todo
+   mundo, mas só TOCAM NO JOGO com o pacote (ou Carteirinha).
+   Sem o pacote, o jogo troca a fala por uma grátis da mesma
+   categoria (a troca mora no jogo; aqui fica a regra de quem
+   pode tocar). Grandfather vale também aqui: quem já gravou
+   a própria voz num slot preview continua ouvindo ela no jogo.
    Lê resenha_entitlements (Loja do Boteco). Sem o módulo da
-   loja, lê o localStorage direto. Áudio padrão nunca muda.
+   loja, lê o localStorage direto.
    ============================================================ */
 (function () {
   'use strict';
@@ -22,15 +29,17 @@
     'corre:passa3': 'patroa-completa', 'corre:passa4': 'patroa-completa', 'corre:peguei': 'patroa-completa',
     'corre:tonto': 'patroa-completa', 'corre:bike': 'patroa-completa',
     'corre:sinal': 'patroa-completa', 'corre:feira': 'patroa-completa',
-    'corre:sitio': 'patroa-completa', 'corre:rodoviaria': 'patroa-completa',
-    'corre:carnaval': 'patroa-completa',
-    'corre:zePorta': 'vozes-boteco', 'corre:zeVenceu': 'vozes-boteco',
+    'corre:sitio': 'patroa-completa',
+    'corre:zePorta': 'vozes-boteco', 'corre:zeVenceu': 'vozes-boteco', 'corre:zeFugindo': 'vozes-boteco',
+    'corre:bebado': 'vozes-boteco',
     'corre:garcomGelada': 'vozes-boteco', 'corre:garcomCaipirinha': 'vozes-boteco',
     'corre:feirante': 'vozes-boteco', 'corre:carrinho1': 'vozes-boteco',
     'corre:carrinho2': 'vozes-boteco', 'corre:sorvete1': 'vozes-boteco',
     'corre:sorvete2': 'vozes-boteco', 'corre:sorvete3': 'vozes-boteco',
+    'corre:sorvete4': 'vozes-boteco',
     'corre:cobrador1': 'vozes-boteco', 'corre:cobrador2': 'vozes-boteco',
     'corre:puxador1': 'vozes-boteco', 'corre:puxador2': 'vozes-boteco',
+    'corre:motoqueiro1': 'vozes-boteco',
     'corre:animal-bode-balido': 'animais-resenha', 'corre:animal-gato-miado': 'animais-resenha',
     'corre:animal-caramelo-latido': 'animais-resenha', 'corre:animal-pombo-arrulho': 'animais-resenha',
     'corre:animal-caranguejo-garra': 'animais-resenha', 'corre:animal-galinha-cacarejo': 'animais-resenha',
@@ -40,6 +49,16 @@
     'patroa-completa': 'Patroa Completa — R$ 4,90',
     'vozes-boteco': 'Vozes do Boteco — R$ 9,90',
     'animais-resenha': 'Animais da Resenha — R$ 4,90'
+  };
+
+  /* falas preview-only: ouvir nas configurações é livre pra todo
+     mundo; tocar NO JOGO exige o pacote do slot (ou Carteirinha).
+     Patroa: "Foge!" (passa4) + sinal/feira/sitio — os gritos
+     passa/passa2/passa3 e peguei/tonto/bike tocam grátis no jogo.
+     Sorveteiro: "falando os sabores" (sorvete3) é a fala extra. */
+  var PREVIEW_ONLY = {
+    'corre:passa4': 1, 'corre:sinal': 1, 'corre:feira': 1, 'corre:sitio': 1,
+    'corre:sorvete3': 1, 'corre:sorvete4': 1
   };
 
   function loadEnt() {
@@ -74,7 +93,14 @@
     }
     return null;
   }
+  /* DEV (Kelvin, 2026-12-21): em desenvolvimento, tudo liberado —
+     window.DEV_UNLOCK_VOICES=true (definido no jogo, ao lado do
+     TEST_UNLOCK_ALL) abre gravar/exportar e as falas 🔒 no jogo.
+     Virar pra false restaura os tiers de monetização exatamente. */
+  function devUnlock() { try { return window.DEV_UNLOCK_VOICES === true; } catch (e) { return false; } }
+
   function canEdit(game, slot) {
+    if (devUnlock()) return true;
     if (FREE_SLOTS[game + ':' + slot]) return true;
     if (isPro()) return true;
     var pid = packFor(game, slot);
@@ -83,12 +109,27 @@
   }
   function tier(game, slot) {
     if (FREE_SLOTS[game + ':' + slot]) return 'gratis';
+    if (devUnlock()) return 'pro';
     if (isPro()) return 'pro';
     var pid = packFor(game, slot);
     if (pid && hasPack(pid)) return 'pacote';
     return 'bloqueado';
   }
-  function canExportImport() { return isPro(); }
+  function canExportImport() { return devUnlock() || isPro(); }
+
+  /* ---------- tiers de prévia (tocar no jogo) ---------- */
+  function isPreviewOnly(game, slot) { return !!PREVIEW_ONLY[game + ':' + slot]; }
+  /* a fala pode tocar NO JOGO? Fora de PREVIEW_ONLY, sim pra todo
+     mundo (só gravar é que é travado). Em PREVIEW_ONLY: pacote do
+     slot, Carteirinha, ou voz já gravada pelo jogador (grandfather). */
+  function canPlayInGame(game, slot, hasCustom) {
+    if (devUnlock()) return true;
+    if (!isPreviewOnly(game, slot)) return true;
+    if (hasCustom) return true;
+    if (isPro()) return true;
+    var pid = packFor(game, slot);
+    return !!(pid && hasPack(pid));
+  }
 
   /* ---------- upsell ---------- */
   function hubBase() {
@@ -121,6 +162,8 @@
       '.rvg-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;vertical-align:middle}' +
       '.rvg-badge.gratis{background:#2f9e44;color:#fff}.rvg-badge.pro{background:linear-gradient(180deg,#ffd93b,#f5a623);color:#3a2400}' +
       '.rvg-badge.pacote{background:#1971c2;color:#fff}.rvg-badge.bloqueado{background:#495057;color:#e9ecef}' +
+      '.rvg-badge.jogo{background:#2b8a3e;color:#d3f9d8;border:1px solid #69db7c}' +
+      '.rvg-badge.previalock{background:linear-gradient(180deg,#e8590c,#d9480f);color:#fff;cursor:pointer;border:0;font-family:inherit}' +
       '.rvg-testbar{position:fixed;left:8px;bottom:8px;z-index:99995;background:#0b1533;color:#fff;border:1.5px dashed #ffd93b;border-radius:12px;padding:8px;font-size:12px;max-width:230px}' +
       '.rvg-testbar b{display:block;margin-bottom:6px}.rvg-testbar button{margin:2px;min-height:36px;border-radius:8px;border:1px solid #ffd93b;background:#1c2c5e;color:#ffe082;font-weight:700;cursor:pointer}';
     document.head.appendChild(st);
@@ -133,14 +176,19 @@
     var sheet = document.createElement('div');
     sheet.className = 'rvg-sheet';
     sheet.setAttribute('role', 'dialog');
+    var previa = isPreviewOnly(game, slot) && !canPlayInGame(game, slot, false);
     var h = document.createElement('h3');
-    h.textContent = '🔒 Voz Pro';
+    h.textContent = previa ? '🔒 Fala do pacote' : '🔒 Voz Pro';
     sheet.appendChild(h);
     var p1 = document.createElement('p');
-    p1.textContent = 'Personalizar "' + (slotLabel || slot) + '" é pra sócio do boteco. Com a Carteirinha tu personaliza TODAS as vozes de todos os jogos — e pode exportar e importar tuas vozes.';
+    p1.textContent = previa
+      ? '"' + (slotLabel || slot) + '" tu ouve aqui nas configurações, mas no jogo ela só entra com o pacote' + (pid && PACK_NOMES[pid] ? ' ' + PACK_NOMES[pid].split(' — ')[0] : '') + ' (ou com a Carteirinha). Enquanto isso, no jogo toca outra fala no lugar — nunca fica silêncio.'
+      : 'Personalizar "' + (slotLabel || slot) + '" é pra sócio do boteco. Com a Carteirinha tu personaliza TODAS as vozes de todos os jogos — e pode exportar e importar tuas vozes.';
     sheet.appendChild(p1);
     var p2 = document.createElement('p');
-    p2.textContent = 'Fica tranquilo: a voz original continua tocando, e se tu já gravou uma voz aqui, ela continua valendo.';
+    p2.textContent = previa
+      ? 'Com o pacote, essa fala entra no jogo na hora e tu também pode gravar a tua voz nela. E se tu já gravou uma voz aqui antes, ela continua valendo.'
+      : 'Fica tranquilo: a voz original continua tocando, e se tu já gravou uma voz aqui, ela continua valendo.';
     sheet.appendChild(p2);
     var bPro = document.createElement('button');
     bPro.className = 'rvg-btn';
@@ -164,12 +212,16 @@
     document.body.appendChild(back);
     return back;
   }
+  /* selo da fala: GRÁTIS (grava grátis) · 🎫 PRO / 📦 PACOTE (teu) ·
+     🔒 Pacote (preview-only sem o pacote: ouve aqui, no jogo só com
+     o pacote) · ▶ NO JOGO (toca grátis no jogo; gravar é do pacote) */
   function badgeHtml(game, slot) {
     var t = tier(game, slot);
     if (t === 'gratis') return '<span class="rvg-badge gratis">GRÁTIS</span>';
     if (t === 'pro') return '<span class="rvg-badge pro">🎫 PRO</span>';
     if (t === 'pacote') return '<span class="rvg-badge pacote">📦 PACOTE</span>';
-    return '<span class="rvg-badge bloqueado">🔒 PRO</span>';
+    if (isPreviewOnly(game, slot)) return '<span class="rvg-badge previalock" data-rvg-upsell="1" role="button" tabindex="0">🔒 Pacote</span>';
+    return '<span class="rvg-badge jogo">▶ NO JOGO</span>';
   }
   /* bloqueia a ação de editar; devolve true se pode editar */
   function guard(game, slot, slotLabel) {
@@ -221,8 +273,9 @@
   window.ResenhaVozesGate = {
     canEdit: canEdit, tier: tier, isPro: isPro, hasPack: hasPack,
     packFor: packFor, canExportImport: canExportImport,
+    isPreviewOnly: isPreviewOnly, canPlayInGame: canPlayInGame, devUnlock: devUnlock,
     guard: guard, guardExportImport: guardExportImport,
     upsell: upsell, badgeHtml: badgeHtml, lojaUrl: lojaUrl,
-    FREE_SLOTS: FREE_SLOTS, _setTestTier: setTestTier
+    FREE_SLOTS: FREE_SLOTS, PREVIEW_ONLY: PREVIEW_ONLY, _setTestTier: setTestTier
   };
 })();

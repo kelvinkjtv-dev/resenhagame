@@ -140,16 +140,15 @@
     {
       id: 'patroa-completa', nome: 'Patroa Completa', emoji: '👩🩴',
       precoCentavos: 490, precoLabel: 'R$ 4,90', tipo: 'vozes',
-      falasHoje: 7, falasBreve: 2, /* 7 falas; o grito gira entre 4 áudios (passa/passa2/passa3/passa4) */
+      falasHoje: 10, falasBreve: 0, /* 10 falas: 3 gritos + "Foge!" + peguei + tonto + bike + sinal + feira + sítio — os gritos sorteiam em TODAS as fases (Kelvin 2026-12-21) */
       tagline: 'O conjunto completo da esposa do Zé',
       incluiHoje: [
-        '7 falas da Patroa com áudio do Kelvin: grito de perseguição (gira entre 4 áudios, incluindo o "Foge!"), quando pega o Zé, rindo do Zé tonto, bike, sinal, feira e sítio'
+        '10 falas da Patroa com áudio do Kelvin: 3 gritos de perseguição + o "Foge!", quando pega o Zé, rindo do Zé tonto, bike, sinal, feira e sítio',
+        '🔒 O "Foge!", sinal, feira e sítio entram NO JOGO com este pacote — sem ele, tu ouve as prévias nas Vozes e no jogo tocam os gritos grátis',
+        'Personaliza qualquer fala dela com a tua voz'
       ],
-      emBreve: [
-        'Perseguição na rodoviária — aguardando áudio do Kelvin',
-        'Perseguição no carnaval — aguardando áudio do Kelvin'
-      ],
-      nota: 'As falas dela já tocam pra todo mundo hoje. O pacote marca o conjunto como teu no Corre (selo + agrupamento nas Vozes) e inclui as falas novas dela quando o Kelvin mandar — sem pagar de novo.',
+      emBreve: [],
+      nota: 'No jogo, 6 áudios dela tocam pra todo mundo (3 gritos de perseguição, peguei, tonto e bike). O "Foge!", sinal, feira e sítio tu ouve a prévia nas Vozes — no jogo, entram com este pacote ou com a Carteirinha. E inclui as falas novas dela quando o Kelvin mandar, sem pagar de novo.',
       slots: [
         { key: 'passa', label: 'Grito de perseguição', kelvin: true },
         { key: 'passa2', label: 'Grito de perseguição (variante 2)', kelvin: true },
@@ -160,60 +159,71 @@
         { key: 'bike', label: 'Perseguição de bike', kelvin: true },
         { key: 'sinal', label: 'Quando o sinal para ela', kelvin: true },
         { key: 'feira', label: 'Perseguição na feira', kelvin: true },
-        { key: 'sitio', label: 'Perseguição no sítio', kelvin: true },
-        { key: 'rodoviaria', label: 'Perseguição na rodoviária', kelvin: false },
-        { key: 'carnaval', label: 'Perseguição no carnaval', kelvin: false }
+        { key: 'sitio', label: 'Perseguição no sítio', kelvin: true }
       ]
     },
     {
       id: 'vozes-boteco', nome: 'Vozes do Boteco', emoji: '🍺',
       precoCentavos: 990, precoLabel: 'R$ 9,90', tipo: 'vozes',
-      falasHoje: 2, falasBreve: 8,
-      tagline: 'Zé, garçom, feirante, carrinho e sorveteiro',
+      falasHoje: 16, falasBreve: 2,
+      tagline: 'Zé, garçom, feirante, carrinho, cobrador, puxador e sorveteiro',
       incluiHoje: [
-        'Zé atrás da porta ("abre essa merda!") — áudio do Kelvin',
-        'Sorveteiro falando os sabores — áudio do Kelvin'
+        'Zé atrás da porta ("abre essa merda!"), fugindo da Patroa e a risada de bêbado chegando no bar — áudios do Kelvin',
+        'Bêbado do carrinho acordando e o Motoqueiro da Ninja verde — áudios do Kelvin',
+        'Cobrador da rodoviária xingando e o Puxador do trio animando a galera — áudios do Kelvin',
+        'Sorveteiro falando os sabores (2 listas) — áudios do Kelvin (🔒 no jogo, entram com este pacote; a prévia tu ouve nas Vozes)',
+        'Garçom chamando o Zé ("Tomar cerveja pode?") e oferecendo caipirinha — áudios do Kelvin',
+        'Feirante pregando o abacaxi na feira — áudio do Kelvin',
+        'Dona do Carrinho reclamando do bêbado (2 falas do meme "eu já tô é quase morto") — áudios do Kelvin',
+        'Personaliza qualquer fala do pacote com a tua voz'
       ],
       emBreve: [
-        'Garçom chamando o Zé e oferecendo caipirinha — aguardando áudio do Kelvin (hoje: voz padrão do jogo)',
-        'Feirante chamando pra barraca — aguardando áudio do Kelvin (hoje: voz padrão do jogo)',
-        'Dona do Carrinho reclamando do bêbado (2 falas) — aguardando áudio do Kelvin (hoje: voz padrão do jogo)',
-        'Sorveteiro chamando pra praia e oferecendo o picolé — aguardando áudio do Kelvin (hoje: voz padrão do jogo)',
-        'Zé chegando no bar — aguardando áudio do Kelvin (hoje: voz padrão do jogo)'
+        'Sorveteiro chamando pra praia e oferecendo o picolé — aguardando áudio do Kelvin (hoje: voz padrão do jogo)'
       ],
-      nota: 'Hoje são 2 falas com áudio do Kelvin; o resto do pacote entra conforme ele for mandando os áudios — sem pagar de novo. Quem não compra continua ouvindo a voz padrão do jogo, sem silêncio.',
+      nota: 'Hoje são 16 falas com áudio do Kelvin; o resto do pacote entra conforme ele for mandando os áudios — sem pagar de novo. Quem não compra continua ouvindo a voz padrão do jogo, sem silêncio — só as falas dos sabores do sorveteiro são 🔒: a prévia fica nas Vozes e elas entram no jogo com o pacote.',
       slots: [
         { key: 'zePorta', label: 'Zé — atrás da porta', kelvin: true },
-        { key: 'zeVenceu', label: 'Zé — quando chega no bar', kelvin: false },
-        { key: 'garcomGelada', label: 'Garçom — chamando o Zé', kelvin: false },
-        { key: 'garcomCaipirinha', label: 'Garçom — oferecendo caipirinha', kelvin: false },
-        { key: 'feirante', label: 'Feirante — chamando pra barraca', kelvin: false },
-        { key: 'carrinho1', label: 'Dona do Carrinho — reclamando 1', kelvin: false },
-        { key: 'carrinho2', label: 'Dona do Carrinho — reclamando 2', kelvin: false },
+        { key: 'zeVenceu', label: 'Zé — chegando no bar (risada)', kelvin: true },
+        { key: 'zeFugindo', label: 'Zé — fugindo da Patroa', kelvin: true },
+        { key: 'bebado', label: 'Bêbado — acordando no carrinho', kelvin: true },
+        { key: 'motoqueiro1', label: 'Motoqueiro — grito ao passar voando', kelvin: true },
+        { key: 'garcomGelada', label: 'Garçom — chamando o Zé', kelvin: true },
+        { key: 'garcomCaipirinha', label: 'Garçom — oferecendo caipirinha', kelvin: true },
+        { key: 'feirante', label: 'Feirante — chamando pra barraca', kelvin: true },
+        { key: 'carrinho1', label: 'Dona do Carrinho — reclamando 1', kelvin: true },
+        { key: 'carrinho2', label: 'Dona do Carrinho — reclamando 2', kelvin: true },
         { key: 'sorvete1', label: 'Sorveteiro — chamando pra praia', kelvin: false },
         { key: 'sorvete2', label: 'Sorveteiro — oferecendo o picolé', kelvin: false },
-        { key: 'sorvete3', label: 'Sorveteiro — falando os sabores', kelvin: true }
+        { key: 'sorvete3', label: 'Sorveteiro — falando os sabores 🔒', kelvin: true },
+        { key: 'sorvete4', label: 'Sorveteiro — falando os sabores 2 🔒', kelvin: true },
+        { key: 'cobrador1', label: 'Cobrador — chamando pra plataforma', kelvin: true },
+        { key: 'cobrador2', label: 'Cobrador — avisando o horário do ônibus', kelvin: true },
+        { key: 'puxador1', label: 'Puxador — chamando o bloco', kelvin: true },
+        { key: 'puxador2', label: 'Puxador — animando a galera', kelvin: true }
       ]
     },
     {
       id: 'animais-resenha', nome: 'Animais da Resenha', emoji: '🐐',
       precoCentavos: 490, precoLabel: 'R$ 4,90', tipo: 'vozes',
-      falasHoje: 2, falasBreve: 6,
+      falasHoje: 5, falasBreve: 3,
       tagline: 'Os bichos do Corre com áudio do Kelvin',
       incluiHoje: [
         'Bode — "Falé falé!" (áudio do Kelvin)',
-        'Gato brigando — miado do Kelvin'
+        'Gato brigando — miado do Kelvin',
+        'Cachorro Caramelo — latido do meme (áudio do Kelvin)',
+        'Pombo — dança do pombo (áudio do Kelvin)',
+        'Caranguejo — "Olá! Eu gosto de dinheiro!" (áudio do Kelvin)'
       ],
       emBreve: [
-        'Cachorro Caramelo, pombo, caranguejo, galinha (2 sons) e burro da carroça — aguardando áudio do Kelvin (hoje: som do jogo)'
+        'Galinha (2 sons) e burro da carroça — aguardando áudio do Kelvin (hoje: som do jogo)'
       ],
-      nota: 'Bode e gato já tocam com o áudio do Kelvin pra todo mundo. O pacote marca o conjunto como teu e inclui os outros bichos quando ele mandar os áudios — sem pagar de novo.',
+      nota: 'Bode, gato, caramelo, pombo e caranguejo já tocam com o áudio do Kelvin pra todo mundo. O pacote marca o conjunto como teu e inclui os outros bichos quando ele mandar os áudios — sem pagar de novo.',
       slots: [
         { key: 'animal-bode-balido', label: 'Bode — balido', kelvin: true },
         { key: 'animal-gato-miado', label: 'Gato — miado', kelvin: true },
-        { key: 'animal-caramelo-latido', label: 'Cachorro Caramelo — latido', kelvin: false },
-        { key: 'animal-pombo-arrulho', label: 'Pombo — arrulho', kelvin: false },
-        { key: 'animal-caranguejo-garra', label: 'Caranguejo — estalido da garra', kelvin: false },
+        { key: 'animal-caramelo-latido', label: 'Cachorro Caramelo — latido', kelvin: true },
+        { key: 'animal-pombo-arrulho', label: 'Pombo — arrulho', kelvin: true },
+        { key: 'animal-caranguejo-garra', label: 'Caranguejo — estalido da garra', kelvin: true },
         { key: 'animal-galinha-cacarejo', label: 'Galinha — cacarejo', kelvin: false },
         { key: 'animal-galinha-assustada', label: 'Galinha — cócó assustada', kelvin: false },
         { key: 'animal-burro-zurro', label: 'Burro da Carroça — zurro', kelvin: false }
@@ -240,6 +250,7 @@
       incluiHoje: [
         'Sem anúncio intersticial por 30 dias',
         '20 fichas por dia pra pegar aqui na loja (1x por dia)',
+        'Todas as vozes: as falas 🔒 (o "Foge!", sinal, feira, sítio e os sabores do sorveteiro) tocam no jogo e tu personaliza qualquer fala, com exportar/importar',
         'Selo de sócio do boteco 🎫'
       ],
       emBreve: [],
@@ -252,6 +263,11 @@
   CATALOG.forEach(function (p) {
     PACK_BY_ID[p.id] = p;
     (p.slots || []).forEach(function (s) { SLOT_INDEX[s.key] = { pack: p, slot: s }; });
+    /* contagem do card sempre derivada dos slots: nunca diverge do catálogo */
+    if ((p.slots || []).length) {
+      p.falasHoje = p.slots.filter(function (s) { return s.kelvin; }).length;
+      p.falasBreve = p.slots.filter(function (s) { return !s.kelvin; }).length;
+    }
   });
 
   /* ---------- entitlements ---------- */
