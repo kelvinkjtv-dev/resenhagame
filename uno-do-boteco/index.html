@@ -3804,6 +3804,7 @@ function handleModalBack(){
   $('pop').classList.remove('on');
 }
 window.addEventListener('popstate',function(e){
+  if(e.state&&e.state.ro)return; /* sentinela do módulo online: quem anda é ele (pulo transparente se enterrada) */
   if(window.ResenhaShare&&ResenhaShare.handlePopState&&ResenhaShare.handlePopState(e))return; /* RESENHA-SHARE: voltar fecha o painel de compartilhar */
   const st=e.state;
   const target=(st&&st.unoNav)?st.screen:null;
@@ -5268,7 +5269,13 @@ function sairOnlineParaTela(){
   const m=roMod();
   if(m&&typeof m.abrirTelaOnline==='function'){
     navExitTo('menu');
-    try{ m.abrirTelaOnline(); return; }catch(e){}
+    /* espera o desenrolar da pilha assentar pra sentinela do módulo
+       não brigar com a travessia do pendingExit */
+    let tentativas=0;
+    (function esperar(){ if(NAV.pendingExit==null||++tentativas>20){
+        try{ m.abrirTelaOnline(); }catch(e){} return; }
+      setTimeout(esperar,50); })();
+    return;
   }
   navExitTo('online');
 }

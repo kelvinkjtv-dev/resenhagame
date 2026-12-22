@@ -1257,7 +1257,8 @@ function renderShow(id){
    popup primeiro. Recarregar a página volta pro menu. Tela cheia não
    mexe no histórico: o voltar primeiro sai da tela cheia (navegador). */
 const NAV_OK=(()=>{try{return !!(window.history&&window.history.pushState);}catch(e){return false;}})();
-let navSeq=0,navStack=[],navIdx=-1,navExiting=false; // saída programática: não interceptar como "voltar" 
+let navSeq=0,navStack=[],navIdx=-1,navExiting=false; // saída programática: não interceptar como "voltar"
+let navPendingPush=null; // destino empilhado limpo ao chegar no menu (unwind sem ancestral na pilha)
 function navEntry(screen,extra){return Object.assign({rg:1,n:++navSeq,screen:screen,popup:null},extra||{});}
 function navCur(){return navStack[navIdx]||null;}
 function gameEntry(popup){return navEntry('game',{level:G.level,mode:G.mode,popup:popup||null});}
@@ -1286,7 +1287,14 @@ function navUnwindTo(screen){
       navIdx=i;renderEntry(navStack[i]);return;
     }
   }
-  navPush(navEntry(screen));
+  /* destino fora da pilha (ex.: JOGAR direto do menu, pausa > fases):
+     desce até o menu e empilha o destino limpo — empilhar por cima
+     deixaria a partida embaixo e o voltar a ressuscitaria */
+  if(screen==='menu'||navIdx<=0){navPush(navEntry(screen));return;}
+  navPendingPush=navEntry(screen);
+  if(navCur()&&navCur().screen==='game')navExiting=true;
+  if(NAV_OK){try{window.history.go(-navIdx);return;}catch(e){}}
+  navIdx=0;const p=navPendingPush;navPendingPush=null;navPush(p);
 }
 function renderEntry(entry){
   if(!entry)entry=navEntry('menu');
@@ -1322,11 +1330,19 @@ window.addEventListener('popstate',ev=>{
   if(idx<0){navStack=[entry];navIdx=0;renderEntry(entry);return;}
   const goingBack=idx<navIdx;
   const exiting=navExiting;navExiting=false;
+  if(navPendingPush&&idx===0){navIdx=0;const p=navPendingPush;navPendingPush=null;navPush(p);return;}
   /* voltar durante a partida (sem popup): abre a pausa, nunca sai */
   if(goingBack&&!exiting&&prev&&prev.screen==='game'&&!prev.popup&&$('game').classList.contains('on')&&G.phase!=='over'){
     navStack=navStack.slice(0,idx+1);navIdx=idx;
     navPush(gameEntry(null));
     navPush(gameEntry('pause'));
+    return;
+  }
+  /* voltar no resultado = sair pras fases (torneio: menu), igual aos
+     botões do popup — nunca cair na partida já encerrada, sem pausa */
+  if(goingBack&&prev&&prev.screen==='game'&&(prev.popup==='pop'||prev.popup==='tourney')){
+    navIdx=idx;
+    if(prev.popup==='tourney')quitTournament('menu');else navUnwindTo('levels');
     return;
   }
   navIdx=idx;renderEntry(entry);

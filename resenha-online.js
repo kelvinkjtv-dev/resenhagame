@@ -64,6 +64,8 @@ var S = {
   presencaTimer: null, presencaPollTimer: null, presencaAtiva: false,
   fila: null,                /* estado da fila quando procurando */
   overlay: null, telaAtual: null,
+  nav: { pilha: [], ativo: false, id: 0, seq: 0, consumindo: false,
+         reempurrar: false, avisoVoltar: null, personagemVoltar: null },
   avatarCarregado: {},
   ratingsOnline: {}, ratingsOnlineTs: 0, ultimaPresenca: null
 };
@@ -564,71 +566,242 @@ function fecharOverlay(silencioso) {
   S.overlay = null;
   if (!silencioso) pararPresenca(true);
 }
-function fecharTelaOnline() {
+/* ---------------- navegação (voltar do celular) ----------------
+   Regra do Kelvin: voltar anda UMA tela por vez; só o menu inicial
+   do jogo volta pro hub. O módulo é dono de UMA entrada sentinela
+   {ro:1} no histórico enquanto o overlay está aberto, e de uma
+   pilha interna de telas (online/código/ranking/fila/personagem/
+   aviso). Voltar do celular (ou o botão ‹, que chama history.back()
+   — mecanismo único) consome a sentinela: o módulo anda um passo na
+   pilha e empurra a sentinela de novo; na raiz (lobby online) fecha
+   o overlay pro menu do jogo, sem reempurrar.
+   Fechamento programático (criar sala, entrar com código, pareou na
+   fila) NÃO consome a sentinela: o jogo empurra lobby/partida por
+   cima e a sentinela enterrada é pulada de forma transparente no
+   popstate (history.back() de novo), então o voltar do lobby se
+   comporta como antes. Se o fluxo falha e o overlay reabre (aviso)
+   com a sentinela ainda no topo, ela é adotada — nunca empilha duas.
+   fecharTelaOnline() com a sentinela no topo consome ela (back
+   suprimido) pra não comer o próximo voltar do menu.
+   Os jogos ignoram popstate com state.ro (guard nos 3). Modal de
+   anúncio/compartilhar por cima empurra a entrada dele: o voltar
+   fecha o modal e pousa na sentinela (roId igual) — aqui não faz
+   nada, a tela do módulo continua. */
+function navTopo() { return S.nav.pilha[S.nav.pilha.length - 1] || null; }
+function temHistorico() {
+  return typeof history !== "undefined" && !!history &&
+         typeof history.pushState === "function";
+}
+function empurrarSentinela() {
+  if (!temHistorico()) return;
+  try {
+    var st = history.state;
+    if (st && st.ro) { S.nav.id = st.roId || S.nav.id; S.nav.ativo = true; return; }
+    S.nav.id = ++S.nav.seq;
+    history.pushState({ ro: 1, roId: S.nav.id }, "");
+    S.nav.ativo = true;
+  } catch (e) {}
+}
+function fecharInterno() {
   pararPresenca(true);
   fecharOverlay(true);
   S.telaAtual = null;
+  S.nav.pilha = [];
   if (S.onFechar) { try { S.onFechar(); } catch (e) {} }
 }
-function aviso(texto, voltar) {
+/* fechamento programático rumo ao jogo (sala/partida/offline):
+   sentinela fica (adotada se reabrir, pulada se enterrada) */
+function fecharProgramatico() {
+  fecharOverlay(true);
+  S.telaAtual = null;
+  S.nav.pilha = [];
+}
+function renderTopo() {
+  var topo = navTopo();
+  if (topo === "online") abrirTelaOnline();
+  else if (topo === "ranking") abrirRanking();
+  else if (topo === "codigo") telaCodigo();
+  else if (topo === "procurando") telaProcurando();
+  else abrirTelaOnline();
+}
+/* um passo pra trás dentro do módulo (sentinela já consumida) */
+function passoVoltar() {
+  var topo = navTopo();
+  if (topo === "procurando") cancelarFila();
+  if (topo === "aviso") {
+    if (S.nav.avisoVoltar === "online") {
+      S.nav.pilha = ["online"]; abrirTelaOnline(); empurrarSentinela();
+    } else fecharInterno();
+    return;
+  }
+  if (topo === "personagem" && S.nav.personagemVoltar) {
+    var cb = S.nav.personagemVoltar;
+    S.nav.personagemVoltar = null;
+    cb(); /* restaura/resolve e renderiza a anterior ou fecha */
+    return;
+  }
+  if (S.nav.pilha.length > 1) {
+    S.nav.pilha.pop();
+    renderTopo();
+    empurrarSentinela();
+    return;
+  }
+  if (topo === "ranking" || topo === "procurando") {
+    /* ranking aberto direto do menu: voltar cai no lobby online */
+    S.nav.pilha = ["online"]; abrirTelaOnline(); empurrarSentinela();
+    return;
+  }
+  fecharInterno(); /* raiz: lobby online -> menu do jogo */
+}
+/* botão ‹ / Cancelar / Beleza: mesmo caminho do voltar do celular */
+function voltar() {
+  if (S.nav.ativo && temHistorico()) {
+    try { history.back(); return; } catch (e) {}
+  }
+  passoVoltar();
+}
+function aoPopState(e) {
+  var st = e && e.state;
+  if (S.nav.consumindo) { S.nav.consumindo = false; return; }
+  if (st && st.ro) {
+    if (S.overlay && S.nav.ativo && st.roId === S.nav.id) return;
+    /* sentinela enterrada (lobby/partida por cima): pula transparente */
+    S.nav.ativo = false;
+    if (S.overlay) S.nav.reempurrar = true;
+    try { history.back(); } catch (err) {}
+    return;
+  }
+  if (S.nav.reempurrar) {
+    S.nav.reempurrar = false;
+    if (S.overlay) { empurrarSentinela(); return; }
+  }
+  if (!S.overlay || !S.nav.ativo) { S.nav.ativo = false; return; }
+  /* a sentinela era o topo e foi consumida: um passo no módulo */
+  S.nav.ativo = false;
+  passoVoltar();
+}
+if (typeof window !== "undefined" && window.addEventListener)
+  window.addEventListener("popstate", aoPopState);
+function fecharTelaOnline() {
+  var estavaAberto = !!S.overlay;
+  pararPresenca(true);
+  fecharOverlay(true);
+  S.telaAtual = null;
+  S.nav.pilha = [];
+  /* sentinela no topo: consome pra não comer o próximo voltar.
+     Enterrada (jogo já empurrou lobby/partida): não mexe — o pulo
+     transparente no popstate cuida dela. */
+  if ((estavaAberto || S.nav.ativo) && !S.nav.consumindo && temHistorico()) {
+    try {
+      var st = history.state;
+      if (st && st.ro) {
+        S.nav.ativo = false;
+        S.nav.consumindo = true;
+        history.back();
+      }
+    } catch (e) {}
+  }
+  if (S.onFechar) { try { S.onFechar(); } catch (e) {} }
+}
+function aviso(texto, voltarPara) {
+  S.nav.avisoVoltar = voltarPara || null;
+  if (!S.overlay) S.nav.pilha = ["aviso"];
+  else if (navTopo() === "procurando") S.nav.pilha[S.nav.pilha.length - 1] = "aviso";
+  else if (navTopo() !== "aviso") S.nav.pilha.push("aviso");
+  S.telaAtual = "aviso";
   var d = abrirOverlay(
     '<div class="ro-corpo ro-centro-corpo"><div class="ro-centro" style="font-size:19px;font-weight:700">' +
     esc(texto) + '</div><button class="ro-btn principal" id="ro-ok">Beleza</button></div>');
   if (!d) return;
-  d.querySelector("#ro-ok").addEventListener("click", function () {
-    if (voltar === "online") abrirTelaOnline(); else fecharTelaOnline();
-  });
+  empurrarSentinela();
+  d.querySelector("#ro-ok").addEventListener("click", voltar);
 }
 
 /* ---------------- personagem (tela) ---------------- */
+function telaPersonagem(p, aoSalvar, aoVoltar) {
+  if (!temDOM()) { aoSalvar(); return; }
+  if (!S.overlay) S.nav.pilha = ["personagem"];
+  else if (navTopo() !== "personagem") S.nav.pilha.push("personagem");
+  S.telaAtual = "personagem";
+  S.nav.personagemVoltar = aoVoltar;
+  var escolhido = p.avatarId || 0;
+  var grade = "";
+  for (var i = 0; i < 16; i++)
+    grade += '<button type="button" class="ro-pick' + (i === escolhido ? " sel" : "") +
+             '" data-ava="' + i + '" aria-label="Avatar ' + (i + 1) + '">' +
+             avatarHTML(i) + "</button>";
+  for (var j = 0; j < 16; j++) carregarAvatar(j);
+  var d = abrirOverlay(
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
+    '<span class="ro-titulo"><span class="ro-t-txt">Teu personagem</span></span></div>' +
+    '<div class="ro-corpo"><div class="ro-col">' +
+    '<div class="ro-grade">' + grade + "</div>" +
+    '<input class="ro-input" id="ro-nome" maxlength="14" placeholder="Teu nome" value="' +
+      esc(p.nome || "") + '" autocomplete="off">' +
+    '<div class="ro-erro" id="ro-erro"></div>' +
+    '<button class="ro-btn principal" id="ro-salvar">Salvar e jogar</button>' +
+    "</div></div>");
+  empurrarSentinela();
+  d.querySelector("#ro-voltar").addEventListener("click", voltar);
+  d.querySelectorAll(".ro-pick").forEach(function (b) {
+    b.addEventListener("click", function () {
+      escolhido = Number(b.dataset.ava);
+      d.querySelectorAll(".ro-pick").forEach(function (x) {
+        x.classList.toggle("sel", Number(x.dataset.ava) === escolhido);
+      });
+    });
+  });
+  d.querySelector("#ro-salvar").addEventListener("click", function () {
+    var nome = d.querySelector("#ro-nome").value;
+    if (!salvarPersonagem(nome, escolhido)) {
+      d.querySelector("#ro-erro").textContent =
+        nome.trim() ? "Esse nome não pode 😅 tenta outro" : "Escreve teu nome aí";
+      return;
+    }
+    S.nav.personagemVoltar = null;
+    if (S.nav.pilha.length > 1 && navTopo() === "personagem") S.nav.pilha.pop();
+    fecharOverlay(true);
+    aoSalvar(personagem());
+  });
+}
 function garantirPersonagem() {
   var p = personagem();
   if (p.criado && nomeValido(p.nome)) return Promise.resolve(p);
   return new Promise(function (resolve) {
     if (!temDOM()) { resolve(p); return; }
-    var escolhido = p.avatarId || 0;
-    var grade = "";
-    for (var i = 0; i < 16; i++)
-      grade += '<button type="button" class="ro-pick' + (i === escolhido ? " sel" : "") +
-               '" data-ava="' + i + '" aria-label="Avatar ' + (i + 1) + '">' +
-               avatarHTML(i) + "</button>";
-    for (var j = 0; j < 16; j++) carregarAvatar(j);
-    var d = abrirOverlay(
-      '<div class="ro-top"><span class="ro-titulo"><span class="ro-t-txt">Teu personagem</span></span></div>' +
-      '<div class="ro-corpo"><div class="ro-col">' +
-      '<div class="ro-grade">' + grade + "</div>" +
-      '<input class="ro-input" id="ro-nome" maxlength="14" placeholder="Teu nome" value="' +
-        esc(p.nome || "") + '" autocomplete="off">' +
-      '<div class="ro-erro" id="ro-erro"></div>' +
-      '<button class="ro-btn principal" id="ro-salvar">Salvar e jogar</button>' +
-      "</div></div>");
-    d.querySelectorAll(".ro-pick").forEach(function (b) {
-      b.addEventListener("click", function () {
-        escolhido = Number(b.dataset.ava);
-        d.querySelectorAll(".ro-pick").forEach(function (x) {
-          x.classList.toggle("sel", Number(x.dataset.ava) === escolhido);
-        });
+    var tinhaAnterior = S.nav.pilha.length > 0 && !!S.overlay;
+    telaPersonagem(p,
+      function () { resolve(personagem()); },
+      function () {
+        /* voltou sem salvar: resolve incompleto, quem chamou aborta */
+        if (tinhaAnterior) {
+          S.nav.pilha.pop();
+          renderTopo();
+          empurrarSentinela();
+        } else fecharInterno();
+        resolve(personagem());
       });
-    });
-    d.querySelector("#ro-salvar").addEventListener("click", function () {
-      var nome = d.querySelector("#ro-nome").value;
-      if (!salvarPersonagem(nome, escolhido)) {
-        d.querySelector("#ro-erro").textContent =
-          nome.trim() ? "Esse nome não pode 😅 tenta outro" : "Escreve teu nome aí";
-        return;
-      }
-      fecharOverlay(true);
-      resolve(personagem());
-    });
   });
 }
 function editarPersonagem(voltarParaOnline) {
-  var p = personagem();
-  /* força a tela mesmo com personagem criado */
-  lsSet(PROFILE_KEY, JSON.stringify({ name: "", avatarId: p.avatarId }));
-  return garantirPersonagem().then(function (novo) {
-    if (voltarParaOnline) abrirTelaOnline();
-    return novo;
+  var antes = personagem();
+  return new Promise(function (resolve) {
+    telaPersonagem(antes,
+      function (novo) {
+        if (voltarParaOnline) abrirTelaOnline();
+        resolve(novo);
+      },
+      function () {
+        /* cancelou a edição: personagem anterior continua valendo */
+        if (antes.criado && nomeValido(antes.nome))
+          salvarPersonagem(antes.nome, antes.avatarId);
+        if (voltarParaOnline) {
+          S.nav.pilha = ["online"];
+          abrirTelaOnline();
+          empurrarSentinela();
+        } else fecharInterno();
+        resolve(personagem());
+      });
   });
 }
 
@@ -865,6 +1038,8 @@ async function registrarOffline(opts) {
   }
 }
 async function abrirRanking() {
+  if (!S.overlay) S.nav.pilha = ["ranking"];
+  else if (navTopo() !== "ranking") S.nav.pilha.push("ranking");
   S.telaAtual = "ranking";
   var d = abrirOverlay(
     '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
@@ -874,7 +1049,8 @@ async function abrirRanking() {
     '<div class="ro-lista" id="ro-ranking-lista">Carregando…</div></div>' +
     '<div class="ro-centro" id="ro-ranking-eu"></div></div>');
   if (!d) return;
-  d.querySelector("#ro-voltar").addEventListener("click", abrirTelaOnline);
+  empurrarSentinela();
+  d.querySelector("#ro-voltar").addEventListener("click", voltar);
   try {
     await identidade();
     var lista = ordenarRanking(await lerRankingJogo());
@@ -924,6 +1100,9 @@ function pintarTelaOnline() {
 }
 async function abrirTelaOnline() {
   await garantirPersonagem();
+  var pc = personagem();
+  if (!pc.criado || !nomeValido(pc.nome)) return; /* voltou na criação */
+  S.nav.pilha = ["online"];
   S.telaAtual = "online";
   var p = personagem();
   var d = abrirOverlay(
@@ -946,12 +1125,13 @@ async function abrirTelaOnline() {
     '<h3 id="ro-quem-cab">👥 Quem tá online</h3>' +
     '<div class="ro-lista" id="ro-quem">Carregando…</div></div></div></div>');
   if (!d) return;
-  d.querySelector("#ro-voltar").addEventListener("click", fecharTelaOnline);
+  empurrarSentinela();
+  d.querySelector("#ro-voltar").addEventListener("click", voltar);
   d.querySelector("#ro-chip").addEventListener("click", function () { editarPersonagem(true); });
   d.querySelector("#ro-jogar").addEventListener("click", function () { jogarAgora(); });
   d.querySelector("#ro-ranking").addEventListener("click", function () { abrirRanking(); });
   d.querySelector("#ro-criar").addEventListener("click", async function () {
-    pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    pararPresenca(true); fecharProgramatico();
     try { await S.adapter.criarSalaPrivada(); }
     catch (e) { aviso("Não consegui criar a sala 😅 tenta de novo", "online"); }
   });
@@ -976,6 +1156,7 @@ async function abrirTelaOnline() {
   } catch (e) { /* sem rede/auth: privada continua no adapter */ }
 }
 function telaCodigo() {
+  if (navTopo() !== "codigo") S.nav.pilha.push("codigo");
   S.telaAtual = "codigo";
   var d = abrirOverlay(
     '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
@@ -987,11 +1168,12 @@ function telaCodigo() {
     '<button class="ro-btn principal" id="ro-ir">Entrar na sala</button>' +
     "</div></div>");
   if (!d) return;
-  d.querySelector("#ro-voltar").addEventListener("click", abrirTelaOnline);
+  empurrarSentinela();
+  d.querySelector("#ro-voltar").addEventListener("click", voltar);
   d.querySelector("#ro-ir").addEventListener("click", async function () {
     var codigo = d.querySelector("#ro-codigo").value.trim().toUpperCase();
     if (!codigo) { d.querySelector("#ro-erro").textContent = "Digita o código da sala"; return; }
-    pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    pararPresenca(true); fecharProgramatico();
     try { await S.adapter.entrarComCodigo(codigo); }
     catch (e) { aviso("Não achei essa sala 😅 confere o código", "online"); }
   });
@@ -1004,6 +1186,8 @@ function telaCodigo() {
    via ETag/if-match: só vale se a entrada não mudou desde a leitura. */
 async function jogarAgora() {
   await garantirPersonagem();
+  var pc = personagem();
+  if (!pc.criado || !nomeValido(pc.nome)) return; /* voltou na criação */
   try {
     await identidade();
     var rating = await ratingAtual();
@@ -1029,6 +1213,7 @@ async function jogarAgora() {
   }
 }
 function telaProcurando() {
+  if (navTopo() !== "procurando") S.nav.pilha.push("procurando");
   S.telaAtual = "procurando";
   var p = personagem();
   var lg = liga(S.fila ? S.fila.rating : RATING_INICIAL);
@@ -1047,17 +1232,18 @@ function telaProcurando() {
     '<button class="ro-btn ro-fila-cancelar" id="ro-proc-cancelar">Cancelar</button>' +
     "</div></div>");
   if (!d) return;
-  d.querySelector("#ro-proc-cancelar").addEventListener("click", function () {
-    cancelarFila(); abrirTelaOnline();
-  });
+  empurrarSentinela();
+  /* Cancelar = voltar do celular: passoVoltar cancela a fila e
+     cai no lobby online (mecanismo único, sem pop duplo) */
+  d.querySelector("#ro-proc-cancelar").addEventListener("click", voltar);
   var bp = d.querySelector("#ro-proc-privada");
   if (bp) bp.addEventListener("click", async function () {
-    cancelarFila(); pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    cancelarFila(); pararPresenca(true); fecharProgramatico();
     try { await S.adapter.criarSalaPrivada(); } catch (e) { aviso("Não consegui criar a sala 😅", "online"); }
   });
   var bo = d.querySelector("#ro-proc-offline");
   if (bo) bo.addEventListener("click", function () {
-    cancelarFila(); pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    cancelarFila(); pararPresenca(true); fecharProgramatico();
     S.adapter.jogarOffline();
   });
   pintarProcurando();
@@ -1095,8 +1281,7 @@ async function entrarNaPartida(codigo, souAnfitriao, oponente) {
   req("DELETE", "fila/" + S.jogo + "/" + S.uid).catch(function () {});
   if (S.presencaAtiva) baterPresenca("jogando").catch(function () {});
   pararPresenca(false);
-  fecharOverlay(true);
-  S.telaAtual = null;
+  fecharProgramatico();
   await S.adapter.entrarPartidaFila(codigo, souAnfitriao, oponente);
 }
 /* Um ciclo da fila: lê a fila, limpa fantasmas, vê se já pareei,

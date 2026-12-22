@@ -385,6 +385,7 @@ class Cena extends Phaser.Scene {
     });
   }
   create() {
+    this.navInit();
     this.save = lerSave();
     this.gerarProjeteis();
     this.input.on("pointerdown", () => Som.init());
@@ -424,8 +425,145 @@ class Cena extends Phaser.Scene {
     this.children.removeAll(true);
     this.tweens.killAll();
     this.time.removeAllEvents();
-    this.estado = null;
+    this.estado = null; this.pausado = false; this._painelFimC = null;
     this.avisoTxt = null; this.popupTorre = null; this.popupPausa = null; this.torreAberta = null;
+  }
+  // ── Navegação (histórico do celular) ──
+  // Menu = estado base e ÚNICA tela com o botão "🏠 HUB". Cada tela
+  // (como/fases/jogo) e cada popup (pausa/torre/fim) empilha um estado;
+  // o voltar do celular e os botões "⬅ VOLTAR" descem UMA tela por vez.
+  // Voltar durante a partida abre a pausa (nunca sai pro hub); voltar
+  // com popup fecha o popup; voltar no fim de fase vai pras fases.
+  // Recarregar a página volta pro menu (replaceState na inicialização).
+  navInit() {
+    this.navSeq = 0; this.navStack = []; this.navIdx = -1;
+    this.navTela = "menu"; this.navExiting = false; this.navPendingPush = null;
+    const base = this.navEntry("menu", null);
+    this.navStack = [base]; this.navIdx = 0;
+    try { window.history.replaceState(base, ""); } catch (e) {}
+    if (!this._navOuvindo) {
+      this._navOuvindo = true;
+      window.addEventListener("popstate", (ev) => this.navPop(ev && ev.state));
+    }
+  }
+  navEntry(tela, popup, fase) {
+    return { rg: 1, n: ++this.navSeq, tela: tela, popup: popup || null,
+             fase: fase != null ? fase : (this.faseIdx || 0) };
+  }
+  navTopo() { return this.navStack[this.navIdx] || null; }
+  navCommit(entry, modo) {
+    if (modo === "replace") {
+      if (this.navIdx < 0) { this.navStack = [entry]; this.navIdx = 0; }
+      else this.navStack[this.navIdx] = entry;
+      try { window.history.replaceState(entry, ""); } catch (e) {}
+    } else {
+      this.navStack = this.navStack.slice(0, this.navIdx + 1);
+      this.navStack.push(entry); this.navIdx = this.navStack.length - 1;
+      try { window.history.pushState(entry, ""); } catch (e) {}
+    }
+  }
+  // registra a ida pra uma tela (a renderização é do mostrar*/iniciarFase)
+  navIr(tela, opts) {
+    opts = opts || {};
+    this.navTela = tela;
+    if (opts.fromNav) return;
+    const topo = this.navTopo();
+    if (!opts.replace && topo && topo.tela === tela && !topo.popup) return; // já está nela
+    this.navCommit(this.navEntry(tela, null, opts.fase), opts.replace ? "replace" : "push");
+  }
+  navPopup(popup) {
+    const topo = this.navTopo();
+    if (topo && topo.tela === "jogo" && topo.popup === popup) return;
+    this.navTela = "jogo";
+    this.navCommit(this.navEntry("jogo", popup), "push");
+  }
+  // fechamento programático de popup: troca a entrada, sem deixar
+  // um "voltar" fantasma que reabriria o popup
+  navFecharPopup() {
+    const topo = this.navTopo();
+    if (topo && topo.tela === "jogo" && topo.popup)
+      this.navCommit(this.navEntry("jogo", null), "replace");
+  }
+  navVoltar() { // botão "⬅ VOLTAR": um passo, igual ao voltar do celular
+    if (this.navIdx > 0) { try { window.history.back(); return; } catch (e) {} }
+    this.mostrarMenu({ replace: true });
+  }
+  // sai pra uma tela ancestral desempilhando (sem deixar a partida
+  // embaixo pro voltar ressuscitar); fora da pilha, desce ao menu e
+  // empilha o destino limpo
+  navDesempilhar(tela) {
+    for (let i = this.navIdx - 1; i >= 0; i--) {
+      const e = this.navStack[i];
+      if (e.tela === tela && !e.popup) {
+        if (this.navTela === "jogo") this.navExiting = true;
+        try { window.history.go(i - this.navIdx); return; } catch (err) {}
+        this.navIdx = i; this.navRender(e); return;
+      }
+    }
+    if (tela === "menu" || this.navIdx <= 0) {
+      const e = this.navEntry(tela, null);
+      this.navCommit(e, "push"); this.navRender(e); return;
+    }
+    this.navPendingPush = this.navEntry(tela, null);
+    if (this.navTela === "jogo") this.navExiting = true;
+    try { window.history.go(-this.navIdx); return; } catch (err) {}
+    this.navIdx = 0;
+    const pend = this.navPendingPush; this.navPendingPush = null;
+    this.navCommit(pend, "push"); this.navRender(pend);
+  }
+  navRender(entry) {
+    if (!entry) entry = this.navEntry("menu", null);
+    this.navTela = entry.tela;
+    if (entry.tela === "menu") { this.mostrarMenu({ fromNav: true }); return; }
+    if (entry.tela === "como") { this.mostrarComo({ fromNav: true }); return; }
+    if (entry.tela === "fases") { this.mostrarFases({ fromNav: true }); return; }
+    // jogo: mesma fase em andamento só sincroniza o popup (pausa/torre
+    // fecham e a partida continua); senão (re)começa a fase da entrada
+    const mesma = (this.estado === "jogo" || this.estado === "fim") &&
+                  this.faseIdx === entry.fase && this.children.list.length > 0;
+    if (!mesma) this.iniciarFase(entry.fase || 0, { fromNav: true });
+    if (entry.popup === "pausa" && this.estado === "jogo") this.abrirPausaVisual();
+    else if (this.pausado) this.fecharPausaVisual();
+    if (entry.popup !== "torre" && this.popupTorre) this.fecharTorreAberta(true);
+    if (entry.popup !== "fim" && this.estado === "fim" && !mesma) this.estado = "jogo";
+  }
+  navPop(entry) {
+    if (!entry || entry.rg !== 1) {
+      const base = this.navEntry("menu", null);
+      this.navStack = [base]; this.navIdx = 0;
+      try { window.history.replaceState(base, ""); } catch (e) {}
+      this.mostrarMenu({ fromNav: true });
+      return;
+    }
+    const prev = this.navTopo();
+    const idx = this.navStack.findIndex((e) => e.n === entry.n);
+    if (idx < 0) { this.navStack = [entry]; this.navIdx = 0; this.navRender(entry); return; }
+    const voltando = idx < this.navIdx;
+    const saindo = this.navExiting; this.navExiting = false;
+    if (this.navPendingPush && idx === 0) {
+      this.navIdx = 0;
+      const pend = this.navPendingPush; this.navPendingPush = null;
+      this.navCommit(pend, "push"); this.navRender(pend);
+      return;
+    }
+    // voltar durante a partida (sem popup): abre a pausa, nunca sai
+    if (voltando && !saindo && prev && prev.tela === "jogo" && !prev.popup &&
+        this.estado === "jogo" && !this.pausado) {
+      this.navStack = this.navStack.slice(0, idx + 1); this.navIdx = idx;
+      this.navCommit(this.navEntry("jogo", null), "push");
+      this.navCommit(this.navEntry("jogo", "pausa"), "push");
+      this.navTela = "jogo";
+      this.abrirPausaVisual();
+      return;
+    }
+    // voltar no fim de fase = pras fases, igual ao botão "🗺 FASES"
+    if (voltando && prev && prev.tela === "jogo" && prev.popup === "fim") {
+      this.navIdx = idx;
+      this.navDesempilhar("fases");
+      return;
+    }
+    this.navIdx = idx;
+    this.navRender(entry);
   }
   fundoKeyart(escurecer) {
     const img = this.add.image(W / 2, H / 2, "keyart").setDisplaySize(W, H);
@@ -443,7 +581,8 @@ class Cena extends Phaser.Scene {
   }
 
   // ── Menu ──
-  mostrarMenu() {
+  mostrarMenu(opts) {
+    this.navIr("menu", opts);
     this.limpar();
     this.cameras.main.fadeIn(320, 11, 6, 24);
     this.fundoKeyart(0);
@@ -469,7 +608,8 @@ class Cena extends Phaser.Scene {
     botaoMadeira(this, 128, H - 82, 220, 64, "🏠 HUB", () => { window.location.href = "../"; }, { tamanho: 28 });
     this.botaoSom(W - 52, 52);
   }
-  mostrarComo() {
+  mostrarComo(opts) {
+    this.navIr("como", opts);
     this.limpar();
     this.fundoKeyart(0.55);
     painelMadeira(this, W / 2, H / 2 - 20, 880, 540, 0.92);
@@ -487,9 +627,10 @@ class Cena extends Phaser.Scene {
     ];
     linhas.forEach((l, i) => texto(this, W / 2, 168 + i * 44, l, 27).setOrigin(0.5));
     botaoMadeira(this, W / 2, H - 72, 340, 72, "▶  JOGAR", () => this.mostrarFases(), { verde: true, tamanho: 36 });
-    botaoMadeira(this, 128, H - 68, 220, 64, "⬅ VOLTAR", () => this.mostrarMenu(), { tamanho: 28 });
+    botaoMadeira(this, 128, H - 68, 220, 64, "⬅ VOLTAR", () => this.navVoltar(), { tamanho: 28 });
   }
-  mostrarFases() {
+  mostrarFases(opts) {
+    this.navIr("fases", opts);
     this.limpar();
     this.cameras.main.fadeIn(260, 11, 6, 24);
     this.fundoKeyart(0.5);
@@ -513,12 +654,13 @@ class Cena extends Phaser.Scene {
       c.on("pointerout", () => c.setScale(1));
       c.on("pointerup", () => { Som.init(); this.iniciarFase(i); });
     });
-    botaoMadeira(this, 128, H - 52, 220, 58, "⬅ VOLTAR", () => this.mostrarMenu(), { tamanho: 28 });
+    botaoMadeira(this, 128, H - 52, 220, 58, "⬅ VOLTAR", () => this.navVoltar(), { tamanho: 28 });
     this.botaoSom(W - 52, 52);
   }
 
   // ── Jogo ──
-  iniciarFase(idx) {
+  iniciarFase(idx, opts) {
+    this.navIr("jogo", Object.assign({}, opts, { fase: idx }));
     this.limpar();
     this.cameras.main.fadeIn(300, 11, 6, 24);
     const f = FASES[idx];
@@ -590,7 +732,7 @@ class Cena extends Phaser.Scene {
       this.btnVel.list[1].setText("×" + this.velocidade);
     }, { tamanho: 26 });
     const bSom = this.botaoSom(1146, 34);
-    const bMenu = botaoMadeira(this, 1226, 34, 88, 52, "MENU", () => this.mostrarFases(), { tamanho: 22 });
+    const bMenu = botaoMadeira(this, 1226, 34, 88, 52, "MENU", () => this.navDesempilhar("fases"), { tamanho: 22 });
     [bPausa, this.btnVel, bSom, bMenu].forEach(b => b.setDepth(1000));
   }
   atualizarHud() {
@@ -683,7 +825,7 @@ class Cena extends Phaser.Scene {
   }
   custoMelhoria(torre) { return torre.nivel >= 3 ? null : Math.round(torre.def.custo * (torre.nivel === 1 ? 0.8 : 1.3)); }
   abrirTorre(torre) {
-    this.fecharTorreAberta();
+    this.fecharTorreAberta(true); // reabrir (melhorar) não empilha de novo
     this.torreAberta = torre;
     const st = this.statsTorre(torre);
     this.alcanceG.clear();
@@ -722,28 +864,37 @@ class Cena extends Phaser.Scene {
     const bFechar = botaoMadeira(this, 196, -58, 46, 42, "✖", () => this.fecharTorreAberta(), { tamanho: 22 });
     c.add([bMelhorar, bVender, bFechar]);
     this.popupTorre = c;
+    this.navPopup("torre");
   }
-  fecharTorreAberta() {
+  fecharTorreAberta(silencioso) {
     if (this.popupTorre) { this.popupTorre.destroy(); this.popupTorre = null; }
     if (this.alcanceG) this.alcanceG.clear();
     this.torreAberta = null;
+    if (!silencioso) this.navFecharPopup();
   }
   alternarPausa() {
     if (this.estado !== "jogo") return;
-    this.pausado = !this.pausado;
-    if (this.pausado) {
+    if (this.pausado) { this.fecharPausaVisual(); this.navFecharPopup(); }
+    else { this.navPopup("pausa"); this.abrirPausaVisual(); }
+  }
+  abrirPausaVisual() {
+    if (this.estado !== "jogo" || this.pausado) return;
+    this.pausado = true;
+    {
       const c = this.add.container(W / 2, H / 2).setDepth(2000);
       c.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.55));
       c.add(painelMadeira(this, 0, 0, 460, 380, 0.95));
       c.add(texto(this, 0, -138, "⏸ PAUSA", 52, "#ffd94d", '"Luckiest Guy", sans-serif'));
       const b1 = botaoMadeira(this, 0, -52, 340, 68, "▶ CONTINUAR", () => this.alternarPausa(), { verde: true, tamanho: 32 });
-      const b2 = botaoMadeira(this, 0, 32, 340, 68, "🔄 REINICIAR FASE", () => this.iniciarFase(this.faseIdx), { tamanho: 30 });
-      const b3 = botaoMadeira(this, 0, 116, 340, 68, "🗺 FASES", () => this.mostrarFases(), { tamanho: 32 });
+      const b2 = botaoMadeira(this, 0, 32, 340, 68, "🔄 REINICIAR FASE", () => this.iniciarFase(this.faseIdx, { replace: true }), { tamanho: 30 });
+      const b3 = botaoMadeira(this, 0, 116, 340, 68, "🗺 FASES", () => this.navDesempilhar("fases"), { tamanho: 32 });
       c.add([b1, b2, b3]);
       this.popupPausa = c;
-    } else if (this.popupPausa) {
-      this.popupPausa.destroy(); this.popupPausa = null;
     }
+  }
+  fecharPausaVisual() {
+    this.pausado = false;
+    if (this.popupPausa) { this.popupPausa.destroy(); this.popupPausa = null; }
   }
   chamarOnda() {
     if (this.emOnda || this.pausado || this.estado !== "jogo") return;
@@ -945,6 +1096,7 @@ class Cena extends Phaser.Scene {
   painelFim(titulo, linhas, estrelas, botoes) {
     /* RESENHA-HOOKS */ RH.defendeHide();
     this.estado = "fim";
+    this.navPopup("fim");
     const c = this.add.container(W / 2, H / 2).setDepth(2000);
     this._painelFimC = c; /* MONETIZACAO FASE1: referencia pra fechar o painel ao continuar com +1 vida */
     c.add(this.add.rectangle(0, 0, W, H, 0x000000, 0.55));
@@ -974,9 +1126,9 @@ class Cena extends Phaser.Scene {
     gravarStatsCompartilhadas(this.save, true);
     Som.vitoria();
     const botoes = [];
-    if (this.faseIdx < 2) botoes.push({ rotulo: "▶ PRÓXIMA", verde: true, acao: () => this.iniciarFase(this.faseIdx + 1) });
-    botoes.push({ rotulo: "🔄 DE NOVO", acao: () => this.iniciarFase(this.faseIdx) });
-    botoes.push({ rotulo: "🗺 FASES", acao: () => this.mostrarFases() });
+    if (this.faseIdx < 2) botoes.push({ rotulo: "▶ PRÓXIMA", verde: true, acao: () => this.iniciarFase(this.faseIdx + 1, { replace: true }) });
+    botoes.push({ rotulo: "🔄 DE NOVO", acao: () => this.iniciarFase(this.faseIdx, { replace: true }) });
+    botoes.push({ rotulo: "🗺 FASES", acao: () => this.navDesempilhar("fases") });
     this.painelFim("🏆 BAR DEFENDIDO!", [
       "Ninguém bebeu fiado na " + this.fase.nome + "!",
       "🍾 Sobraram " + this.vidas + "/" + this.vidasMax + " garrafas no estoque.",
@@ -993,8 +1145,8 @@ class Cena extends Phaser.Scene {
       "Tu segurou até a onda " + this.onda + " na " + this.fase.nome + ".",
       "Dica: Dona da Vassoura + Sanfoneiro seguram a turma junta!"
     ], null, [
-      { rotulo: "🔄 TENTAR DE NOVO", verde: true, acao: () => this.iniciarFase(this.faseIdx) },
-      { rotulo: "🗺 FASES", acao: () => this.mostrarFases() }
+      { rotulo: "🔄 TENTAR DE NOVO", verde: true, acao: () => this.iniciarFase(this.faseIdx, { replace: true }) },
+      { rotulo: "🗺 FASES", acao: () => this.navDesempilhar("fases") }
     ]);
     this._adsShowContinueBtn(); /* MONETIZACAO FASE1 */
   }
@@ -1030,6 +1182,7 @@ class Cena extends Phaser.Scene {
     if (this._painelFimC) { this._painelFimC.removeAll(true); this._painelFimC.destroy(); this._painelFimC = null; }
     if (this._adsBtnEl) this._adsBtnEl.style.display = "none";
     this.estado = "jogo"; // retoma a mesma onda: update() volta a rodar e o canvas volta a receber toque
+    this.navFecharPopup(); // a entrada do painel de fim vira a do jogo
     this.atualizarHud();
     this.aviso("🍾 +1 garrafa! Segura a onda " + this.onda + ", Zé!", 2600);
   }
