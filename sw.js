@@ -10,7 +10,7 @@
    o precache antigo é apagado na ativação; o runtime se renova via SWR. */
 'use strict';
 
-var VERSION = 'v3-20261221-porta-varandas';
+var VERSION = 'v6-20261222-camada-frente';
 var PRECACHE = 'resenha-precache-' + VERSION;
 var RUNTIME = 'resenha-runtime';
 var RUNTIME_MAX_ENTRIES = 450;
