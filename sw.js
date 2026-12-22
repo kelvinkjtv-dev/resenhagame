@@ -10,7 +10,7 @@
    o precache antigo é apagado na ativação; o runtime se renova via SWR. */
 'use strict';
 
-var VERSION = 'v7-20261222-porta-varandas';
+var VERSION = 'v8-20261222-online-unificado';
 var PRECACHE = 'resenha-precache-' + VERSION;
 var RUNTIME = 'resenha-runtime';
 var RUNTIME_MAX_ENTRIES = 450;
@@ -24,6 +24,7 @@ var PRECACHE_URLS = [
   '/resenha-retention.js',
   '/resenha-share.js',
   '/resenha-vozes-gate.js',
+  '/resenha-online.js',
   '/xixi-certeiro/',
   '/boliche-do-boteco/',
   '/corre-pro-bar/',

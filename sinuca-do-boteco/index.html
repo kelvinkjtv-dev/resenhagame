@@ -11,6 +11,8 @@
 <script src="../resenha-retention.js"></script>
 <script src="../resenha-share.js"></script>
 <script src="../resenha-vozes-gate.js"></script>
+<!-- ONLINE UNIFICADO 22/12: modulo compartilhado (personagem/fila/ranking/revanche). Sem ele, fallback privado. -->
+<script src="../resenha-online.js"></script>
 <script>/* RESENHA-HOOKS: helper defensivo (jogos nunca quebram sem os módulos) */
 window.RH=window.RH||(function(){
   function track(g,e,a,m){try{if(window.ResenhaRetention&&window.ResenhaRetention.track)window.ResenhaRetention.track(g,e,a==null?1:a,m||{});}catch(_){}}
@@ -94,9 +96,27 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .bigbtn:active{transform:translateY(3px);border-bottom-width:3px}
 .bigbtn.alt{background:linear-gradient(#8a4b1d,#5e2f0e);color:#ffe9c4;border-bottom-color:#331a05}
 .bigbtn.bot{background:linear-gradient(#c77dff,#7b2cbf);color:#fff;border-bottom-color:#4a148c}
-.menuBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;z-index:2;width:min(90vw,380px)}
+.menuBtns{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;z-index:2;width:min(92vw,400px)}
 .menuBtns .bigbtn{width:100%}
-#btnPlay{grid-column:1/-1}
+#btnOnline{grid-column:1/-1;padding:17px 10px 14px;font-size:clamp(25px,7vmin,34px);line-height:1.08;
+  background:linear-gradient(#69db7c,#2b8a3e);color:#fff;border-bottom-color:#14532d}
+#btnOnline .onSub{display:block;font-size:14px;font-weight:800;color:#d3f9d8;letter-spacing:.02em;margin-top:2px}
+#btnPlay,#btnBot,#btnLevels,#btnHow{grid-column:span 3}
+#btnRanking,#btnVoicesMenu,#btnSettings{grid-column:span 2;font-size:clamp(14px,4vmin,17px)!important;padding:11px 2px!important;white-space:nowrap}
+#menu .cover{width:min(44vmin,250px)}
+#revStatus{font-weight:800;color:#ffcf87;min-height:22px}
+#revCount{font-variant-numeric:tabular-nums;color:#ffd94d}
+@media (orientation:landscape) and (max-height:560px){
+  #menu{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);grid-template-rows:1fr auto auto;
+    grid-template-areas:"cover btns" "stars btns" "tag btns";column-gap:18px;row-gap:2px;
+    align-content:center;justify-items:center;padding:8px 16px}
+  #menu .cover{grid-area:cover;width:min(52dvh,215px)}
+  #menuStars{grid-area:stars;max-width:230px}
+  #menu .tagline{grid-area:tag;font-size:13px;max-width:230px;text-align:center}
+  .menuBtns{grid-area:btns;width:min(54vw,540px);max-width:100%;gap:8px}
+  #btnOnline{padding:13px 10px 11px;font-size:clamp(23px,6.4dvh,30px)}
+  .menuBtns .bigbtn{padding:9px 4px}
+}
 .menuBtns .bigbtn.alt,.menuBtns .bigbtn.bot{font-size:clamp(16px,4.6vmin,21px);padding:11px 4px}
 #menuStars{font-size:clamp(15px,4vmin,19px);font-weight:800;color:#ffd94d;text-shadow:0 2px 4px #000;text-align:center}
 #hubLink,#fullBtnMenu{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));color:#ffcf87;font-weight:800;font-size:15px;
@@ -388,12 +408,14 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <button id="fullBtnMenu" type="button">⛶ Tela cheia</button>
   <img class="cover" data-img="assets/capa.webp" alt="Sinuca do Boteco">
   <div class="menuBtns">
-    <button id="btnPlay" class="bigbtn" type="button">JOGAR</button>
+    <button id="btnOnline" class="bigbtn" type="button">🌐 JOGAR ONLINE<span class="onSub" id="onlineCount"></span></button>
+    <button id="btnPlay" class="bigbtn bot" type="button">JOGAR</button>
     <button id="btnBot" class="bigbtn bot" type="button">🎱 CONTRA O TIÃO</button>
-    <button id="btnOnline" class="bigbtn bot" type="button">🌐 JOGAR ONLINE</button>
     <button id="btnLevels" class="bigbtn alt" type="button">FASES</button>
     <button id="btnHow" class="bigbtn alt" type="button">COMO JOGAR</button>
-    <button id="btnSettings" class="bigbtn alt" type="button">SOM / AJUSTES</button>
+    <button id="btnRanking" class="bigbtn alt" type="button">🏆 Ranking</button>
+    <button id="btnVoicesMenu" class="bigbtn alt" type="button">🎙️ Vozes</button>
+    <button id="btnSettings" class="bigbtn alt" type="button">⚙️ Config</button>
   </div>
   <div id="menuStars">⭐ … / 72 estrelas</div>
   <div class="tagline">Encaçapa todas — mas a 8 é por último! 🎱</div>
@@ -451,7 +473,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <h2>🌐 Sinuca Online</h2>
   <div class="onCard">
     <div class="localBadge" id="localBadge" hidden>🧪 MODO LOCAL — teste em 2 abas do mesmo aparelho</div>
-    <label for="nickInput">Teu nome</label>
+    <label for="nickInput">Teu personagem</label>
     <input id="nickInput" class="onInput" type="text" maxlength="14" placeholder="Ex.: Kelvin" autocomplete="off">
     <label>Partida</label>
     <div class="pickRow" id="racksPick">
@@ -1390,6 +1412,7 @@ function LocalTransport(env){
       return;
     }
     if(node==='meta'){
+      if(parts[3]==='revanche'){ if(isMember()) return; deny('meta/revanche: só quem está na sala'); }
       if(op==='get') return; /* leitura p/ espiar/entrar (auth no Firebase) */
       if(op==='remove'){ if(uid===host) return; deny('meta: só o anfitrião apaga'); }
       const nd=prospective(room.meta);
@@ -1514,8 +1537,13 @@ function FirebaseTransport(cfg,env){
      o valor na resposta — daí sai o offset (serverNow = relógio local + offset),
      imune a relógio de celular torto */
   let serverOffset=0, offsetKnown=false;
-  function saveAuth(){ try{ storage.setItem(AUTH_KEY,JSON.stringify({refreshToken:refreshToken,uid:uid})); }catch(e){} }
-  function loadAuth(){ try{ const a=JSON.parse(storage.getItem(AUTH_KEY)); if(a&&a.refreshToken){ refreshToken=a.refreshToken; uid=a.uid; } }catch(e){} }
+  function saveAuth(){ try{ storage.setItem(AUTH_KEY,JSON.stringify({refreshToken:refreshToken,uid:uid})); }catch(e){}
+    /* online unificado: compartilha a sessao anonima com o modulo/outros jogos */
+    try{ storage.setItem('resenha_auth',JSON.stringify({refreshToken:refreshToken,refresh_token:refreshToken,uid:uid,localId:uid})); }catch(e){} }
+  function loadAuth(){ try{ const a=JSON.parse(storage.getItem(AUTH_KEY)); if(a&&a.refreshToken){ refreshToken=a.refreshToken; uid=a.uid; } }catch(e){}
+    if(!refreshToken){ try{ const b=JSON.parse(storage.getItem('resenha_auth'));
+      const rt=b&&(b.refreshToken||b.refresh_token);
+      if(rt){ refreshToken=rt; uid=b.uid||b.localId||uid; } }catch(e){} } }
   loadAuth();
   async function signUp(){
     const r=await fetchFn(authBase+'/v1/accounts:signUp?key='+encodeURIComponent(apiKey),{
@@ -2350,8 +2378,12 @@ function SinucaSession(transport,C,opts){
         return transport.get('sinucaRooms/'+code+'/meta').then(function(r){
           if(r.value){ if(tries<6) return tryCode(tries+1); throw new Error('não consegui gerar código'); }
           self.code=code; self.myRole='host';
-          const meta={code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
-            racksToWin:self.racksToWin,timerSec:self.timerSec,voiceShare:1,createdAt:now()};
+          const meta=Object.assign({code:code,hostUid:self.myUid,hostName:self.myName,guestUid:'',guestName:'',
+            racksToWin:self.racksToWin,timerSec:self.timerSec,voiceShare:1,createdAt:now(),partida:1},
+            (opts.metaExtra&&typeof opts.metaExtra==='object')?opts.metaExtra:{});
+          meta.code=code; meta.hostUid=self.myUid; meta.hostName=self.myName;
+          if(!meta.guestUid)meta.guestUid=''; if(!meta.guestName)meta.guestName='';
+          if(!(meta.partida>=1))meta.partida=1;
           self.meta=meta;
           return transport.put('sinucaRooms/'+code+'/meta',meta,r.etag)
             .then(function(){ return transport.put(roomPath('state'),lobbyState()); })
@@ -2361,7 +2393,7 @@ function SinucaSession(transport,C,opts){
       return tryCode(0);
     });
   };
-  this.joinRoom=function(code,name){
+  this.joinRoom=function(code,name,extra){
     self.myName=name||'Jogador'; code=String(code||'').toUpperCase().trim();
     return self.signIn().then(function(){
       return transport.get('sinucaRooms/'+code+'/meta').then(function(r){
@@ -2376,7 +2408,8 @@ function SinucaSession(transport,C,opts){
         if(meta.guestUid===self.myUid){ self.myRole='guest'; self.meta=meta; afterJoin(); return code; }
         if(!meta.guestUid){
           self.myRole='guest';
-          return transport.patch(roomPath('meta'),{guestUid:self.myUid,guestName:self.myName})
+          return transport.patch(roomPath('meta'),Object.assign({},(extra&&typeof extra==='object')?extra:{},
+            {guestUid:self.myUid,guestName:self.myName}))
             .then(function(){ return transport.get(roomPath('meta')); })
             .then(function(r2){
               if(!r2.value||r2.value.guestUid!==self.myUid) throw new Error('Sala cheia 😅');
@@ -2411,13 +2444,15 @@ function SinucaSession(transport,C,opts){
     });
   };
   this.rematch=function(){
-    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião pede revanche'));
-    return self._mutate(function(cur){
+    if(!self.isHost()) return Promise.reject(new Error('só o anfitrião começa a revanche'));
+    const prox=((self.meta&&self.meta.partida)||1)+1;
+    return transport.patch(roomPath('meta'),{partida:prox,revanche:null}).catch(function(){})
+    .then(function(){ return self._mutate(function(cur){
       if(cur.phase!=='over') return null;
       const loser=cur.winner==='host'?'guest':'host';
       const m=C.startOnlineMatch({racksToWin:self.racksToWin,breakBy:loser});
       return buildState(cur,m,'aim',{reason:''});
-    });
+    }); });
   };
   /* ----- tacada determinística ----- */
   this.shoot=function(angle,power,auto){
@@ -2509,6 +2544,13 @@ function SinucaSession(transport,C,opts){
         if(self.isHost()&&self.state&&self.state.phase==='lobby') return transport.remove('sinucaRooms/'+code).catch(function(){});
         if(self.myRole==='guest'&&self.state&&self.state.phase==='lobby') return transport.patch(roomPath('meta'),{guestUid:'',guestName:''}).catch(function(){});
       }).then(done,done);
+  };
+  this.refreshState=function(){
+    if(!self.code||self.closed) return Promise.resolve(null);
+    return transport.get(roomPath('state')).then(function(r){
+      if(r&&r.value) adoptState(r.value);
+      return self.state;
+    }).catch(function(){ return null; });
   };
   this.hash=function(){ return self.match?C.ballsHash(self.match.balls):null; };
   this.isPlaying=function(){ return playing; };
@@ -4742,6 +4784,7 @@ function render(now){
    anterior. Voltar durante o jogo abre a pausa (nunca cai no hub direto).
    Refresh/deep-link sempre abre no menu (estado base via replaceState). */
 const navStack=[{screen:'menu',pop:null}];
+let RO_OK=false; /* modulo resenha-online.js inicializou? */
 let curScreen='menu';
 let pendingPause=false;
 let navGoingHome=false;
@@ -4773,11 +4816,17 @@ function applyEntry(target,prev,backward){
     if(G.state==='breakWait'){navPush({screen:'game',pop:null});renderScreen('game');return;}
     navPush({screen:'game',pop:null});renderScreen('game');openPause();return;
   }
-  /* voltar no popup de resultado: encerra e volta pro menu */
-  if(backward&&prev&&prev.pop==='result'&&target.screen==='game'&&!target.pop){navHome();return;}
+  /* voltar no popup de resultado: online = sair da revanche avisando o
+     outro e voltar pra tela online; offline = menu */
+  if(backward&&prev&&prev.pop==='result'&&target.screen==='game'&&!target.pop){
+    if(typeof OU!=='undefined'&&OU.revanche&&OU.revanche.ativa){sairRevancheManual();return;}
+    navHome();return;}
   /* voltar na pausa: fecha a pausa e continua o jogo */
   if(prev&&prev.pop==='pause'&&target.screen==='game'&&!target.pop){hidePop();curScreen='game';return;}
-  if(backward&&prev&&prev.screen==='lobby'&&!prev.pop){onlineLeaveRoom();renderScreen('online');return;}
+  if(backward&&prev&&prev.screen==='lobby'&&!prev.pop){onlineLeaveRoom();
+    if(RO_OK&&window.ResenhaOnline&&ResenhaOnline.abrirTelaOnline){renderScreen('menu');
+      setTimeout(()=>{try{ResenhaOnline.abrirTelaOnline();}catch(e){}},60);}
+    else renderScreen('online');return;}
   hidePop();
   renderScreen(target.screen);
   if(target.screen==='menu'&&prev&&prev.screen==='game'){try{stopVoice();}catch(e){}if(G.mode==='online')onlineCleanup();}
@@ -5054,6 +5103,7 @@ function finishShot(){
         /* RESENHA-HOOKS */ RH.track('sinuca','level_win'); RH.track('sinuca','stars',out.stars);
         try{if(window.ResenhaAds){ResenhaAds.levelCompleted('sinuca', G.solo.idx);setTimeout(()=>{try{if($('pop').classList.contains('on'))ResenhaAds.interstitial('sinuca','sinuca-entre-fases');}catch(e){}},900);}}catch(e){}
         S.records.totalWins++;store.save();syncSharedStats(true);
+        registrarOfflineSeguro(true); /* ranking: pontos offline */
         seqWin();
         const next=G.solo.idx+1;
         pendingPause=false;
@@ -5069,6 +5119,7 @@ function finishShot(){
           $('popMenu').addEventListener('click',()=>{hidePop();show('menu');});
         });
       }else{
+        registrarOfflineSeguro(false); /* ranking: pontos offline */
         seqLose(); try{if(window.ResenhaAds)ResenhaAds.noteResult('sinuca',false);}catch(e){} /* ADS */
         pendingPause=false;
         openPop('result',()=>{
@@ -5096,6 +5147,7 @@ function finishShot(){
     updateHUD();
     if(out.over){
       G.state='over';
+      registrarOfflineSeguro(out.winner==='player'); /* ranking: vs Tiao */
       if(out.winner==='player'){
         /* RESENHA-HOOKS */ RH.track('sinuca','match_win');
         S.records.matchWins++;S.records.totalWins++;store.save();syncSharedStats(true);
@@ -5127,6 +5179,7 @@ function finishShot(){
 }
 function showBreakPop(){
   G.state='over';pendingPause=false;
+  registrarOfflineSeguro(false); /* ranking: quebrou o vidro = derrota */
   const copo=G.breakType==='glass';
   openPop('result',()=>{
     showPop('<h2>💥 '+(copo?'Quebrou o copo! 🍺':'Quebrou a garrafa! 🍾')+'</h2>'+
@@ -5377,7 +5430,18 @@ $('btnPlay').addEventListener('click',()=>{
   startSoloGame(next===-1?0:next);
 });
 $('btnLevels').addEventListener('click',()=>show('levels'));
-$('btnOnline').addEventListener('click',()=>{audio();preloadVoices();show('online');});
+$('btnOnline').addEventListener('click',()=>{audio();preloadVoices();
+  const ro=window.ResenhaOnline;
+  if(RO_OK&&ro&&ro.abrirTelaOnline){
+    try{const p=ro.abrirTelaOnline();if(p&&p.catch)p.catch(()=>show('online'));return;}
+    catch(e){/* modulo falhou: cai pro online privado atual */}
+  }
+  show('online');});
+$('btnRanking').addEventListener('click',()=>{audio();
+  const ro=window.ResenhaOnline;
+  if(RO_OK&&ro&&ro.abrirRanking){try{const p=ro.abrirRanking();if(p&&p.catch)p.catch(()=>toast('🏆 Ranking em breve…'));return;}catch(e){}}
+  toast('🏆 Ranking em breve…');});
+$('btnVoicesMenu').addEventListener('click',()=>{audio();preloadVoices();show('voices');});
 $('btnHow').addEventListener('click',()=>show('how'));
 $('btnSettings').addEventListener('click',()=>show('settings'));
 $('btnVoices').addEventListener('click',()=>{audio();show('voices');});
@@ -5437,8 +5501,452 @@ document.addEventListener('visibilitychange',()=>{
 });
 /* ================= ONLINE UI ================= */
 G.online=null;
-let OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1};
+let OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1,revanche:null,autoStartKey:'',registradoKey:'',serieKey:'',serieLocal:{host:0,guest:0}};
 function escHtml(t){return String(t||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));}
+/* ================= ONLINE UNIFICADO 22/12 — adaptador da Sinuca =================
+   Contrato: work/CONTRATO.md. O modulo (../resenha-online.js, frente A)
+   cuida de personagem/fila/presenca/ranking e do protocolo de revanche;
+   aqui fica so o adaptador da sala atual (sinucaRooms/{code}, 1x1,
+   15 bolas, timer 25s com tacada automatica na mira exata, vozes do
+   anfitriao pros dois). Se o modulo nao carregar/inicializar, RO_OK=false
+   e tudo degrada pro online privado atual (tela #online + revanche local
+   com o mesmo protocolo em meta/revanche) — o boot nunca trava. */
+const AVATAR_EMOJIS_SIN=['🍺','👵','🤵','🧓','🧺','💁‍♀️','😏','👴🏻','🧔','👩‍🍳','🎤','🎱','📣','🎣','🏍️','🥟'];
+function roMod(){return (window.ResenhaOnline&&typeof window.ResenhaOnline==='object')?window.ResenhaOnline:null;}
+function perfilLocal(){
+  try{const p=JSON.parse(localStorage.getItem('resenha_profile'));
+    if(p&&typeof p==='object')return{nome:String(p.name||p.nome||'').slice(0,14),
+      avatarId:Math.max(0,Math.min(15,+p.avatarId||0))};}catch(e){}
+  return{nome:'',avatarId:0};
+}
+function salvarPerfilLocal(nome,avatarId){
+  try{localStorage.setItem('resenha_profile',JSON.stringify(
+    {name:String(nome||'').slice(0,14),avatarId:avatarId|0}));}catch(e){}
+}
+/* personagem unico: sinuca_nick aposentado (migra pro perfil se vazio) */
+function migrarNickAntigo(){
+  try{const perfil=perfilLocal();
+    const antigo=(localStorage.getItem('sinuca_nick')||'').trim().slice(0,14);
+    if(antigo&&!perfil.nome)salvarPerfilLocal(antigo,perfil.avatarId);
+    if(antigo)localStorage.removeItem('sinuca_nick');}catch(e){}
+}
+function personagemAtual(){
+  const ro=roMod();
+  if(ro&&ro.personagem){try{const p=ro.personagem();
+    if(p&&(p.nome||p.name))return{nome:String(p.nome||p.name).slice(0,14),
+      avatarId:Math.max(0,Math.min(15,+p.avatarId||0))};}catch(e){}}
+  return perfilLocal();
+}
+async function garantirNome(){
+  let p=personagemAtual(); if(p.nome)return p;
+  const ro=roMod();
+  if(ro&&ro.garantirPersonagem){try{await ro.garantirPersonagem();}catch(e){}
+    p=personagemAtual(); if(p.nome)return p;}
+  const inp=$('nickInput'); const n=inp?inp.value.trim().slice(0,14):'';
+  if(n){salvarPerfilLocal(n,p.avatarId);return{nome:n,avatarId:p.avatarId};}
+  return p;
+}
+async function identidadeSegura(){
+  const ro=roMod();
+  if(ro&&ro.identidade){try{const id=await ro.identidade();
+    if(id&&id.uid)return id;}catch(e){}}
+  return null;
+}
+async function meuRatingSeguro(){
+  const ro=roMod();
+  if(ro&&ro.meuRanking){try{const r=await ro.meuRanking();
+    if(r&&isFinite(r.rating))return +r.rating;}catch(e){}}
+  return 1000;
+}
+function registrarOfflineSeguro(vitoria){
+  const ro=roMod();
+  if(RO_OK&&ro&&ro.registrarOffline){
+    try{const p=ro.registrarOffline({vitoria:!!vitoria});
+      if(p&&p.catch)p.catch(()=>{});}catch(e){}
+  }
+}
+function atualizarContagemOnline(){
+  const el=$('onlineCount'); if(!el)return;
+  const ro=roMod();
+  const fn=ro&&(ro.contagemOnline||ro.presencaCount||ro.quantosOnline);
+  let temAuth=false;
+  try{temAuth=!!(localStorage.getItem('resenha_auth')||
+    localStorage.getItem('sinuca_fb_auth_v1'));}catch(e){}
+  if(!RO_OK||!fn||!temAuth){el.textContent='';return;}
+  const aplicar=n=>{el.textContent=(n>0)?
+    (n+(n===1?' jogador agora':' jogadores agora')):'';};
+  try{const v=fn.call(ro);
+    if(v&&v.then)v.then(aplicar).catch(()=>{}); else aplicar(+v||0);
+  }catch(e){el.textContent='';}
+}
+/* sair da sala volta pra TELA ONLINE (modulo) ou pra tela privada antiga */
+function voltarParaOnline(){
+  hidePop();
+  const ro=roMod();
+  if(RO_OK&&ro&&ro.abrirTelaOnline){
+    show('menu');
+    setTimeout(()=>{try{const p=ro.abrirTelaOnline();
+      if(p&&p.catch)p.catch(()=>show('online'));}catch(e){show('online');}},60);
+    return;
+  }
+  const abaixo=navStack[navStack.length-2];
+  if(abaixo&&abaixo.screen==='online'&&!abaixo.pop)navBack();
+  else show('online');
+}
+function sairParaOnline(){onlineLeaveRoom();voltarParaOnline();}
+/* ----- adaptador do contrato ----- */
+function oponenteInfo(op){
+  op=op||{};
+  return{uid:op.uid||'',nome:String(op.nome||op.name||'Oponente').slice(0,14),
+    avatarId:Math.max(0,Math.min(15,+op.avatarId||0)),
+    rating:isFinite(op.rating)?+op.rating:1000};
+}
+async function adapterCriarSalaPrivada(){
+  const code=await createRoomFlow();
+  if(!code)throw new Error('Não consegui criar a sala 😕');
+  return code;
+}
+async function adapterEntrarComCodigo(codigo){
+  const code=await joinRoomFlow(codigo);
+  if(!code)throw new Error('Não consegui entrar na sala 😕');
+  return code;
+}
+/* fila pareou e eu sou o anfitriao: sala ranqueada 1 mesa, timer 25s,
+   meta.ranqueada=1 + ratings/uids de ranking dos dois */
+async function adapterCriarSalaFila(oponente){
+  const op=oponenteInfo(oponente);
+  const id=await identidadeSegura();
+  const rating=await meuRatingSeguro();
+  const p=await garantirNome();
+  const code=await createRoomFlow({racksToWin:1,timerSec:25,metaExtra:{
+    ranqueada:1,hostAvatarId:p.avatarId,hostRating:rating,
+    hostRankingUid:(id&&id.uid)||'',
+    guestAvatarId:op.avatarId,guestRating:op.rating,
+    guestRankingUid:op.uid,filaGuestUid:op.uid}});
+  if(!code)throw new Error('Não consegui criar a sala ranqueada 😕');
+  return code;
+}
+/* fila pareou: entra na sala e a partida comeca (anfitriao da o start
+   automatico quando o convidado aparece no lobby ranqueado) */
+async function adapterEntrarPartidaFila(codigo,souAnfitriao,oponente){
+  codigo=String(codigo||'').toUpperCase().trim();
+  const o=G.online;
+  if(o&&o.session&&o.session.code===codigo){
+    enterLobby();talvezAutoStartFila();return codigo;
+  }
+  const id=await identidadeSegura();
+  const rating=await meuRatingSeguro();
+  const p=await garantirNome();
+  const extra=souAnfitriao?{}:{guestAvatarId:p.avatarId,guestRating:rating,
+    guestRankingUid:(id&&id.uid)||''};
+  const code=await joinRoomFlow(codigo,null,extra);
+  if(!code)throw new Error('Não consegui entrar na partida 😕');
+  talvezAutoStartFila();
+  return code;
+}
+function talvezAutoStartFila(){
+  const o=G.online; if(!o)return;
+  const s=o.session,meta=s.meta;
+  if(!meta||!meta.ranqueada||!s.isHost()||!meta.guestUid)return;
+  const key=s.code+':'+(meta.partida||1);
+  if(OU.autoStartKey===key)return;
+  OU.autoStartKey=key;
+  setTimeout(()=>{const oo=G.online;
+    if(oo&&oo.session===s&&s.state&&s.state.phase==='lobby')
+      s.startMatch().catch(e=>toast('⚠️ '+e.message));},350);
+}
+function initOnlineUnificado(){
+  migrarNickAntigo();
+  const ro=roMod();
+  if(!ro||!ro.init){RO_OK=false;atualizarContagemOnline();return;}
+  try{
+    ro.init({jogo:'sinuca',titulo:'Sinuca do Boteco',cor:'#0a5c66',adapter:{
+      criarSalaPrivada:adapterCriarSalaPrivada,
+      entrarComCodigo:adapterEntrarComCodigo,
+      criarSalaFila:adapterCriarSalaFila,
+      entrarPartidaFila:adapterEntrarPartidaFila,
+      jogarOffline:()=>{show('menu');
+        setTimeout(()=>$('btnBot').click(),60);}},
+      onFechar:()=>{if(curScreen!=='game'&&curScreen!=='lobby')show('menu');}});
+    RO_OK=true;
+  }catch(e){RO_OK=false;}
+  atualizarContagemOnline();
+}
+/* ----- revanche: estado em sinucaRooms/{code}/meta/revanche -----
+   Ninguem e expulso sem escolher (corrige o bug: perdedor pedia e o
+   vencedor caia da sala). Perdedor pede -> vencedor aceita/recusa;
+   recusa/saida/timeout de 30s avisa o outro e fecha pros dois.
+   Escrita: anfitriao grava direto no meta. Convidado tenta direto
+   (regras v10) e, se a regra atual recusar (v9b: convidado nao escreve
+   meta), manda pelo no proprio emotes/{uid} e o anfitriao materializa
+   no meta — o protocolo funciona antes e depois da v10. */
+function partidaAtual(){
+  const s=G.online&&G.online.session;
+  return (s&&s.meta&&s.meta.partida)||1;
+}
+function rankingUidDe(role){
+  const s=G.online.session,meta=s.meta||{};
+  return role==='host'?(meta.hostRankingUid||s.hostUid())
+                      :(meta.guestRankingUid||meta.guestUid||null);
+}
+async function escreverRevanche(estado){
+  const o=G.online; if(!o)throw new Error('sem sala');
+  const s=o.session;
+  const atual=(s.meta&&s.meta.revanche)||{};
+  const novo=Object.assign({},atual,estado||{},
+    {partida:partidaAtual(),atualizadoPor:s.myUid,atualizadoEm:Date.now()});
+  if(!(typeof novo.ts==='number'&&isFinite(novo.ts)))
+    novo.ts=(typeof atual.ts==='number')?atual.ts:s.serverNow();
+  try{
+    await o.transport.put('sinucaRooms/'+s.code+'/meta/revanche',novo);
+    return novo;
+  }catch(e){if(s.isHost())throw e;}
+  await s.sendEmote('revanche',JSON.stringify(novo));
+  return novo;
+}
+async function lerRevanche(){
+  const o=G.online; if(!o)return null;
+  const r=await o.transport.get(
+    'sinucaRooms/'+o.session.code+'/meta/revanche');
+  return r?r.value:null;
+}
+function materializarRevancheDoConvidado(txt){
+  const o=G.online; if(!o||!o.session.isHost())return;
+  let est=null; try{est=JSON.parse(txt);}catch(e){return;}
+  if(!est||est.partida!==partidaAtual())return;
+  const atual=o.session.meta&&o.session.meta.revanche;
+  const carimbo=x=>(x&&(x.atualizadoEm||x.ts))||0;
+  if(atual&&carimbo(est)<carimbo(atual))return;
+  o.transport.put('sinucaRooms/'+o.session.code+'/meta/revanche',est)
+    .catch(()=>{});
+}
+function registrarResultadoOnline(state){
+  const o=G.online; if(!o)return;
+  const s=o.session,meta=s.meta||{};
+  const key=s.code+'-'+partidaAtual();
+  if(OU.serieKey!==key){
+    OU.serieKey=key;
+    OU.serieLocal[state.winner]=(OU.serieLocal[state.winner]||0)+1;
+    if(s.isHost())o.transport.patch('sinucaRooms/'+s.code+'/meta',
+      {serie:{host:OU.serieLocal.host||0,guest:OU.serieLocal.guest||0}})
+      .catch(()=>{});
+  }
+  /* privada amistosa: sem pontos/rating. Ranqueada: so o anfitriao
+     registra, uma vez por partida (matchId=codigo-numeroDaPartida) */
+  if(!meta.ranqueada||!s.isHost()||OU.registradoKey===key)return;
+  OU.registradoKey=key;
+  const ro=roMod();
+  if(!RO_OK||!ro||!ro.registrarResultado)return;
+  try{
+    const perdedor=state.winner==='host'?'guest':'host';
+    const p=ro.registrarResultado({matchId:key,
+      vencedorUid:rankingUidDe(state.winner),
+      perdedorUid:rankingUidDe(perdedor),
+      vencedorNome:state.winner==='host'?meta.hostName:meta.guestName,
+      perdedorNome:perdedor==='host'?meta.hostName:meta.guestName,
+      vencedorAvatarId:state.winner==='host'?meta.hostAvatarId:meta.guestAvatarId,
+      perdedorAvatarId:perdedor==='host'?meta.hostAvatarId:meta.guestAvatarId,
+      wo:state.reason==='wo'});
+    if(p&&p.catch)p.catch(()=>{});
+  }catch(e){}
+}
+function montarRevanche(state,iWon){
+  const ro=roMod();
+  if(OU.revanche&&OU.revanche.ativa&&OU.revanche.partida===partidaAtual()){
+    if(OU.revanche.modulo){
+      /* UI do modulo vive no #revBox; popup remontado = so o status,
+         os botoes de decisao voltam no proximo ciclo do modulo */
+      const box=$('revBox');
+      if(box&&!box.querySelector('#ro-rev-sim,#ro-rev-nao,#ro-rev-sair'))
+        box.innerHTML='<p id="revStatus">Aguardando decisão…</p>';
+    }else renderRevancheFallback();
+    return;
+  }
+  if(RO_OK&&ro&&ro.iniciarRevanche){
+    try{iniciarRevancheModulo(state,iWon);return;}
+    catch(e){/* modulo falhou: revanche local assume */}
+  }
+  iniciarRevancheFallback(state,iWon);
+}
+function iniciarRevancheModulo(state,iWon){
+  const ro=roMod(),s=G.online.session,meta=s.meta||{};
+  OU.revanche={ativa:true,partida:partidaAtual(),iWon:iWon,fechando:false,
+    modulo:true,estado:meta.revanche||null,timer:null,comecando:false,handle:null};
+  const box=$('revBox');
+  if(box)box.innerHTML='<p id="revStatus">Aguardando decisão…</p>';
+  const jogadores=[
+    {uid:rankingUidDe('host'),nome:meta.hostName||'',name:meta.hostName||'',
+     avatarId:meta.hostAvatarId||0,rating:meta.hostRating||1000,role:'host'},
+    {uid:rankingUidDe('guest'),nome:meta.guestName||'',name:meta.guestName||'',
+     avatarId:meta.guestAvatarId||0,rating:meta.guestRating||1000,role:'guest'}];
+  const handle=ro.iniciarRevanche({souVencedor:iWon,empate:false,
+    container:box||undefined,meuUid:rankingUidDe(s.myRole),
+    ler:lerRevanche,escrever:escreverRevanche,
+    onAceita:()=>aceitarRevancheStart(),
+    onFecha:info=>{
+      const motivo=(info&&typeof info==='object')?info.motivo:info;
+      fecharRevanche(motivo==='recusou'?'recusada':(motivo||'fechada'),
+        !!(info&&info.por&&info.por===rankingUidDe(s.myRole)));},
+    onSair:()=>{if(OU.revanche&&!OU.revanche.fechando){
+      OU.revanche.fechando=true;OU.revanche=null;sairParaOnline();}},
+    jogadores:jogadores});
+  if(OU.revanche)OU.revanche.handle=handle;
+  if(handle&&handle.catch)handle.catch(()=>{
+    if(OU.revanche&&OU.revanche.modulo)iniciarRevancheFallback(state,iWon);});
+}
+function iniciarRevancheFallback(state,iWon){
+  const s=G.online.session;
+  OU.revanche={ativa:true,partida:partidaAtual(),iWon:iWon,fechando:false,
+    modulo:false,estado:(s.meta&&s.meta.revanche)||null,timer:null,
+    comecando:false};
+  if(s.isHost()&&!(OU.revanche.estado&&
+      OU.revanche.estado.partida===OU.revanche.partida)){
+    escreverRevanche({estado:'aguardando',pedidoPor:'',
+      prazo:s.serverNow()+30000}).catch(()=>{});
+  }
+  renderRevancheFallback();
+  clearInterval(OU.revanche.timer);
+  OU.revanche.timer=setInterval(tickRevanche,250);
+}
+function tickRevanche(){
+  const r=OU.revanche;
+  if(!r||!r.ativa||r.fechando||!G.online)return;
+  const est=r.estado,prazo=est&&est.prazo;
+  const el=$('revCount');
+  if(el&&prazo)el.textContent='⏱ '+Math.max(0,
+    Math.ceil((prazo-G.online.session.serverNow())/1000))+'s';
+  if(prazo&&G.online.session.serverNow()>prazo&&est&&
+     (est.estado==='aguardando'||est.estado==='pedido')){
+    escreverRevanche({estado:'fechada',motivo:'timeout',
+      por:G.online.session.myUid}).catch(()=>{});
+    fecharRevanche('timeout',true);
+  }
+}
+function renderRevancheFallback(){
+  const r=OU.revanche; if(!r||!r.ativa)return;
+  const box=$('revBox'); if(!box)return;
+  const s=G.online.session;
+  const est=(r.estado&&r.estado.partida===r.partida)?r.estado:null;
+  const estado=est?est.estado:'aguardando';
+  if(estado==='aceita'){
+    box.innerHTML='<p id="revStatus">🔁 Revanche aceita! Preparando a mesa…</p>';
+    aceitarRevancheStart();return;
+  }
+  if(estado==='recusada'||estado==='saiu'||estado==='timeout'){
+    fecharRevanche(estado,false);return;
+  }
+  if(estado==='fechada'){
+    fecharRevanche(est.motivo==='recusou'?'recusada':(est.motivo||'fechada'),
+      false);return;
+  }
+  if(estado==='pedido'){
+    const euPedi=est.pedidoPor===s.myUid;
+    box.innerHTML=euPedi?
+      '<p id="revStatus">🔁 Revanche pedida! Aguardando resposta… '+
+      '<span id="revCount"></span></p><div class="popBtns">'+
+      '<button class="bigbtn alt" id="revSair">🚪 Sair</button></div>':
+      '<p id="revStatus">🔁 '+escHtml(s.oppName||'O oponente')+
+      ' pediu revanche! <span id="revCount"></span></p><div class="popBtns">'+
+      '<button class="bigbtn" id="revAceitar">✅ ACEITAR</button>'+
+      '<button class="bigbtn alt" id="revRecusar">❌ Recusar</button>'+
+      '<button class="bigbtn alt" id="revSair">🚪 Sair</button></div>';
+  }else{
+    box.innerHTML=r.iWon?
+      '<p id="revStatus">Aguardando o oponente… '+
+      '<span id="revCount"></span></p><div class="popBtns">'+
+      '<button class="bigbtn alt" id="revSair">🚪 Sair</button></div>':
+      '<p id="revStatus">Quer revanche? <span id="revCount"></span></p>'+
+      '<div class="popBtns"><button class="bigbtn" id="revPedir">🔁 REVANCHE</button>'+
+      '<button class="bigbtn alt" id="revSair">🚪 Sair</button></div>';
+  }
+  ligarBotoesRevanche();
+  tickRevanche();
+}
+function ligarSairRevanche(){
+  const sair=$('revSair');
+  if(sair)sair.addEventListener('click',()=>sairRevancheManual());
+}
+function ligarBotoesRevanche(){
+  const s=G.online.session;
+  const pedir=$('revPedir');
+  if(pedir)pedir.addEventListener('click',async()=>{
+    pedir.disabled=true;
+    const novo=await escreverRevanche({estado:'pedido',pedidoPor:s.myUid,
+      prazo:s.serverNow()+30000}).catch(()=>null);
+    if(novo&&OU.revanche){OU.revanche.estado=novo;renderRevancheFallback();}
+  });
+  const ace=$('revAceitar');
+  if(ace)ace.addEventListener('click',async()=>{
+    ace.disabled=true;
+    const novo=await escreverRevanche({estado:'aceita',aceitoPor:s.myUid})
+      .catch(()=>null);
+    if(novo&&OU.revanche){OU.revanche.estado=novo;renderRevancheFallback();}
+    else aceitarRevancheStart();
+  });
+  const rec=$('revRecusar');
+  if(rec)rec.addEventListener('click',async()=>{
+    rec.disabled=true;
+    await escreverRevanche({estado:'fechada',motivo:'recusou',por:s.myUid})
+      .catch(()=>{});
+    fecharRevanche('recusada',true);
+  });
+  ligarSairRevanche();
+}
+async function sairRevancheManual(){
+  const r=OU.revanche;
+  if(!r||r.fechando||!G.online){sairParaOnline();return;}
+  r.fechando=true;clearInterval(r.timer);
+  await escreverRevanche({estado:'fechada',motivo:'saiu',
+    por:G.online.session.myUid}).catch(()=>{});
+  r.fechando=false;
+  fecharRevanche('saiu',true);
+}
+function aceitarRevancheStart(){
+  const r=OU.revanche;
+  if(!r||r.comecando||!G.online)return;
+  r.comecando=true;clearInterval(r.timer);
+  const s=G.online.session;
+  hidePop();OU.resultSeq=-1;
+  if(s.isHost())s.rematch().catch(e=>toast('⚠️ '+e.message));
+  else{
+    /* convidado: o estado 'aim' chega pela assinatura; watchdog rele
+       o estado canonico se o evento se perder no caminho */
+    [1200,3000].forEach(ms=>setTimeout(()=>{
+      const oo=G.online;
+      if(oo&&oo.session===s&&s.state&&s.state.phase==='over')
+        s.refreshState();
+    },ms));
+  }
+  setTimeout(()=>{if(OU.revanche===r)OU.revanche=null;},5000);
+}
+function fecharRevanche(motivo,euFechei){
+  const r=OU.revanche;
+  if(!r||r.fechando)return;
+  r.fechando=true;clearInterval(r.timer);
+  if(r.handle&&r.handle.fechar)try{r.handle.fechar();}catch(e){}
+  const msgs={recusada:euFechei?'Revanche recusada.':
+      'Ele não aceitou a revanche 😅',
+    saiu:euFechei?'Você saiu da sala.':'O oponente saiu 😕',
+    timeout:'Não respondeu a tempo 😅',fechada:'Sala fechada.'};
+  const txt=msgs[motivo]||msgs.fechada;
+  const box=$('revBox');
+  if(box)box.innerHTML='<p id="revStatus">'+txt+'</p>';
+  toast(txt);
+  setTimeout(()=>{OU.revanche=null;sairParaOnline();},euFechei?350:1400);
+}
+function onMetaRevanche(meta){
+  const r=OU.revanche;
+  if(!r||!r.ativa||r.modulo||!meta||!meta.revanche)return;
+  if(meta.revanche.partida!==r.partida)return;
+  const antes=JSON.stringify(r.estado||null);
+  r.estado=meta.revanche;
+  if(JSON.stringify(r.estado)!==antes)renderRevancheFallback();
+}
+function onOponenteSaiuRevanche(){
+  const r=OU.revanche;
+  if(r&&r.ativa&&!r.fechando&&!r.comecando)fecharRevanche('saiu',false);
+}
+
 function onlineKind(){try{if(new URLSearchParams(location.search).get('local')==='1')return 'local';}catch(e){}return (SINOnline.CONFIG.firebase.apiKey&&SINOnline.CONFIG.firebase.databaseURL)?'firebase':'local';}
 function makeOnlineTransport(){return onlineKind()==='firebase'?new SINOnline.FirebaseTransport(SINOnline.CONFIG.firebase):new SINOnline.LocalTransport();}
 function saveOnlineSession(){const o=G.online;if(!o)return;
@@ -5448,43 +5956,65 @@ function clearOnlineSession(){try{sessionStorage.removeItem('sinuca_online_sessi
 function newOnlineSession(transport){
   const session=new SINOnline.SinucaSession(transport,C,{onEvent:onSessionEvent,onPlayback:onlinePlayback,autoShot:onlineAutoShot});
   G.online={transport:transport,session:session,voice:null,micAsked:false,dc:null,receiver:null};
-  OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1};
+  OU={playback:null,aimedThisTurn:false,resultSeq:-1,oppAim:null,timer:null,lastTickSec:-1,lastValidRemaining:null,emoteTimers:{},startedSeq:-1,revanche:null,autoStartKey:'',registradoKey:'',serieKey:'',serieLocal:{host:0,guest:0}};
   return session;
 }
 function setupOnlineScreen(){
   /* MONETIZACAO FASE1: botao de fichas no menu online (fora de partida; nada de anuncio dentro do jogo online) */
   try{const fb=$('sinucaFichasBtn');if(fb&&window.ResenhaAds&&!fb.dataset.adsDone){fb.dataset.adsDone='1';ResenhaAds.fichasButton(fb,{key:'sinuca-fichas',amount:15,cap:5});}}catch(e){}
   $('localBadge').hidden=onlineKind()!=='local';
-  try{const n=localStorage.getItem('sinuca_nick');if(n&&!$('nickInput').value)$('nickInput').value=n;}catch(e){}
+  const perfil=personagemAtual();
+  if(perfil.nome&&document.activeElement!==$('nickInput'))$('nickInput').value=perfil.nome;
   const saved=loadOnlineSession();
   $('btnRejoin').hidden=!saved;if(saved)$('rejoinCode').textContent=saved.code;
 }
-function readNick(){const n=$('nickInput').value.trim().slice(0,14);if(n){try{localStorage.setItem('sinuca_nick',n);}catch(e){}}return n;}
+function readNick(){const n=$('nickInput').value.trim().slice(0,14);
+  if(n)salvarPerfilLocal(n,personagemAtual().avatarId); /* personagem unico */
+  return n||personagemAtual().nome;}
 function pickVal(rowId,attr,def){const b=document.querySelector('#'+rowId+' .pickBtn.on');return b?+b.dataset[attr]:def;}
 function setOnlineBusy(b){$('btnCreateRoom').disabled=b;$('btnJoinRoom').disabled=b;$('btnRejoin').disabled=b;}
-async function createRoomFlow(){
-  const nick=readNick();if(!nick){toast('Coloca teu nome aí 👤');$('nickInput').focus();return;}
+async function createRoomFlow(opts){
+  opts=opts||{};
+  const perfil=await garantirNome();
+  const nick=perfil.nome||readNick();
+  if(!nick){toast('Cria teu personagem aí 👤');show('online');
+    setTimeout(()=>$('nickInput').focus(),60);return null;}
   audio();preloadVoices();setOnlineBusy(true);
   try{
     const session=newOnlineSession(makeOnlineTransport());
-    await session.createRoom(nick,{racksToWin:pickVal('racksPick','racks',1),timerSec:pickVal('timerPick','timer',25),voiceShare:true});
+    const metaExtra=Object.assign({hostAvatarId:perfil.avatarId},
+      opts.metaExtra||{});
+    const code=await session.createRoom(nick,{
+      racksToWin:opts.racksToWin||pickVal('racksPick','racks',1),
+      timerSec:(opts.timerSec!=null?opts.timerSec:pickVal('timerPick','timer',25)),
+      voiceShare:true,metaExtra:metaExtra});
     saveOnlineSession();enterLobby();
+    setOnlineBusy(false);
+    return code;
   }catch(e){toast('⚠️ '+(e.message||'Não consegui criar a sala'));G.online=null;}
   setOnlineBusy(false);
+  return null;
 }
-async function joinRoomFlow(code,nickOverride){
-  const nick=nickOverride||readNick();if(!nick){toast('Coloca teu nome aí 👤');$('nickInput').focus();return;}
+async function joinRoomFlow(code,nickOverride,extra){
+  const perfil=await garantirNome();
+  const nick=nickOverride||perfil.nome||readNick();
+  if(!nick){toast('Cria teu personagem aí 👤');show('online');
+    setTimeout(()=>$('nickInput').focus(),60);return null;}
   code=(code||$('codeInput').value||'').toUpperCase().trim();
-  if(code.length!==4){toast('Código tem 4 letras 🔑');return;}
+  if(code.length!==4){toast('Código tem 4 letras 🔑');return null;}
   audio();preloadVoices();setOnlineBusy(true);
   try{
     const session=newOnlineSession(makeOnlineTransport());
-    await session.joinRoom(code,nick);
+    const joinExtra=Object.assign({guestAvatarId:perfil.avatarId},extra||{});
+    const joined=await session.joinRoom(code,nick,joinExtra);
     saveOnlineSession();enterLobby();
+    setOnlineBusy(false);
+    return joined;
   }catch(e){toast('⚠️ '+(e.message||'Não consegui entrar'));G.online=null;}
   setOnlineBusy(false);
+  return null;
 }
-function enterLobby(){try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS: zero anuncio em partida online */ show('lobby');renderLobby();maybeStartVoice();vpFetchRtdb();vpStartGuestPoll();if(G.online.session.isHost())vpPublishAll();}
+function enterLobby(){try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(true);}catch(e){} /* ADS: zero anuncio em partida online */ show('lobby');renderLobby();maybeStartVoice();vpFetchRtdb();vpStartGuestPoll();if(G.online.session.isHost())vpPublishAll();talvezAutoStartFila();}
 function vpRefreshOnMatchStart(){const o=G.online;if(!o)return;if(o.session.isHost())vpPublishAll();else vpFetchRtdb();}
 function renderLobby(){
   const o=G.online;if(!o||curScreen!=='lobby')return;const s=o.session,meta=s.meta;
@@ -5492,9 +6022,12 @@ function renderLobby(){
   $('lobbyLocalBadge').hidden=o.transport.kind!=='local';
   const hostName=meta?meta.hostName:'…',guestName=meta?meta.guestName:'';
   const dotCls=(isSelf,joined)=>isSelf?' on':(!joined?'':(s.oppPresenceState==='online'?' on':(s.oppPresenceState==='offline'?'':' wait')));
+  const avaHost=AVATAR_EMOJIS_SIN[(meta&&meta.hostAvatarId)||0]||'😎';
+  const avaGuest=AVATAR_EMOJIS_SIN[(meta&&meta.guestAvatarId)||0]||'🙂';
   $('lobbyPlayers').innerHTML=
-    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='host',true)+'"></span>😎 '+escHtml(hostName)+(s.myRole==='host'?' (você)':'')+' · anfitrião 🎙️</div>'+
-    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='guest',!!guestName)+'"></span>🙂 '+(guestName?escHtml(guestName)+(s.myRole==='guest'?' (você)':''):'Aguardando amigo…')+'</div>';
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='host',true)+'"></span>'+avaHost+' '+escHtml(hostName)+(s.myRole==='host'?' (você)':'')+' · anfitrião 🎙️</div>'+
+    '<div class="lobbyPlayer"><span class="pDot'+dotCls(s.myRole==='guest',!!guestName)+'"></span>'+avaGuest+' '+(guestName?escHtml(guestName)+(s.myRole==='guest'?' (você)':''):'Aguardando amigo…')+'</div>'+
+    ((meta&&meta.ranqueada)?'<div class="lobbyPlayer">⚡ Partida ranqueada · vale rating!</div>':'');
   const racksTxt=s.racksToWin===2?'Melhor de 3':'1 mesa';
   const timerTxt=s.timerSec>0?('⏰ '+s.timerSec+'s por tacada'):'⏰ sem limite de tempo';
   const startBtn=$('btnStartOnline');
@@ -5509,22 +6042,29 @@ function renderLobby(){
   }
   $('voiceNoteLobby').textContent='🎙️ Vozes do anfitrião: o som da sala é o do anfitrião ('+hostName+') — o padrão (Tirulipa) e as vozes personalizadas dele tocam pra todo mundo.';
   renderVoiceState();
+  talvezAutoStartFila();
 }
 function onSessionEvent(type,data){
   const o=G.online;if(!o)return;const s=o.session;
-  if(type==='meta'){saveOnlineSession();renderLobby();maybeStartVoice();if(curScreen==='game')updateOnlineHUD();}
+  if(type==='meta'){saveOnlineSession();renderLobby();maybeStartVoice();onMetaRevanche(data.meta);
+    const part=(data.meta&&data.meta.partida)||1;
+    if(OU.partidaVista&&part!==OU.partidaVista&&s.state&&s.state.phase==='over')s.refreshState();
+    OU.partidaVista=part;
+    if(curScreen==='game')updateOnlineHUD();}
   else if(type==='state'){
     if(data.state.phase!=='lobby'&&curScreen!=='game')enterGameOnline();
   }
   else if(type==='applied'){onOnlineApplied(data.state,data.outcome);}
-  else if(type==='presence'){renderLobby();if(curScreen==='game')updateOnlineHUD();}
-  else if(type==='emote'){floatEmote('opp',data.value);const mb=$('msgBtn');if(mb){mb.classList.remove('ping');void mb.offsetWidth;mb.classList.add('ping');}}
+  else if(type==='presence'){renderLobby();if(curScreen==='game')updateOnlineHUD();if(data.oppLeft)onOponenteSaiuRevanche();}
+  else if(type==='emote'){
+    if(data.kind==='revanche'){materializarRevancheDoConvidado(data.value);return;}
+    floatEmote('opp',data.value);const mb=$('msgBtn');if(mb){mb.classList.remove('ping');void mb.offsetWidth;mb.classList.add('ping');}}
   else if(type==='oppAim'){OU.oppAim={angle:data.angle,power:data.power,at:performance.now()};}
   else if(type==='timer'){onTimerTick(data);}
   else if(type==='timeout'){cancelAimDragForTimeout();phrase(s.myTurn()?'⏰ Tempo esgotado! Tacada automática!':'⏰ '+(s.oppName||'O amigo')+' demorou! Tacada automática!');}
   else if(type==='divergence'){toast('⚠️ Sincronizando a mesa…');}
   else if(type==='error'){toast('⚠️ '+data.message);}
-  else if(type==='roomGone'){toast('A sala foi encerrada 😕');onlineCleanup();show('online');}
+  else if(type==='roomGone'){if(OU.revanche&&OU.revanche.fechando)return;toast('A sala foi encerrada 😕');onlineCleanup();voltarParaOnline();}
 }
 function enterGameOnline(){
   const o=G.online;if(!o)return;
@@ -5753,15 +6293,20 @@ function showOnlineResult(state,outcome){
     title=rackWon?'🏆 Mesa tua!':'😅 Mesa do '+opp;
     sub=(outcome&&outcome.early8)?'A 8 caiu cedo!':(outcome&&outcome.scratch?'A branca caiu junto com a 8!':'Mesa '+(state.rackNo+1)+' vem aí — quem perdeu sai.');
   }
+  if(state.matchOver)registrarResultadoOnline(state);
+  const serieTxt=state.matchOver?
+    '<p>🔁 Série: '+(OU.serieLocal[me]||0)+' × '+(OU.serieLocal[s.oppRole()]||0)+'</p>':'';
   pendingPause=false;
   openPop('result',()=>{
-    showPop('<h2>'+title+'</h2><p>'+sub+'</p><p>🏆 '+state.scores[me]+' × '+state.scores[s.oppRole()]+(state.racksToWin===2?' · Melhor de 3':'')+'</p><div class="popBtns">'+
-      (s.isHost()?(state.matchOver?'<button class="bigbtn" id="popRematch">REVANCHE</button>':'<button class="bigbtn" id="popNextRack">PRÓXIMA MESA ▶</button>'):'<p>Aguardando o anfitrião…</p>')+
-      '<button class="bigbtn alt" id="popMenu">Menu</button></div>'+RH.btnsHtml('rh',false)); /* RESENHA-HOOKS */
+    showPop('<h2>'+title+'</h2><p>'+sub+'</p><p>🏆 '+state.scores[me]+' × '+state.scores[s.oppRole()]+(state.racksToWin===2?' · Melhor de 3':'')+'</p>'+serieTxt+
+      (state.matchOver?
+        (state.reason==='wo'?'<p id="revStatus">Sem revanche: o oponente saiu.</p>':'<div id="revBox"></div>'):
+        '<div class="popBtns">'+(s.isHost()?'<button class="bigbtn" id="popNextRack">PRÓXIMA MESA ▶</button>':'<p>Aguardando o anfitrião…</p>')+'</div>')+
+      ((state.matchOver&&state.reason!=='wo')?'':'<div class="popBtns"><button class="bigbtn alt" id="popMenu">🚪 Sair</button></div>')+RH.btnsHtml('rh',false)); /* RESENHA-HOOKS: com revanche, o Sair e o da revanche */
     RH.wire('rh',{game:'sinuca',title:'Sinuca do Boteco',scoreText:iWon?('Venci de '+state.scores[me]+'×'+state.scores[s.oppRole()]+' na Sinuca online!'):('Perdi de '+state.scores[me]+'×'+state.scores[s.oppRole()]+' na Sinuca online… revanche?'),roomCode:s.code,online:true}); /* RESENHA-HOOKS */
     const nr=$('popNextRack');if(nr)nr.addEventListener('click',()=>{hidePop();s.nextRack().catch(e=>toast('⚠️ '+e.message));});
-    const rm=$('popRematch');if(rm)rm.addEventListener('click',()=>{hidePop();OU.resultSeq=-1;s.rematch().catch(e=>toast('⚠️ '+e.message));});
-    $('popMenu').addEventListener('click',()=>{onlineLeaveToMenu();});
+    if(state.matchOver&&state.reason!=='wo')montarRevanche(state,iWon);
+    const pm=$('popMenu');if(pm)pm.addEventListener('click',()=>sairParaOnline());
   });
 }
 function renderOnlinePausePop(){
@@ -5777,7 +6322,9 @@ function renderOnlinePausePop(){
       '<button class="bigbtn alt" id="popLeaveNo">Voltar</button></div>');
     $('popLeaveYes').addEventListener('click',()=>{
       const s=G.online.session;
-      s.resignWO().catch(()=>{}).then(()=>onlineLeaveToMenu());
+      s.resignWO().catch(()=>{}).then(()=>{
+        registrarResultadoOnline({winner:s.oppRole(),reason:'wo',matchOver:true});
+        sairParaOnline();});
     });
     $('popLeaveNo').addEventListener('click',renderOnlinePausePop);
   });
@@ -5789,10 +6336,7 @@ function onlineLeaveRoom(){ try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(f
   s.leave().catch(()=>{});
   clearOnlineSession();
 }
-function onlineLeaveToMenu(){
-  onlineLeaveRoom();
-  hidePop();show('menu');
-}
+function onlineLeaveToMenu(){sairParaOnline();} /* sair da sala -> tela online */
 function onlineCleanup(){
   vpStopGuestPoll();hostPackReset();
   try{if(window.ResenhaAds)ResenhaAds.setOnlineMatch(false);}catch(e){} /* ADS: cleanup compartilhado (roomGone/menu) tambem limpa o flag online */
@@ -6053,7 +6597,7 @@ $('btnCreateRoom').addEventListener('click',createRoomFlow);
 $('btnJoinRoom').addEventListener('click',()=>joinRoomFlow());
 $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoomFlow();});
 $('btnRejoin').addEventListener('click',()=>{const sv=loadOnlineSession();if(sv){$('nickInput').value=sv.name||$('nickInput').value;joinRoomFlow(sv.code,sv.name);}});
-$('btnLobbyBack').addEventListener('click',()=>{onlineLeaveRoom();show('online');});
+$('btnLobbyBack').addEventListener('click',()=>{sairParaOnline();});
 $('btnStartOnline').addEventListener('click',()=>{const s=G.online&&G.online.session;if(s)s.startMatch().catch(e=>toast('⚠️ '+e.message));});
 $('btnShareRoom').addEventListener('click',()=>{
   if(!G.online)return;const s=G.online.session;
@@ -6117,6 +6661,8 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
   nav:{stack:()=>navStack.map(e=>({screen:e.screen,pop:e.pop||null})),current:()=>({screen:curScreen,pop:navTop().pop||null,depth:navDepth()}),back:navBack,home:navHome,openPause,closePop:closePopUI},
   online:{session:()=>G.online?G.online.session:null,OU:()=>OU,createRoomFlow,joinRoomFlow,enterLobby,renderLobby,
+    adapter:{criarSalaPrivada:adapterCriarSalaPrivada,entrarComCodigo:adapterEntrarComCodigo,criarSalaFila:adapterCriarSalaFila,entrarPartidaFila:adapterEntrarPartidaFila},
+    roOk:()=>RO_OK,voltarParaOnline,sairParaOnline,personagemAtual,
     hostPack:()=>Object.keys(hostPackClips),duck:()=>duckFactor,vpPublishAll,vpFetchRtdb,hostPackClips:()=>hostPackClips,
     startLocalTest:async()=>{const s=newOnlineSession(new SINOnline.LocalTransport());return s;}},
   voice:{state:()=>({cur:!!vCur,pending:!!vPending}),stats:()=>({...vStats}),
@@ -6130,12 +6676,13 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
       history:[...customPickState[a].history],clips:clipsOf(a).map(c=>c.id)})},TEST_UNLOCK_ALL};
 navInit();
 refreshMenu();
+initOnlineUnificado();
 /* RESENHA-SHARE: revanche cria sala nova pelo fluxo real (createRoomFlow) */
 window.ResenhaShareHooks=window.ResenhaShareHooks||{};
 window.ResenhaShareHooks.createRoom=function(game){ return (async function(){
   hidePop();
   if(G.online){ onlineLeaveRoom(); await new Promise(function(r){setTimeout(r,700);}); } /* RESENHA-SHARE: espera o roomGone da sala antiga cair antes de criar a nova */
-  show('online');
+  if(!RO_OK)show('online');
   await createRoomFlow();
   var code=G.online&&G.online.session&&G.online.session.code;
   if(!code)throw new Error('Não consegui criar a sala 😕');
@@ -6153,7 +6700,7 @@ window.ResenhaShareHooks.createRoom=function(game){ return (async function(){
   var joined=false;
   var tryJoin=function(){
     if(joined)return;
-    if(!$('nickInput').value.trim()){ toast('Coloca teu nome pra entrar na sala '+dl.code+' 👤'); $('nickInput').focus(); return; }
+    if(!$('nickInput').value.trim()){ toast('Cria teu personagem pra entrar na sala '+dl.code+' 👤'); $('nickInput').focus(); return; }
     joined=true;
     (async function(){
       try{ var tr=makeOnlineTransport(); await tr.signIn(); var peek=await tr.get('sinucaRooms/'+dl.code+'/meta'); if(!peek.value){ toast('Esse link de sala não vale mais 😕 A sala não existe ou já foi encerrada.'); return; } }catch(e){}
@@ -6161,7 +6708,7 @@ window.ResenhaShareHooks.createRoom=function(game){ return (async function(){
     })();
   };
   if($('nickInput').value.trim())tryJoin();
-  else{ toast('Coloca teu nome pra entrar na sala '+dl.code+' 👤'); var onNick=function(){ if($('nickInput').value.trim()){ $('nickInput').removeEventListener('input',onNick); tryJoin(); } }; $('nickInput').addEventListener('input',onNick); }
+  else{ toast('Cria teu personagem pra entrar na sala '+dl.code+' 👤'); var onNick=function(){ if($('nickInput').value.trim()){ $('nickInput').removeEventListener('input',onNick); tryJoin(); } }; $('nickInput').addEventListener('input',onNick); }
 })();
 </script>
 <script>
