@@ -1,0 +1,1201 @@
+/* ============================================================
+   RESENHA GAMES — Online unificado + ranqueada (22/12/2026)
+   ------------------------------------------------------------
+   Módulo compartilhado por Dominó, Uno e Sinuca (e próximos).
+   Carregar igual ao resenha-ads.js:
+     <script src="../resenha-online.js"></script>
+   Depois: ResenhaOnline.init({ jogo, titulo, cor, adapter })
+
+   O que mora aqui (igual nos 3 jogos):
+   - Identidade: auth anônimo Firebase (identitytoolkit REST,
+     mesmo padrão dos jogos), sessão COMPARTILHADA em
+     localStorage `resenha_auth`. Se já existe sessão de um jogo
+     (domino_fb_auth_v1 / uno_fb_auth_v1 / sinuca_fb_auth_v1),
+     ela é ADOTADA (não cria segunda conta) e sincronizada pras
+     outras chaves, pra sala e ranking usarem o MESMO uid.
+     uid é abstrato: login futuro troca só identidade().
+   - Personagem: `resenha_profile` {name, avatarId} do hub,
+     16 avatares (assets/avatar-N-0.js, emoji de reserva).
+   - Tela online, fila ranqueada por rating, presença global,
+     ranking (Elo + pontos), revanche (protocolo seção 6).
+   - Transporte: REST RTDB com ?auth=idToken, polling leve.
+     Nenhum SSE novo (lição das salas: pool de conexões).
+
+   Degradação pré-regras-v10: fila/presença/ranking recusados
+   (401/403) viram "em breve" nos botões; sala privada (fluxo
+   atual de cada jogo, via adapter) funciona igual.
+
+   Sala privada = amistosa (sem rating/pontos).
+   ⚡ Jogar agora = ranqueada (pareia por rating).
+   ============================================================ */
+(function (global) {
+"use strict";
+
+/* ---------------- constantes ---------------- */
+var DB_URL = "https://resenha-games-feba2-default-rtdb.firebaseio.com";
+/* apiKey web pública do projeto resenha-games-feba2 (a mesma já
+   presente nos jogos; a segurança mora nas regras do RTDB). */
+var API_KEY = "AIzaSyAOrAFZeaKBwUrXEKA0b_P4dloso8f7Ecc";
+var AUTH_BASE = "https://identitytoolkit.googleapis.com";
+var TOKEN_BASE = "https://securetoken.googleapis.com";
+var AUTH_KEY = "resenha_auth";
+var AUTH_KEYS_JOGOS = ["domino_fb_auth_v1", "uno_fb_auth_v1", "sinuca_fb_auth_v1"];
+var PROFILE_KEY = "resenha_profile";
+var AVATAR_EMOJIS = ["🍺","👵","🤵","🧓","🧺","💁‍♀️","😏","👴🏻",
+                     "🧔","👩‍🍳","🎤","🎱","📣","🎣","🏍️","🥟"];
+var AVA_LEGACY = { ze:0, vovo:1, garcom:2, cida:3, feirante:4, patroa:5, tiao:6, vovotremedeira:7 };
+var RATING_INICIAL = 1000, ELO_K = 32;
+var FILA_HEARTBEAT_MS = 10000, FILA_POLL_MS = 2000, FILA_FANTASMA_MS = 90000;
+var PRESENCA_HEARTBEAT_MS = 20000, PRESENCA_POLL_MS = 10000, PRESENCA_FRESCA_MS = 60000;
+var OFFLINE_TETO_DIA = 100;
+var REVANCHE_PRAZO_MS = 30000;
+
+/* ---------------- estado ---------------- */
+var S = {
+  jogo: null, titulo: "Resenha", cor: "#16a34a", adapter: {},
+  assetsBase: "../assets/", onFechar: null, semTimers: false,
+  transporte: null,          /* injetável p/ testes: {req(method,path,body,opts)} */
+  storage: null,             /* injetável p/ testes */
+  nowFn: function () { return Date.now(); },
+  uid: null, idToken: null, refreshToken: null, tokenExp: 0,
+  serverOffset: 0, offsetKnown: false,
+  emBreve: false,            /* true quando fila/presença/ranking dão 401/403 */
+  meuRating: null, meuRankingCache: null,
+  presencaTimer: null, presencaPollTimer: null, presencaAtiva: false,
+  fila: null,                /* estado da fila quando procurando */
+  overlay: null, telaAtual: null,
+  avatarCarregado: {}
+};
+
+function agora() { return S.nowFn(); }
+function serverNow() { return agora() + S.serverOffset; }
+function clone(o) { return o == null ? o : JSON.parse(JSON.stringify(o)); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function storage() {
+  if (S.storage) return S.storage;
+  try { return global.localStorage; } catch (e) { return null; }
+}
+function lsGet(k) { try { var s = storage(); return s ? s.getItem(k) : null; } catch (e) { return null; } }
+function lsSet(k, v) { try { var s = storage(); if (s) s.setItem(k, v); } catch (e) {} }
+
+/* ---------------- regras puras (testáveis) ---------------- */
+function normAvatarId(v) {
+  if (typeof v === "string" && AVA_LEGACY[v] != null) return AVA_LEGACY[v];
+  var n = Number(v);
+  return (n >= 0 && n < 16 && String(n) === String(v).trim()) ? n : 0;
+}
+var PALAVROES = ["porra","caralho","buceta","cuzao","fdp","puta","viado","corno",
+  "merda","cacete","xota","arrombado","desgraca","bosta","pqp","vsf","tnc","otario"];
+function nomeValido(nome) {
+  var n = String(nome || "").trim().slice(0, 14);
+  if (!n) return false;
+  var limpo = n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+               .replace(/[^a-z0-9]/g, "");
+  for (var i = 0; i < PALAVROES.length; i++)
+    if (limpo.indexOf(PALAVROES[i]) >= 0) return false;
+  return true;
+}
+function liga(rating) {
+  var r = (typeof rating === "number" && isFinite(rating)) ? rating : RATING_INICIAL;
+  if (r < 1100) return { nome: "Iniciante", icone: "🌱" };
+  if (r < 1300) return { nome: "Amador", icone: "⭐" };
+  if (r < 1500) return { nome: "Profissional", icone: "🔥" };
+  return { nome: "Lenda", icone: "👑" };
+}
+/* Elo: devolve [novoA, novoB]; scoreA = 1 vitória, 0 derrota, 0.5 empate */
+function elo(ratingA, ratingB, scoreA) {
+  var esperadoA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+  var delta = Math.round(ELO_K * (scoreA - esperadoA));
+  return [ratingA + delta, ratingB - delta];
+}
+/* Faixa de pareamento pela espera (o maior dos dois tempos):
+   ≤15s ±100 · ≤30s ±200 · ≤60s ±400 · >60s qualquer */
+function faixaPermitida(esperaMs) {
+  if (esperaMs <= 15000) return 100;
+  if (esperaMs <= 30000) return 200;
+  if (esperaMs <= 60000) return 400;
+  return Infinity;
+}
+/* Escolhe o parceiro: esperando, fresco (heartbeat ≤90s), outro uid,
+   rating mais próximo dentro da faixa; desempate: espera há mais tempo.
+   Só tenta parear quem chegou DEPOIS (ou empate de chegada: uid maior)
+   — assim nunca há claim cruzado (os dois criando sala um pro outro);
+   o anfitrião é quem pareou, como no contrato. A faixa alarga com a
+   espera dos dois, então o que chegou depois continua tentando. */
+function escolherCandidato(fila, meuUid, meuRating, meuDesde, agoraMs) {
+  var melhor = null;
+  Object.keys(fila || {}).forEach(function (uid) {
+    if (uid === meuUid) return;
+    var e = fila[uid];
+    if (!e || e.estado !== "esperando") return;
+    if (typeof e.ts !== "number" || agoraMs - e.ts > FILA_FANTASMA_MS) return;
+    var desde = (typeof e.desde === "number") ? e.desde : e.ts;
+    var euDepois = meuDesde > desde || (meuDesde === desde && String(meuUid) > String(uid));
+    if (!euDepois) return;
+    var espera = Math.max(agoraMs - meuDesde, agoraMs - desde);
+    var delta = Math.abs((e.rating || RATING_INICIAL) - meuRating);
+    if (delta > faixaPermitida(espera)) return;
+    if (!melhor || delta < melhor.delta ||
+        (delta === melhor.delta && desde < melhor.desde))
+      melhor = { uid: uid, entrada: e, delta: delta, desde: desde };
+  });
+  return melhor;
+}
+function ordenarRanking(mapa) {
+  return Object.keys(mapa || {}).map(function (uid) {
+    var r = mapa[uid] || {};
+    return { uid: uid, nome: r.nome || "Jogador", avatarId: normAvatarId(r.avatarId),
+             rating: (typeof r.rating === "number") ? r.rating : RATING_INICIAL,
+             pontos: r.pontos || 0, vitorias: r.vitorias || 0, derrotas: r.derrotas || 0 };
+  }).sort(function (a, b) {
+    return (b.rating - a.rating) || (b.pontos - a.pontos) || (b.vitorias - a.vitorias);
+  });
+}
+function sanitizarMatchId(id) {
+  return String(id || "").replace(/[.#$\[\]\/]/g, "-").slice(0, 120);
+}
+
+/* ---------------- personagem ---------------- */
+function personagem() {
+  var p = null;
+  try { p = JSON.parse(lsGet(PROFILE_KEY)); } catch (e) {}
+  if (p && typeof p === "object" && String(p.name || "").trim()) {
+    return { nome: String(p.name).trim().slice(0, 14),
+             avatarId: normAvatarId(p.avatarId), criado: true };
+  }
+  /* migração: apelido antigo de Dominó/Sinuca vira o perfil */
+  var nick = lsGet("domino_nick") || lsGet("sinuca_nick");
+  if (nick && String(nick).trim()) {
+    var migrado = { name: String(nick).trim().slice(0, 14), avatarId: 0 };
+    lsSet(PROFILE_KEY, JSON.stringify(migrado));
+    return { nome: migrado.name, avatarId: 0, criado: true, migrado: true };
+  }
+  return { nome: "", avatarId: 0, criado: false };
+}
+function salvarPersonagem(nome, avatarId) {
+  nome = String(nome || "").trim().slice(0, 14);
+  if (!nomeValido(nome)) return false;
+  lsSet(PROFILE_KEY, JSON.stringify({ name: nome, avatarId: normAvatarId(avatarId) }));
+  return true;
+}
+
+/* ---------------- identidade (auth anônimo) ---------------- */
+function carregarAuth() {
+  if (S.refreshToken) return;
+  var chaves = [AUTH_KEY].concat(AUTH_KEYS_JOGOS);
+  for (var i = 0; i < chaves.length; i++) {
+    try {
+      var a = JSON.parse(lsGet(chaves[i]));
+      if (a && a.refreshToken) { S.refreshToken = a.refreshToken; S.uid = a.uid || null; return; }
+    } catch (e) {}
+  }
+}
+function salvarAuth() {
+  var v = JSON.stringify({ refreshToken: S.refreshToken, uid: S.uid });
+  lsSet(AUTH_KEY, v);
+  /* sincroniza pras chaves dos jogos: sala e ranking, mesmo uid */
+  AUTH_KEYS_JOGOS.forEach(function (k) { lsSet(k, v); });
+}
+function fetchFn() { return global.fetch.bind(global); }
+async function signUp() {
+  var r = await fetchFn()(AUTH_BASE + "/v1/accounts:signUp?key=" + encodeURIComponent(API_KEY), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ returnSecureToken: true }) });
+  if (!r.ok) { var e = new Error("auth signUp falhou (" + r.status + ")"); e.status = r.status; throw e; }
+  var j = await r.json();
+  S.idToken = j.idToken; S.refreshToken = j.refreshToken; S.uid = j.localId;
+  S.tokenExp = agora() + (parseInt(j.expiresIn || "3600", 10) * 1000);
+  salvarAuth();
+  return S.uid;
+}
+var refreshPromise = null, lastRefreshAt = 0;
+async function refresh() {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async function () {
+    carregarAuth();
+    if (!S.refreshToken) return signUp();
+    var r = await fetchFn()(TOKEN_BASE + "/v1/token?key=" + encodeURIComponent(API_KEY), {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(S.refreshToken) });
+    if (!r.ok) {
+      var msg = "";
+      try { var ej = await r.json(); msg = (ej && ej.error && ej.error.message) || ""; } catch (e) {}
+      /* só cria usuário novo se o refresh token morreu de vez; erro
+         transitório não pode trocar a identidade no meio do jogo */
+      if (/INVALID_REFRESH_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED/.test(msg)) {
+        S.refreshToken = null; S.idToken = null;
+        return signUp();
+      }
+      var e2 = new Error("refresh falhou (" + r.status + " " + msg + ")"); e2.status = r.status; throw e2;
+    }
+    var j = await r.json();
+    S.idToken = j.id_token; S.refreshToken = j.refresh_token || S.refreshToken;
+    S.uid = j.user_id || S.uid;
+    S.tokenExp = agora() + (parseInt(j.expires_in || "3600", 10) * 1000);
+    lastRefreshAt = agora(); salvarAuth();
+    return S.uid;
+  })();
+  try { return await refreshPromise; } finally { refreshPromise = null; }
+}
+async function ensureToken(force) {
+  if (!S.idToken || agora() > S.tokenExp - 60000) await refresh();
+  else if (force && agora() - lastRefreshAt > 8000) await refresh();
+  return S.idToken;
+}
+async function identidade() {
+  if (S.transporte && S.transporte.identidade) {
+    S.uid = await S.transporte.identidade();
+  } else {
+    carregarAuth();
+    await ensureToken(false);
+  }
+  var p = personagem();
+  return { uid: S.uid, nome: p.nome || "Jogador", avatarId: p.avatarId };
+}
+
+/* ---------------- transporte RTDB REST ---------------- */
+function notarTsServidor(body, value, t0) {
+  /* escrita com {'.sv':'timestamp'} devolve o valor resolvido:
+     daí sai o offset do relógio do servidor */
+  if (!body || typeof body !== "object" || !value || typeof value !== "object") return;
+  ["ts", "desde", "atualizadoEm"].forEach(function (k) {
+    if (body[k] && body[k][".sv"] === "timestamp" && typeof value[k] === "number") {
+      S.serverOffset = value[k] - ((t0 + agora()) / 2);
+      S.offsetKnown = true;
+    }
+  });
+}
+async function req(method, path, body, opts) {
+  opts = opts || {};
+  if (S.transporte) {
+    var rt = await S.transporte.req(method, path, body, opts);
+    notarTsServidor(body, rt && rt.value, agora());
+    return rt;
+  }
+  await ensureToken(false);
+  var doFetch = function () {
+    var headers = { "Content-Type": "application/json" };
+    if (opts.wantEtag) headers["X-Firebase-ETag"] = "true";
+    if (opts.etag) headers["if-match"] = opts.etag;
+    return fetchFn()(DB_URL + "/" + path + ".json?auth=" + encodeURIComponent(S.idToken), {
+      method: method, headers: headers,
+      body: body === undefined ? undefined : JSON.stringify(body) });
+  };
+  var t0 = agora();
+  var r = await doFetch();
+  if (r.status === 401) { await ensureToken(true); t0 = agora(); r = await doFetch(); }
+  if (r.status === 412) { var ec = new Error("etag conflict"); ec.status = 412; throw ec; }
+  if (!r.ok) { var e = new Error("RTDB " + method + " " + path + " -> " + r.status); e.status = r.status; throw e; }
+  var value = null;
+  try { value = await r.json(); } catch (e3) { value = null; }
+  notarTsServidor(body, value, t0);
+  return { value: value, etag: (r.headers && r.headers.get) ? r.headers.get("ETag") : null, status: r.status };
+}
+function ehEmBreve(e) { return e && (e.status === 401 || e.status === 403); }
+function marcarEmBreve(e) { if (ehEmBreve(e)) S.emBreve = true; return S.emBreve; }
+
+/* ---------------- UI (overlay fullscreen, sem rolagem) ---------------- */
+function temDOM() { return typeof document !== "undefined" && !!document.body; }
+function carregarAvatar(id) {
+  if (!temDOM() || S.avatarCarregado[id]) return;
+  S.avatarCarregado[id] = true;
+  var s = document.createElement("script");
+  s.src = S.assetsBase + "avatar-" + id + "-0.js";
+  s.onload = aplicarAvatares;
+  document.head.appendChild(s);
+}
+function aplicarAvatares() {
+  if (!temDOM()) return;
+  document.querySelectorAll("img[data-ro-img]").forEach(function (im) {
+    var u = global.__IMG && global.__IMG[im.getAttribute("data-ro-img")];
+    if (u && im.getAttribute("src") !== u) im.src = u;
+  });
+}
+function avatarHTML(id, classe) {
+  id = normAvatarId(id);
+  carregarAvatar(id);
+  var chave = "assets/avatar-" + id + ".png";
+  var u = (global.__IMG && global.__IMG[chave]) || "";
+  return '<span class="ro-ava ' + (classe || "") + '">' + AVATAR_EMOJIS[id] +
+    '<img data-ro-img="' + chave + '"' + (u ? ' src="' + u + '"' : "") +
+    ' alt="" onerror="if(this.getAttribute(\'src\'))this.remove()"></span>';
+}
+function injetarCSS() {
+  if (!temDOM() || document.getElementById("ro-css")) return;
+  var st = document.createElement("style");
+  st.id = "ro-css";
+  st.textContent = [
+    "#ro-overlay{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;",
+    "background:linear-gradient(180deg,#14532d,#052e16);color:#fff;overflow:hidden;",
+    "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:10px;box-sizing:border-box}",
+    "#ro-overlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
+    ".ro-top{display:flex;align-items:center;gap:10px;min-height:56px}",
+    ".ro-voltar{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:14px;",
+    "font-size:20px;padding:10px 16px;cursor:pointer}",
+    ".ro-titulo{font-size:clamp(15px,4.6vw,18px);font-weight:800;flex:1;min-width:0;text-align:center;line-height:1.15}",
+    ".ro-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);",
+    "border:0;color:#fff;border-radius:999px;padding:6px 14px 6px 6px;cursor:pointer;font-size:15px;font-weight:700}",
+    ".ro-ava{position:relative;display:inline-flex;align-items:center;justify-content:center;",
+    "width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);font-size:24px;overflow:hidden;flex:none}",
+    ".ro-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+    ".ro-ava.grande{width:84px;height:84px;font-size:46px}",
+    ".ro-ava.pequeno{width:34px;height:34px;font-size:18px}",
+    ".ro-corpo{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;justify-content:center}",
+    ".ro-btn{border:0;border-radius:18px;cursor:pointer;color:#fff;font-weight:800;",
+    "background:rgba(255,255,255,.16);padding:16px;font-size:18px;width:100%}",
+    ".ro-btn:active{transform:scale(.98)}",
+    ".ro-btn:disabled{opacity:.45;cursor:default}",
+    ".ro-btn.principal{background:var(--ro-cor,#16a34a);font-size:24px;padding:22px 16px;",
+    "box-shadow:0 6px 0 rgba(0,0,0,.35)}",
+    ".ro-btn small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:4px}",
+    ".ro-linha{display:flex;gap:10px}.ro-linha>*{flex:1}",
+    ".ro-painel{background:rgba(0,0,0,.28);border-radius:18px;padding:10px 12px;min-height:0;",
+    "display:flex;flex-direction:column}",
+    ".ro-painel h3{margin:0 0 8px;font-size:15px}",
+    ".ro-lista{overflow-y:auto;min-height:0}",
+    ".ro-item{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:15px}",
+    ".ro-item .ro-nome{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".ro-item.eu{background:rgba(255,255,255,.14);border-radius:12px}",
+    ".ro-grade{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center}",
+    ".ro-pick{position:relative;border:3px solid transparent;background:rgba(255,255,255,.12);",
+    "border-radius:50%;padding:0;cursor:pointer;width:min(52px,10.5vw);aspect-ratio:1}",
+    ".ro-pick .ro-ava{width:100%;height:100%}",
+    ".ro-pick.sel{border-color:#facc15}",
+    ".ro-input{width:100%;font-size:20px;font-weight:700;text-align:center;border:0;border-radius:14px;",
+    "padding:14px;text-transform:none}",
+    ".ro-codigo{font-size:22px;letter-spacing:6px;text-transform:uppercase}",
+    ".ro-erro{color:#fca5a5;font-weight:700;text-align:center;min-height:20px;font-size:14px}",
+    ".ro-centro{text-align:center}",
+    ".ro-vs{font-size:30px;font-weight:900}",
+    ".ro-contador{font-size:20px;font-weight:800}",
+    "@media (max-height:500px){",
+    " .ro-corpo{flex-direction:row;align-items:stretch}",
+    " .ro-col{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:0}",
+    " .ro-btn{padding:10px;font-size:16px}.ro-btn.principal{font-size:20px;padding:14px}",
+    " .ro-grade{grid-template-columns:repeat(8,44px)}.ro-pick{width:44px;height:44px}",
+    " .ro-ava.grande{width:56px;height:56px;font-size:30px}",
+    "}"
+  ].join("\n");
+  document.head.appendChild(st);
+}
+function abrirOverlay(html) {
+  if (!temDOM()) return null;
+  injetarCSS();
+  fecharOverlay(true);
+  var d = document.createElement("div");
+  d.id = "ro-overlay";
+  d.style.setProperty("--ro-cor", S.cor);
+  d.innerHTML = html;
+  document.body.appendChild(d);
+  S.overlay = d;
+  aplicarAvatares();
+  return d;
+}
+function fecharOverlay(silencioso) {
+  if (S.overlay && S.overlay.parentNode) S.overlay.parentNode.removeChild(S.overlay);
+  S.overlay = null;
+  if (!silencioso) pararPresenca(true);
+}
+function fecharTelaOnline() {
+  pararPresenca(true);
+  fecharOverlay(true);
+  S.telaAtual = null;
+  if (S.onFechar) { try { S.onFechar(); } catch (e) {} }
+}
+function aviso(texto, voltar) {
+  var d = abrirOverlay(
+    '<div class="ro-corpo"><div class="ro-centro" style="font-size:19px;font-weight:700">' +
+    esc(texto) + '</div><button class="ro-btn principal" id="ro-ok">Beleza</button></div>');
+  if (!d) return;
+  d.querySelector("#ro-ok").addEventListener("click", function () {
+    if (voltar === "online") abrirTelaOnline(); else fecharTelaOnline();
+  });
+}
+
+/* ---------------- personagem (tela) ---------------- */
+function garantirPersonagem() {
+  var p = personagem();
+  if (p.criado && nomeValido(p.nome)) return Promise.resolve(p);
+  return new Promise(function (resolve) {
+    if (!temDOM()) { resolve(p); return; }
+    var escolhido = p.avatarId || 0;
+    var grade = "";
+    for (var i = 0; i < 16; i++)
+      grade += '<button type="button" class="ro-pick' + (i === escolhido ? " sel" : "") +
+               '" data-ava="' + i + '" aria-label="Avatar ' + (i + 1) + '">' +
+               avatarHTML(i) + "</button>";
+    for (var j = 0; j < 16; j++) carregarAvatar(j);
+    var d = abrirOverlay(
+      '<div class="ro-top"><span class="ro-titulo">Teu personagem</span></div>' +
+      '<div class="ro-corpo"><div class="ro-col">' +
+      '<div class="ro-grade">' + grade + "</div>" +
+      '<input class="ro-input" id="ro-nome" maxlength="14" placeholder="Teu nome" value="' +
+        esc(p.nome || "") + '" autocomplete="off">' +
+      '<div class="ro-erro" id="ro-erro"></div>' +
+      '<button class="ro-btn principal" id="ro-salvar">Salvar e jogar</button>' +
+      "</div></div>");
+    d.querySelectorAll(".ro-pick").forEach(function (b) {
+      b.addEventListener("click", function () {
+        escolhido = Number(b.dataset.ava);
+        d.querySelectorAll(".ro-pick").forEach(function (x) {
+          x.classList.toggle("sel", Number(x.dataset.ava) === escolhido);
+        });
+      });
+    });
+    d.querySelector("#ro-salvar").addEventListener("click", function () {
+      var nome = d.querySelector("#ro-nome").value;
+      if (!salvarPersonagem(nome, escolhido)) {
+        d.querySelector("#ro-erro").textContent =
+          nome.trim() ? "Esse nome não pode 😅 tenta outro" : "Escreve teu nome aí";
+        return;
+      }
+      fecharOverlay(true);
+      resolve(personagem());
+    });
+  });
+}
+function editarPersonagem(voltarParaOnline) {
+  var p = personagem();
+  /* força a tela mesmo com personagem criado */
+  lsSet(PROFILE_KEY, JSON.stringify({ name: "", avatarId: p.avatarId }));
+  return garantirPersonagem().then(function (novo) {
+    if (voltarParaOnline) abrirTelaOnline();
+    return novo;
+  });
+}
+
+/* ---------------- presença global ---------------- */
+async function baterPresenca(estado) {
+  var p = personagem();
+  await req("PUT", "presenca/" + S.uid, {
+    nome: p.nome || "Jogador", avatarId: p.avatarId, jogo: S.jogo,
+    estado: estado || "online", ts: { ".sv": "timestamp" } });
+}
+async function listarPresenca() {
+  var r = await req("GET", "presenca");
+  var agoraMs = serverNow(), lista = [];
+  Object.keys(r.value || {}).forEach(function (uid) {
+    var e = r.value[uid];
+    if (e && typeof e.ts === "number" && agoraMs - e.ts < PRESENCA_FRESCA_MS)
+      lista.push({ uid: uid, nome: e.nome || "Jogador", avatarId: normAvatarId(e.avatarId),
+                   jogo: e.jogo || "", estado: e.estado || "online", ts: e.ts });
+  });
+  lista.sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+  return lista;
+}
+/* contagem pro botão online do menu: null = indisponível (pré-v10) */
+async function contagemOnline() {
+  try {
+    await identidade();
+    var lista = await listarPresenca();
+    return lista.filter(function (e) { return e.jogo === S.jogo; }).length;
+  } catch (e) { marcarEmBreve(e); return null; }
+}
+function iniciarPresenca() {
+  if (S.presencaAtiva || S.semTimers) { S.presencaAtiva = true; return; }
+  S.presencaAtiva = true;
+  baterPresenca("online").catch(function (e) { marcarEmBreve(e); pintarTelaOnline(); });
+  S.presencaTimer = setInterval(function () {
+    baterPresenca("online").catch(function (e) { marcarEmBreve(e); });
+  }, PRESENCA_HEARTBEAT_MS);
+  S.presencaPollTimer = setInterval(function () {
+    if (S.telaAtual === "online") pintarQuemOnline();
+  }, PRESENCA_POLL_MS);
+}
+function pararPresenca(apagar) {
+  if (S.presencaTimer) clearInterval(S.presencaTimer);
+  if (S.presencaPollTimer) clearInterval(S.presencaPollTimer);
+  S.presencaTimer = S.presencaPollTimer = null;
+  var estava = S.presencaAtiva;
+  S.presencaAtiva = false;
+  if (apagar && estava && S.uid && !S.emBreve)
+    req("DELETE", "presenca/" + S.uid).catch(function () {});
+}
+var NOMES_JOGOS = { domino: "Dominó", uno: "Uno", sinuca: "Sinuca", hub: "no hub" };
+async function pintarQuemOnline() {
+  var el = S.overlay && S.overlay.querySelector("#ro-quem");
+  if (!el) return;
+  try {
+    var lista = await listarPresenca();
+    var cab = S.overlay.querySelector("#ro-quem-cab");
+    if (cab) cab.textContent = "👥 Quem tá online (" + lista.length + ")";
+    el.innerHTML = lista.length ? lista.slice(0, 8).map(function (e) {
+      return '<div class="ro-item' + (e.uid === S.uid ? " eu" : "") + '">' +
+        avatarHTML(e.avatarId, "pequeno") + '<span class="ro-nome">' + esc(e.nome) +
+        (e.uid === S.uid ? " (tu)" : "") + "</span><span>" +
+        esc(NOMES_JOGOS[e.jogo] || e.jogo) + (e.estado === "jogando" ? " 🎮" : "") +
+        "</span></div>";
+    }).join("") : '<div class="ro-item">Ninguém por aqui ainda… chama um amigo! 📲</div>';
+  } catch (e) {
+    marcarEmBreve(e);
+    el.innerHTML = '<div class="ro-item">👥 Quem tá online — em breve</div>';
+    pintarTelaOnline();
+  }
+}
+
+/* ---------------- ranking ---------------- */
+async function lerRankingJogo() {
+  var r = await req("GET", "ranking/" + S.jogo);
+  return r.value || {};
+}
+async function meuRanking() {
+  try {
+    await identidade();
+    var mapa = await lerRankingJogo();
+    var lista = ordenarRanking(mapa);
+    var meu = null, posicao = null;
+    lista.forEach(function (r, i) { if (r.uid === S.uid) { meu = r; posicao = i + 1; } });
+    if (!meu) { S.meuRating = RATING_INICIAL; return null; }
+    S.meuRating = meu.rating;
+    S.meuRankingCache = { rating: meu.rating, pontos: meu.pontos,
+      vitorias: meu.vitorias, derrotas: meu.derrotas, posicao: posicao };
+    return clone(S.meuRankingCache);
+  } catch (e) { marcarEmBreve(e); return null; }
+}
+async function ratingAtual() {
+  if (typeof S.meuRating === "number") return S.meuRating;
+  var m = await meuRanking();
+  return m ? m.rating : RATING_INICIAL;
+}
+/* Trava anti-duplicado: rankingPartidas/{matchId} create-only.
+   Devolve true se a trava foi criada agora. */
+async function criarTrava(matchId, dados) {
+  var atual = await req("GET", "rankingPartidas/" + matchId, undefined, { wantEtag: true });
+  if (atual.value) return false;
+  try {
+    await req("PUT", "rankingPartidas/" + matchId, dados, { etag: atual.etag, wantEtag: true });
+    return true;
+  } catch (e) {
+    if (e.status === 412) return false; /* outro registrou primeiro */
+    throw e;
+  }
+}
+function registroBase(mapa, uid, nome, avatarId) {
+  var r = (mapa && mapa[uid]) || {};
+  return { nome: nome || r.nome || "Jogador",
+           avatarId: normAvatarId(avatarId != null ? avatarId : r.avatarId),
+           rating: (typeof r.rating === "number") ? r.rating : RATING_INICIAL,
+           pontos: r.pontos || 0, vitorias: r.vitorias || 0, derrotas: r.derrotas || 0 };
+}
+async function gravarRegistro(uid, reg, matchId) {
+  await req("PUT", "ranking/" + S.jogo + "/" + uid, {
+    nome: reg.nome, avatarId: reg.avatarId, rating: reg.rating, pontos: reg.pontos,
+    vitorias: reg.vitorias, derrotas: reg.derrotas, ultimoMatchId: matchId,
+    atualizadoEm: { ".sv": "timestamp" } });
+}
+/* Só o ANFITRIÃO chama, só partida ranqueada (fila).
+   Pontos +30/+5 (WO +15/0, empate +10/+10); Elo K=32 (empate score 0.5;
+   WO também mexe no rating). Nomes/avatares opcionais: sem eles, mantém
+   os do registro existente (o meu vem do personagem). */
+async function registrarResultado(opts) {
+  opts = opts || {};
+  var matchId = sanitizarMatchId(opts.matchId);
+  if (!matchId || !opts.vencedorUid || !opts.perdedorUid)
+    return { registrado: false, motivo: "dados" };
+  try {
+    await identidade();
+    var p = personagem();
+    var nomeV = opts.vencedorNome || (opts.vencedorUid === S.uid ? p.nome : null);
+    var nomeP = opts.perdedorNome || (opts.perdedorUid === S.uid ? p.nome : null);
+    var trava = { jogo: S.jogo, vencedor: opts.vencedorUid, perdedor: opts.perdedorUid,
+                  ts: { ".sv": "timestamp" } };
+    if (opts.wo) trava.wo = 1;
+    if (opts.empate) trava.empate = 1;
+    if (!(await criarTrava(matchId, trava)))
+      return { registrado: false, motivo: "duplicado" };
+    var mapa = await lerRankingJogo();
+    var v = registroBase(mapa, opts.vencedorUid, nomeV, opts.vencedorAvatarId);
+    var d = registroBase(mapa, opts.perdedorUid, nomeP, opts.perdedorAvatarId);
+    var antes = { vencedor: v.rating, perdedor: d.rating };
+    var novos = elo(v.rating, d.rating, opts.empate ? 0.5 : 1);
+    v.rating = novos[0]; d.rating = novos[1];
+    if (opts.empate) { v.pontos += 10; d.pontos += 10; }
+    else if (opts.wo) { v.pontos += 15; v.vitorias += 1; d.derrotas += 1; }
+    else { v.pontos += 30; d.pontos += 5; v.vitorias += 1; d.derrotas += 1; }
+    await gravarRegistro(opts.vencedorUid, v, matchId);
+    await gravarRegistro(opts.perdedorUid, d, matchId);
+    if (opts.vencedorUid === S.uid) S.meuRating = v.rating;
+    if (opts.perdedorUid === S.uid) S.meuRating = d.rating;
+    return { registrado: true,
+             vencedor: { ratingAntes: antes.vencedor, ratingDepois: v.rating, pontos: v.pontos },
+             perdedor: { ratingAntes: antes.perdedor, ratingDepois: d.rating, pontos: d.pontos } };
+  } catch (e) {
+    marcarEmBreve(e);
+    return { registrado: false, motivo: S.emBreve ? "em-breve" : "erro", erro: String(e && e.message || e) };
+  }
+}
+/* Offline: +10/+2 pontos, teto 100/dia, SEM mexer rating nem V/D.
+   matchId opcional (recomendado: um por partida, evita duplicar). */
+async function registrarOffline(opts) {
+  opts = opts || {};
+  var hoje = new Date(agora());
+  var dia = hoje.getFullYear() + "-" + (hoje.getMonth() + 1) + "-" + hoje.getDate();
+  var chave = "resenha_offline_pts_" + S.jogo;
+  var cont = { dia: dia, pts: 0 };
+  try { var c = JSON.parse(lsGet(chave)); if (c && c.dia === dia) cont = c; } catch (e) {}
+  var quer = opts.vitoria ? 10 : 2;
+  var ganha = Math.min(quer, Math.max(0, OFFLINE_TETO_DIA - cont.pts));
+  if (ganha <= 0) return { pontos: 0, teto: true, hoje: cont.pts };
+  try {
+    await identidade();
+    var matchId = sanitizarMatchId(opts.matchId ||
+      ("off-" + S.uid + "-" + agora() + "-" + Math.floor(Math.random() * 1e6)));
+    var trava = { jogo: S.jogo, vencedor: opts.vitoria ? S.uid : "bot",
+                  perdedor: opts.vitoria ? "bot" : S.uid, offline: 1,
+                  ts: { ".sv": "timestamp" } };
+    if (!(await criarTrava(matchId, trava)))
+      return { pontos: 0, motivo: "duplicado", hoje: cont.pts };
+    var mapa = await lerRankingJogo();
+    var p = personagem();
+    var meu = registroBase(mapa, S.uid, p.nome, p.avatarId);
+    meu.pontos += ganha;
+    await gravarRegistro(S.uid, meu, matchId);
+    cont.pts += ganha;
+    lsSet(chave, JSON.stringify(cont));
+    return { pontos: ganha, hoje: cont.pts, teto: cont.pts >= OFFLINE_TETO_DIA };
+  } catch (e) {
+    marcarEmBreve(e);
+    return { pontos: 0, motivo: S.emBreve ? "em-breve" : "erro", hoje: cont.pts };
+  }
+}
+async function abrirRanking() {
+  S.telaAtual = "ranking";
+  var d = abrirOverlay(
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
+    '<span class="ro-titulo">🏆 Ranking — ' + esc(S.titulo) + "</span></div>" +
+    '<div class="ro-corpo"><div class="ro-painel" style="flex:1">' +
+    '<div class="ro-lista" id="ro-ranking-lista">Carregando…</div></div>' +
+    '<div class="ro-centro" id="ro-ranking-eu"></div></div>');
+  if (!d) return;
+  d.querySelector("#ro-voltar").addEventListener("click", abrirTelaOnline);
+  try {
+    await identidade();
+    var lista = ordenarRanking(await lerRankingJogo());
+    var el = d.querySelector("#ro-ranking-lista");
+    if (!lista.length) {
+      el.innerHTML = '<div class="ro-item">Ainda ninguém pontuou. Joga uma ranqueada! ⚡</div>';
+      return;
+    }
+    el.innerHTML = lista.slice(0, 50).map(function (r, i) {
+      var lg = liga(r.rating);
+      return '<div class="ro-item' + (r.uid === S.uid ? " eu" : "") + '"><b>' + (i + 1) + "º</b>" +
+        avatarHTML(r.avatarId, "pequeno") + '<span class="ro-nome">' + esc(r.nome) + "</span>" +
+        "<span>" + lg.icone + " " + r.rating + "</span><span>" + r.pontos + " pts</span>" +
+        "<span>" + r.vitorias + "V/" + r.derrotas + "D</span></div>";
+    }).join("");
+    var pos = -1;
+    lista.forEach(function (r, i) { if (r.uid === S.uid) pos = i; });
+    d.querySelector("#ro-ranking-eu").textContent = pos >= 0
+      ? "Tu: " + (pos + 1) + "º · " + lista[pos].rating + " de rating · " + lista[pos].pontos + " pts"
+      : "Tu ainda não pontuou — ⚡ Jogar agora!";
+  } catch (e) {
+    marcarEmBreve(e);
+    var el2 = d.querySelector("#ro-ranking-lista");
+    if (el2) el2.innerHTML = '<div class="ro-item">🏆 Ranking em breve…</div>';
+  }
+}
+
+/* ---------------- tela online ---------------- */
+function pintarTelaOnline() {
+  if (S.telaAtual !== "online" || !S.overlay) return;
+  var breve = S.emBreve;
+  var bj = S.overlay.querySelector("#ro-jogar");
+  if (bj) {
+    bj.disabled = breve;
+    bj.innerHTML = breve ? "⚡ Jogar agora<small>ranqueada — em breve</small>"
+                         : "⚡ Jogar agora<small>ranqueada · pareia pelo teu nível</small>";
+  }
+  var br = S.overlay.querySelector("#ro-ranking");
+  if (br) br.innerHTML = breve ? "🏆 Ranking<small>em breve</small>" : "🏆 Ranking";
+}
+async function abrirTelaOnline() {
+  await garantirPersonagem();
+  S.telaAtual = "online";
+  var p = personagem();
+  var d = abrirOverlay(
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
+    '<button class="ro-chip" id="ro-chip">' + avatarHTML(p.avatarId, "pequeno") +
+    "<span>" + esc(p.nome) + '</span><span id="ro-chip-liga"></span></button>' +
+    '<span class="ro-titulo">' + esc(S.titulo) + "</span></div>" +
+    '<div class="ro-corpo"><div class="ro-col">' +
+    '<button class="ro-btn principal" id="ro-jogar">⚡ Jogar agora' +
+    "<small>ranqueada · pareia pelo teu nível</small></button>" +
+    '<div class="ro-linha">' +
+    '<button class="ro-btn" id="ro-criar">🔒 Criar sala<small>privada · amistosa</small></button>' +
+    '<button class="ro-btn" id="ro-entrar">🔑 Entrar com código</button></div>' +
+    '<button class="ro-btn" id="ro-ranking">🏆 Ranking</button>' +
+    '</div><div class="ro-col"><div class="ro-painel" style="flex:1">' +
+    '<h3 id="ro-quem-cab">👥 Quem tá online</h3>' +
+    '<div class="ro-lista" id="ro-quem">Carregando…</div></div></div></div>');
+  if (!d) return;
+  d.querySelector("#ro-voltar").addEventListener("click", fecharTelaOnline);
+  d.querySelector("#ro-chip").addEventListener("click", function () { editarPersonagem(true); });
+  d.querySelector("#ro-jogar").addEventListener("click", function () { jogarAgora(); });
+  d.querySelector("#ro-ranking").addEventListener("click", function () { abrirRanking(); });
+  d.querySelector("#ro-criar").addEventListener("click", async function () {
+    pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    try { await S.adapter.criarSalaPrivada(); }
+    catch (e) { aviso("Não consegui criar a sala 😅 tenta de novo", "online"); }
+  });
+  d.querySelector("#ro-entrar").addEventListener("click", telaCodigo);
+  pintarTelaOnline();
+  try {
+    await identidade();
+    iniciarPresenca();
+    pintarQuemOnline();
+    var m = await meuRanking();
+    var chip = d.querySelector("#ro-chip-liga");
+    if (chip) {
+      var lg = liga(m ? m.rating : RATING_INICIAL);
+      chip.textContent = lg.icone + " " + lg.nome + (m && m.posicao ? " · " + m.posicao + "º" : "");
+    }
+    pintarTelaOnline();
+  } catch (e) { /* sem rede/auth: privada continua no adapter */ }
+}
+function telaCodigo() {
+  S.telaAtual = "codigo";
+  var d = abrirOverlay(
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
+    '<span class="ro-titulo">🔑 Entrar com código</span></div>' +
+    '<div class="ro-corpo"><div class="ro-col">' +
+    '<input class="ro-input ro-codigo" id="ro-codigo" maxlength="8" placeholder="CÓDIGO" autocomplete="off">' +
+    '<div class="ro-erro" id="ro-erro"></div>' +
+    '<button class="ro-btn principal" id="ro-ir">Entrar na sala</button>' +
+    "</div></div>");
+  if (!d) return;
+  d.querySelector("#ro-voltar").addEventListener("click", abrirTelaOnline);
+  d.querySelector("#ro-ir").addEventListener("click", async function () {
+    var codigo = d.querySelector("#ro-codigo").value.trim().toUpperCase();
+    if (!codigo) { d.querySelector("#ro-erro").textContent = "Digita o código da sala"; return; }
+    pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    try { await S.adapter.entrarComCodigo(codigo); }
+    catch (e) { aviso("Não achei essa sala 😅 confere o código", "online"); }
+  });
+}
+
+/* ---------------- fila ranqueada ----------------
+   Entrada fila/{jogo}/{uid}: {nome, avatarId, rating, ts (heartbeat,
+   servidor), desde (entrada, servidor), estado, sala, anfitriao?}
+   sala '' = ainda sem sala (RTDB apaga campo null). Claim do parceiro
+   via ETag/if-match: só vale se a entrada não mudou desde a leitura. */
+async function jogarAgora() {
+  await garantirPersonagem();
+  try {
+    await identidade();
+    var rating = await ratingAtual();
+    var p = personagem();
+    var entrada = { nome: p.nome || "Jogador", avatarId: p.avatarId, rating: rating,
+      ts: { ".sv": "timestamp" }, desde: { ".sv": "timestamp" },
+      estado: "esperando", sala: "" };
+    var r = await req("PUT", "fila/" + S.jogo + "/" + S.uid, entrada, { wantEtag: true });
+    S.emBreve = false;
+    S.fila = { desdeLocal: agora(), desdeServidor: (r.value && r.value.desde) || serverNow(),
+               rating: rating, encerrada: false, entrando: false, naFila: 1,
+               fantasmasLimpos: {}, timers: [] };
+    telaProcurando();
+    if (!S.semTimers) {
+      S.fila.timers.push(setInterval(function () { tickFila(); }, FILA_POLL_MS));
+      S.fila.timers.push(setInterval(function () { heartbeatFila(); }, FILA_HEARTBEAT_MS));
+      S.fila.timers.push(setInterval(pintarProcurando, 1000));
+    }
+    tickFila();
+  } catch (e) {
+    if (marcarEmBreve(e)) { pintarTelaOnline(); aviso("⚡ Jogar agora em breve…\nPor enquanto, cria uma sala privada e chama um amigo! 🔒", "online"); }
+    else aviso("Não consegui entrar na fila 😅 confere a internet e tenta de novo", "online");
+  }
+}
+function telaProcurando() {
+  S.telaAtual = "procurando";
+  var p = personagem();
+  var lg = liga(S.fila ? S.fila.rating : RATING_INICIAL);
+  var d = abrirOverlay(
+    '<div class="ro-corpo"><div class="ro-col ro-centro">' +
+    "<div>" + avatarHTML(p.avatarId, "grande") + "</div>" +
+    "<div><b>" + esc(p.nome) + "</b> · " + lg.icone + " " + lg.nome + "</div>" +
+    '<div class="ro-vs">⚡ VS ⚡</div>' +
+    '<div id="ro-proc-status">Procurando jogador do teu nível…</div>' +
+    '<div class="ro-contador" id="ro-proc-tempo">0:00</div>' +
+    '<div id="ro-proc-fila"></div>' +
+    '<div id="ro-proc-oferta" style="display:none">' +
+    '<div style="margin-bottom:8px">Tá demorando? Tu continua na fila se ficar 😉</div>' +
+    '<div class="ro-linha"><button class="ro-btn" id="ro-proc-privada">🔒 Sala privada</button>' +
+    (S.adapter.jogarOffline ? '<button class="ro-btn" id="ro-proc-offline">🤖 Jogar offline</button>' : "") +
+    "</div></div>" +
+    '<button class="ro-btn" id="ro-proc-cancelar">Cancelar</button>' +
+    "</div></div>");
+  if (!d) return;
+  d.querySelector("#ro-proc-cancelar").addEventListener("click", function () {
+    cancelarFila(); abrirTelaOnline();
+  });
+  var bp = d.querySelector("#ro-proc-privada");
+  if (bp) bp.addEventListener("click", async function () {
+    cancelarFila(); pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    try { await S.adapter.criarSalaPrivada(); } catch (e) { aviso("Não consegui criar a sala 😅", "online"); }
+  });
+  var bo = d.querySelector("#ro-proc-offline");
+  if (bo) bo.addEventListener("click", function () {
+    cancelarFila(); pararPresenca(true); fecharOverlay(true); S.telaAtual = null;
+    S.adapter.jogarOffline();
+  });
+  pintarProcurando();
+}
+function pintarProcurando() {
+  if (!S.fila || S.telaAtual !== "procurando" || !S.overlay) return;
+  var seg = Math.floor((agora() - S.fila.desdeLocal) / 1000);
+  var el = S.overlay.querySelector("#ro-proc-tempo");
+  if (el) el.textContent = Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
+  var ef = S.overlay.querySelector("#ro-proc-fila");
+  if (ef) ef.textContent = S.fila.naFila > 1
+    ? S.fila.naFila + " jogadores na fila" : "Só tu na fila por enquanto";
+  var eo = S.overlay.querySelector("#ro-proc-oferta");
+  if (eo && seg >= 60) eo.style.display = "block";
+}
+async function heartbeatFila() {
+  if (!S.fila || S.fila.encerrada) return;
+  try { await req("PATCH", "fila/" + S.jogo + "/" + S.uid, { ts: { ".sv": "timestamp" } }); }
+  catch (e) { /* próximo heartbeat tenta de novo */ }
+}
+function pararTimersFila() {
+  if (S.fila) S.fila.timers.forEach(clearInterval);
+}
+async function cancelarFila() {
+  if (!S.fila) return;
+  S.fila.encerrada = true;
+  pararTimersFila();
+  S.fila = null;
+  try { await req("DELETE", "fila/" + S.jogo + "/" + S.uid); } catch (e) {}
+}
+async function entrarNaPartida(codigo, souAnfitriao, oponente) {
+  if (!S.fila || S.fila.entrando) return;
+  S.fila.entrando = true;
+  S.fila.encerrada = true;
+  pararTimersFila();
+  var fila = S.fila; S.fila = null;
+  /* limpa minha entrada e marca presença como jogando (expira sozinha) */
+  req("DELETE", "fila/" + S.jogo + "/" + S.uid).catch(function () {});
+  if (S.presencaAtiva) baterPresenca("jogando").catch(function () {});
+  pararPresenca(false);
+  fecharOverlay(true);
+  S.telaAtual = null;
+  await S.adapter.entrarPartidaFila(codigo, souAnfitriao, oponente);
+}
+/* Um ciclo da fila: lê a fila, limpa fantasmas, vê se já pareei,
+   senão tenta parear com o candidato escolhido. Exportado p/ testes. */
+async function tickFila() {
+  if (!S.fila || S.fila.encerrada || S.fila.entrando) return;
+  var filaMapa;
+  try {
+    var r = await req("GET", "fila/" + S.jogo);
+    filaMapa = r.value || {};
+  } catch (e) { return; }
+  if (!S.fila || S.fila.encerrada) return;
+  var agoraMs = serverNow();
+  var minha = filaMapa[S.uid];
+  if (minha && minha.estado === "pareado" && minha.sala) {
+    var anf = minha.anfitriao || {};
+    await entrarNaPartida(minha.sala, false,
+      { uid: anf.uid, nome: anf.nome, avatarId: anf.avatarId, rating: anf.rating });
+    return;
+  }
+  if (minha && minha.estado === "pareado" && !minha.sala) {
+    /* anfitrião reivindicou mas ainda não criou a sala: espera;
+       se passar de 25s, ele sumiu — saio e reentro na fila */
+    if (!S.fila.pareadoDesde) S.fila.pareadoDesde = agora();
+    if (agora() - S.fila.pareadoDesde > 25000) {
+      var rating = S.fila.rating;
+      await cancelarFila();
+      S.meuRating = rating;
+      jogarAgora();
+    }
+    return;
+  }
+  S.fila.pareadoDesde = null;
+  /* fantasmas: >90s sem heartbeat — ignora e limpa */
+  var frescos = 0;
+  Object.keys(filaMapa).forEach(function (uid) {
+    var e = filaMapa[uid];
+    if (!e || typeof e.ts !== "number") return;
+    if (agoraMs - e.ts > FILA_FANTASMA_MS) {
+      if (uid !== S.uid && !S.fila.fantasmasLimpos[uid]) {
+        S.fila.fantasmasLimpos[uid] = true;
+        req("DELETE", "fila/" + S.jogo + "/" + uid).catch(function () {});
+      }
+    } else if (e.estado === "esperando") frescos++;
+  });
+  S.fila.naFila = Math.max(1, frescos);
+  pintarProcurando();
+  var cand = escolherCandidato(filaMapa, S.uid, S.fila.rating,
+                               S.fila.desdeServidor, agoraMs);
+  if (!cand) return;
+  await tentarClaim(cand);
+}
+async function tentarClaim(cand) {
+  var p = personagem();
+  var eu = { uid: S.uid, nome: p.nome || "Jogador", avatarId: p.avatarId, rating: S.fila.rating };
+  var oponente = { uid: cand.uid, nome: cand.entrada.nome,
+                   avatarId: cand.entrada.avatarId, rating: cand.entrada.rating };
+  /* 1) claim condicional na entrada do parceiro (ETag/if-match) */
+  var atual;
+  try {
+    atual = await req("GET", "fila/" + S.jogo + "/" + cand.uid, undefined, { wantEtag: true });
+  } catch (e) { return; }
+  if (!atual.value || atual.value.estado !== "esperando") return;
+  var reivindicada = clone(atual.value);
+  reivindicada.estado = "pareado";
+  reivindicada.sala = "";
+  reivindicada.anfitriao = eu;
+  try {
+    await req("PUT", "fila/" + S.jogo + "/" + cand.uid, reivindicada,
+              { etag: atual.etag, wantEtag: true });
+  } catch (e) {
+    return; /* 412: outro pareou primeiro — próximo ciclo tenta outro */
+  }
+  /* 2) anfitrião cria a sala do jogo (adapter grava meta.ranqueada=1) */
+  var codigo;
+  try {
+    codigo = await S.adapter.criarSalaFila(oponente);
+  } catch (e) {
+    /* devolve o parceiro pra fila e sai com aviso */
+    var volta = clone(reivindicada);
+    volta.estado = "esperando"; delete volta.anfitriao;
+    req("PUT", "fila/" + S.jogo + "/" + cand.uid, volta).catch(function () {});
+    await cancelarFila();
+    aviso("Não consegui criar a partida 😅 tenta de novo", "online");
+    return;
+  }
+  /* 3) marca a sala na entrada do parceiro e na minha, e entra */
+  try {
+    await req("PATCH", "fila/" + S.jogo + "/" + cand.uid, { sala: codigo });
+    await req("PATCH", "fila/" + S.jogo + "/" + S.uid,
+      { estado: "pareado", sala: codigo, anfitriao: eu });
+  } catch (e) { /* parceiro também vê pelo polling; segue */ }
+  await entrarNaPartida(codigo, true, oponente);
+}
+
+/* ---------------- revanche (seção 6 do plano) ----------------
+   Estado em meta/revanche da sala de cada jogo:
+   { estado:'aguardando'|'pedido'|'aceita'|'fechada', pedidoPor,
+     aceites:{uid:1}, ts (servidor, início da janela/pedido),
+     motivo:'recusou'|'saiu'|'timeout', por }
+   Prazo 30s pelo relógio do servidor: pra PEDIR (desde o fim) e
+   pra ACEITAR (desde o pedido). Ninguém é expulso sem escolher:
+   recusa/saída/timeout avisa o outro e fecha. Mesa de 4: todos
+   aceitam; quem recusar/sair fecha pra todos, com aviso.
+   Adapter: ler()->Promise<estado|null>, escrever(estadoCompleto),
+   jogadores:[{uid,nome}] (ou [uid]), meuUid opcional.
+   UI própria por padrão; opts.container desenha dentro dele;
+   opts.semUI = só lógica (jogo usa a tela de fim dele). */
+function iniciarRevanche(opts) {
+  opts = opts || {};
+  var jogadores = (opts.jogadores || []).map(function (j) {
+    return (typeof j === "string") ? { uid: j, nome: "Jogador" } : j;
+  });
+  var meuUid = opts.meuUid || S.uid;
+  var mesa4 = jogadores.length > 2;
+  var estadoLocal = null;      /* último estado lido/escrito */
+  var euAceitei = false, encerrado = false, aceitaDisparada = false;
+  var timer = null, inicioLocal = agora();
+
+  function nomeDe(uid) {
+    var j = jogadores.filter(function (x) { return x.uid === uid; })[0];
+    return j ? (j.nome || "Oponente") : "Oponente";
+  }
+  function todosAceitaram(st) {
+    return jogadores.length > 0 && jogadores.every(function (j) {
+      return st && st.aceites && st.aceites[j.uid];
+    });
+  }
+  async function escrever(st) {
+    estadoLocal = clone(st);
+    try { await opts.escrever(clone(st)); } catch (e) {}
+    pintar();
+  }
+  function base() {
+    return clone(estadoLocal) || { estado: "aguardando", aceites: {}, ts: serverNow() };
+  }
+  async function reler() {
+    try { var st = await opts.ler(); if (st) estadoLocal = st; } catch (e) {}
+  }
+  async function pedir() { /* pedir = aceitar da minha parte */
+    if (encerrado) return;
+    euAceitei = true;
+    await reler(); /* merge: não apaga aceite que chegou sem poll */
+    var st = base();
+    st.aceites = st.aceites || {};
+    st.aceites[meuUid] = 1;
+    if (st.estado !== "pedido") {
+      st.estado = "pedido";
+      st.pedidoPor = meuUid;
+      st.ts = { ".sv": "timestamp" }; /* prazo conta do pedido */
+    }
+    if (todosAceitaram(st)) st.estado = "aceita";
+    await escrever(st);
+    conferir();
+  }
+  async function fechar(motivo) {
+    if (encerrado) return;
+    await reler();
+    if (estadoLocal && estadoLocal.estado === "fechada") { conferir(); return; }
+    var st = base();
+    st.estado = "fechada"; st.motivo = motivo; st.por = meuUid;
+    await escrever(st);
+    conferir();
+  }
+  function encerrar() {
+    encerrado = true;
+    if (timer) clearInterval(timer);
+  }
+  function conferir() {
+    var st = estadoLocal;
+    if (!st || encerrado) { pintar(); return; }
+    if (st.estado === "aceita" || todosAceitaram(st)) {
+      if (!aceitaDisparada) {
+        aceitaDisparada = true; encerrar();
+        if (opts.onAceita) opts.onAceita();
+      }
+      return;
+    }
+    if (st.estado === "fechada") {
+      encerrar();
+      var souEu = st.por === meuUid;
+      var msg = st.motivo === "timeout" ? "Não respondeu a tempo 😅"
+        : st.motivo === "saiu" ? (souEu ? "Tu saiu da sala" : nomeDe(st.por) + " saiu da sala")
+        : (souEu ? "Tu recusou a revanche" : nomeDe(st.por) + " não aceitou a revanche 😅");
+      pintar(msg);
+      if (opts.onFecha) opts.onFecha({ motivo: st.motivo, por: st.por, mensagem: msg });
+      return;
+    }
+    /* timeouts pelo relógio do servidor */
+    var ts = (typeof st.ts === "number") ? st.ts : null;
+    if (ts && serverNow() - ts > REVANCHE_PRAZO_MS) { fechar("timeout"); return; }
+    /* meu aceite sumiu numa escrita concorrente: reafirma */
+    if (euAceitei && !(st.aceites && st.aceites[meuUid])) { pedir(); return; }
+    pintar();
+  }
+  async function ciclo() {
+    if (encerrado) return;
+    try {
+      var st = await opts.ler();
+      if (st) estadoLocal = st;
+      else if (!estadoLocal) {
+        /* ninguém escreveu ainda: o primeiro a chegar abre a janela */
+        await escrever({ estado: "aguardando", aceites: {}, ts: { ".sv": "timestamp" } });
+        return;
+      }
+    } catch (e) {}
+    conferir();
+  }
+  function pintar(mensagemFinal) {
+    if (opts.semUI || !temDOM()) return;
+    var st = estadoLocal || { estado: "aguardando", aceites: {} };
+    var pedidoDeOutro = st.estado === "pedido" && st.pedidoPor !== meuUid && !euAceitei;
+    var possoPedir = mesa4 || opts.empate || !opts.souVencedor || pedidoDeOutro;
+    var faltam = jogadores.filter(function (j) {
+      return !(st.aceites && st.aceites[j.uid]);
+    }).length;
+    var titulo = mensagemFinal ? esc(mensagemFinal)
+      : pedidoDeOutro ? "🔁 " + esc(nomeDe(st.pedidoPor)) + " pediu revanche!"
+      : euAceitei ? "Aguardando " + (mesa4 ? "a mesa aceitar (" + faltam + " faltando)…" : "o oponente…")
+      : possoPedir ? "🔁 Revanche?" : "Aguardando o oponente…";
+    var ts = (typeof st.ts === "number") ? st.ts : inicioLocal;
+    var resta = Math.max(0, Math.ceil((ts + REVANCHE_PRAZO_MS - serverNow()) / 1000));
+    var html = '<div class="ro-centro"><div style="font-size:21px;font-weight:800">' + titulo + "</div>" +
+      (mensagemFinal ? "" : '<div class="ro-contador">⏱ 0:' + String(resta).padStart(2, "0") + "</div>") +
+      '<div class="ro-linha" style="margin-top:12px">' +
+      (!mensagemFinal && possoPedir && !euAceitei
+        ? '<button class="ro-btn principal" id="ro-rev-sim">' +
+          (pedidoDeOutro ? "✅ Aceitar" : "🔁 Revanche") + "</button>" : "") +
+      (!mensagemFinal && pedidoDeOutro
+        ? '<button class="ro-btn" id="ro-rev-nao">❌ Recusar</button>' : "") +
+      '<button class="ro-btn" id="ro-rev-sair">' + (mensagemFinal ? "Voltar" : "🚪 Sair") + "</button>" +
+      "</div></div>";
+    var alvo = opts.container || null;
+    if (alvo) { alvo.innerHTML = html; }
+    else {
+      if (!S.overlay || S.telaAtual !== "revanche") {
+        S.telaAtual = "revanche";
+        abrirOverlay('<div class="ro-corpo"><div class="ro-col" id="ro-rev-box"></div></div>');
+      }
+      var box = S.overlay && S.overlay.querySelector("#ro-rev-box");
+      if (box) box.innerHTML = html; else return;
+      alvo = box;
+    }
+    var sim = alvo.querySelector("#ro-rev-sim");
+    if (sim) sim.addEventListener("click", pedir);
+    var nao = alvo.querySelector("#ro-rev-nao");
+    if (nao) nao.addEventListener("click", function () { fechar("recusou"); });
+    var sair = alvo.querySelector("#ro-rev-sair");
+    if (sair) sair.addEventListener("click", function () {
+      if (mensagemFinal || encerrado) {
+        if (!opts.container) fecharOverlay(true);
+        if (opts.onSair) opts.onSair();
+      } else {
+        fechar("saiu").then(function () { if (opts.onSair) opts.onSair(); });
+      }
+    });
+  }
+  ciclo();
+  if (!S.semTimers) timer = setInterval(ciclo, 1500);
+  pintar();
+  return {
+    pedir: pedir, aceitar: pedir,
+    recusar: function () { return fechar("recusou"); },
+    sair: function () { return fechar("saiu"); },
+    fechar: function () { encerrar(); if (!opts.container && !opts.semUI) fecharOverlay(true); },
+    estado: function () { return clone(estadoLocal); },
+    _ciclo: ciclo /* testes */
+  };
+}
+
+/* ---------------- init / API pública ---------------- */
+function init(opts) {
+  opts = opts || {};
+  S.jogo = opts.jogo || S.jogo;
+  S.titulo = opts.titulo || S.titulo;
+  S.cor = opts.cor || S.cor;
+  S.adapter = opts.adapter || {};
+  if (opts.assetsBase) S.assetsBase = opts.assetsBase;
+  if (opts.onFechar) S.onFechar = opts.onFechar;
+  if (opts.transporte) S.transporte = opts.transporte;
+  if (opts.storage) S.storage = opts.storage;
+  if (opts.nowFn) S.nowFn = opts.nowFn;
+  if (opts.semTimers) S.semTimers = true;
+  carregarAuth();
+  return api;
+}
+var api = {
+  init: init,
+  identidade: identidade,
+  personagem: personagem,
+  garantirPersonagem: garantirPersonagem,
+  editarPersonagem: editarPersonagem,
+  salvarPersonagem: salvarPersonagem,
+  abrirTelaOnline: abrirTelaOnline,
+  fecharTelaOnline: fecharTelaOnline,
+  abrirRanking: abrirRanking,
+  jogarAgora: jogarAgora,
+  cancelarFila: cancelarFila,
+  contagemOnline: contagemOnline,
+  meuRanking: meuRanking,
+  registrarResultado: registrarResultado,
+  registrarOffline: registrarOffline,
+  liga: liga,
+  avatarHTML: avatarHTML,
+  revanche: { iniciar: iniciarRevanche },
+  iniciarRevanche: iniciarRevanche,
+  /* internos p/ harness (não usar nos jogos) */
+  _internals: {
+    elo: elo, faixaPermitida: faixaPermitida, escolherCandidato: escolherCandidato,
+    ordenarRanking: ordenarRanking, nomeValido: nomeValido, normAvatarId: normAvatarId,
+    sanitizarMatchId: sanitizarMatchId, tickFila: tickFila, heartbeatFila: heartbeatFila,
+    estado: function () { return S; },
+    serverNow: serverNow
+  }
+};
+global.ResenhaOnline = api;
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
