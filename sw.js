@@ -10,7 +10,7 @@
    o precache antigo é apagado na ativação; o runtime se renova via SWR. */
 'use strict';
 
-var VERSION = 'v15-20261222-sinuca-efeito-bocas-audios';
+var VERSION = 'v16-20261222-controle-bluetooth';
 var PRECACHE = 'resenha-precache-' + VERSION;
 var RUNTIME = 'resenha-runtime';
 var RUNTIME_MAX_ENTRIES = 450;
@@ -25,6 +25,7 @@ var PRECACHE_URLS = [
   '/resenha-share.js',
   '/resenha-vozes-gate.js',
   '/resenha-online.js',
+  '/resenha-gamepad.js',
   '/xixi-certeiro/',
   '/boliche-do-boteco/',
   '/corre-pro-bar/',
