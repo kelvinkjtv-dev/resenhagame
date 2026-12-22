@@ -64,7 +64,8 @@ var S = {
   presencaTimer: null, presencaPollTimer: null, presencaAtiva: false,
   fila: null,                /* estado da fila quando procurando */
   overlay: null, telaAtual: null,
-  avatarCarregado: {}
+  avatarCarregado: {},
+  ratingsOnline: {}, ratingsOnlineTs: 0, ultimaPresenca: null
 };
 
 function agora() { return S.nowFn(); }
@@ -329,55 +330,218 @@ function injetarCSS() {
   var st = document.createElement("style");
   st.id = "ro-css";
   st.textContent = [
-    "#ro-overlay{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;",
-    "background:linear-gradient(180deg,#14532d,#052e16);color:#fff;overflow:hidden;",
-    "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:10px;box-sizing:border-box}",
-    "#ro-overlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
-    ".ro-top{display:flex;align-items:center;gap:10px;min-height:56px}",
-    ".ro-voltar{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:14px;",
-    "font-size:20px;padding:10px 16px;cursor:pointer}",
-    ".ro-titulo{font-size:clamp(15px,4.6vw,18px);font-weight:800;flex:1;min-width:0;text-align:center;line-height:1.15}",
-    ".ro-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);",
-    "border:0;color:#fff;border-radius:999px;padding:6px 14px 6px 6px;cursor:pointer;font-size:15px;font-weight:700}",
-    ".ro-ava{position:relative;display:inline-flex;align-items:center;justify-content:center;",
-    "width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.2);font-size:24px;overflow:hidden;flex:none}",
-    ".ro-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
-    ".ro-ava.grande{width:84px;height:84px;font-size:46px}",
-    ".ro-ava.pequeno{width:34px;height:34px;font-size:18px}",
-    ".ro-corpo{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;justify-content:center}",
-    ".ro-btn{border:0;border-radius:18px;cursor:pointer;color:#fff;font-weight:800;",
-    "background:rgba(255,255,255,.16);padding:16px;font-size:18px;width:100%}",
+    /* base (também vale p/ revanche dentro de container do jogo) */
+    ".ro-btn{border:1.5px solid rgba(250,204,21,.45);border-radius:20px;cursor:pointer;color:#fff;",
+    "font-weight:800;background:linear-gradient(180deg,rgba(15,66,42,.94),rgba(6,36,22,.96));",
+    "padding:14px;font-size:18px;width:100%;font-family:inherit;",
+    "box-shadow:0 7px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.13)}",
     ".ro-btn:active{transform:scale(.98)}",
-    ".ro-btn:disabled{opacity:.45;cursor:default}",
-    ".ro-btn.principal{background:var(--ro-cor,#16a34a);font-size:24px;padding:22px 16px;",
-    "box-shadow:0 6px 0 rgba(0,0,0,.35)}",
-    ".ro-btn small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:4px}",
+    ".ro-btn:disabled{opacity:.55;cursor:default;filter:saturate(.5)}",
+    ".ro-btn.principal{background:linear-gradient(180deg,",
+    "color-mix(in srgb,var(--ro-cor,#16a34a) 70%,#fff),var(--ro-cor,#16a34a) 48%,",
+    "color-mix(in srgb,var(--ro-cor,#16a34a) 72%,#000));border:2px solid rgba(250,204,21,.85);",
+    "font-size:22px;padding:18px 16px;text-shadow:0 1px 2px rgba(0,0,0,.35);",
+    "box-shadow:0 0 26px color-mix(in srgb,var(--ro-cor,#16a34a) 55%,transparent),",
+    "0 8px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45)}",
+    ".ro-btn small{display:block;font-size:13px;font-weight:700;color:#86efac;margin-top:3px}",
+    ".ro-btn.principal small{color:rgba(255,255,255,.94)}",
     ".ro-linha{display:flex;gap:10px}.ro-linha>*{flex:1}",
-    ".ro-painel{background:rgba(0,0,0,.28);border-radius:18px;padding:10px 12px;min-height:0;",
-    "display:flex;flex-direction:column}",
-    ".ro-painel h3{margin:0 0 8px;font-size:15px}",
-    ".ro-lista{overflow-y:auto;min-height:0}",
-    ".ro-item{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:15px}",
-    ".ro-item .ro-nome{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".ro-item.eu{background:rgba(255,255,255,.14);border-radius:12px}",
-    ".ro-grade{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center}",
-    ".ro-pick{position:relative;border:3px solid transparent;background:rgba(255,255,255,.12);",
-    "border-radius:50%;padding:0;cursor:pointer;width:min(52px,10.5vw);aspect-ratio:1}",
-    ".ro-pick .ro-ava{width:100%;height:100%}",
-    ".ro-pick.sel{border-color:#facc15}",
-    ".ro-input{width:100%;font-size:20px;font-weight:700;text-align:center;border:0;border-radius:14px;",
-    "padding:14px;text-transform:none}",
-    ".ro-codigo{font-size:22px;letter-spacing:6px;text-transform:uppercase}",
-    ".ro-erro{color:#fca5a5;font-weight:700;text-align:center;min-height:20px;font-size:14px}",
     ".ro-centro{text-align:center}",
-    ".ro-vs{font-size:30px;font-weight:900}",
     ".ro-contador{font-size:20px;font-weight:800}",
+    ".ro-ava{position:relative;display:inline-flex;align-items:center;justify-content:center;",
+    "width:44px;height:44px;border-radius:50%;font-size:24px;overflow:hidden;flex:none;",
+    "background:radial-gradient(circle at 35% 30%,#2c7a4e,#0d3d26);",
+    "border:2.5px solid rgba(250,204,21,.85);box-shadow:0 4px 12px rgba(0,0,0,.45)}",
+    ".ro-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+    ".ro-ava.grande{width:104px;height:104px;font-size:54px;border-width:3px}",
+    ".ro-ava.pequeno{width:42px;height:42px;font-size:21px}",
+    /* overlay: fundo de boteco (gradientes + luzes bokeh, sem imagem) */
+    "#ro-overlay{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;",
+    "color:#fff;overflow:hidden;padding:12px;box-sizing:border-box;",
+    "font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;",
+    "background:",
+    "radial-gradient(ellipse 120% 58% at 50% -15%,rgba(255,183,77,.30),rgba(255,183,77,0) 60%),",
+    "radial-gradient(circle 48px at 8% 12%,rgba(255,176,66,.38),rgba(255,176,66,0) 70%),",
+    "radial-gradient(circle 30px at 88% 7%,rgba(255,196,86,.34),rgba(255,196,86,0) 70%),",
+    "radial-gradient(circle 66px at 97% 34%,rgba(255,160,60,.20),rgba(255,160,60,0) 70%),",
+    "radial-gradient(circle 40px at 3% 47%,rgba(255,190,90,.18),rgba(255,190,90,0) 70%),",
+    "radial-gradient(circle 92px at 86% 93%,rgba(255,170,70,.22),rgba(255,170,70,0) 70%),",
+    "radial-gradient(circle 56px at 9% 89%,rgba(64,199,120,.20),rgba(64,199,120,0) 70%),",
+    "radial-gradient(ellipse 130% 55% at 50% 116%,rgba(18,110,64,.55),rgba(18,110,64,0) 65%),",
+    "linear-gradient(180deg,#0d3524 0%,#07271a 42%,#041a10 100%)}",
+    "#ro-overlay *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}",
+    /* prateleira de garrafas desfocada + balcão de madeira embaixo */
+    "#ro-overlay::before{content:'';position:absolute;left:0;right:0;top:70px;height:76px;",
+    "opacity:.16;pointer-events:none;filter:blur(5px);",
+    "-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);",
+    "mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);",
+    "background:repeating-linear-gradient(90deg,rgba(255,205,120,.20) 0 10px,",
+    "rgba(120,200,150,.13) 10px 20px,rgba(0,0,0,0) 20px 34px),",
+    "linear-gradient(180deg,rgba(0,0,0,0) 0 62px,rgba(96,58,26,.9) 62px 68px,rgba(0,0,0,.4) 68px 76px)}",
+    "#ro-overlay::after{content:'';position:absolute;left:0;right:0;bottom:0;height:9%;",
+    "pointer-events:none;background:linear-gradient(180deg,rgba(146,92,42,0),rgba(110,66,28,.5));",
+    "box-shadow:inset 0 2px 0 rgba(250,204,21,.16)}",
+    "#ro-overlay .ro-top,#ro-overlay .ro-corpo{position:relative;z-index:1}",
+    "#ro-overlay .ro-top{display:flex;align-items:center;gap:10px;min-height:52px}",
+    "#ro-overlay .ro-voltar{width:48px;height:48px;flex:none;border-radius:50%;padding:0;",
+    "background:radial-gradient(circle at 35% 30%,#1d7a4a,#0a4a2c);",
+    "border:2px solid rgba(250,204,21,.65);color:#fff;font-size:32px;line-height:1;cursor:pointer;",
+    "box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}",
+    "#ro-overlay .ro-titulo{flex:1;min-width:0;text-align:center;line-height:1.1;",
+    "font-size:clamp(23px,6.6vw,31px);font-weight:900;font-style:italic;letter-spacing:.2px}",
+    "#ro-overlay .ro-titulo.menor{font-size:clamp(19px,5.4vw,25px)}",
+    "#ro-overlay .ro-t-txt{background:linear-gradient(180deg,#fff7d6,#ffd34d 55%,#e79b1e);",
+    "-webkit-background-clip:text;background-clip:text;color:transparent;",
+    "filter:drop-shadow(0 2px 3px rgba(0,0,0,.65))}",
+    "#ro-overlay .ro-t-ico{font-style:normal}",
+    "#ro-overlay .ro-corpo{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0;",
+    "justify-content:center}",
+    "#ro-overlay .ro-col{display:flex;flex-direction:column;gap:10px;min-height:0;",
+    "justify-content:center}",
+    "#ro-overlay .ro-lobby{justify-content:flex-start}",
+    "#ro-overlay .ro-lobby .ro-col{justify-content:flex-start}",
+    "#ro-overlay .ro-lobby .ro-col-quem{flex:1;min-height:0}",
+    /* card do jogador */
+    "#ro-overlay .ro-jogador{display:flex;align-items:center;gap:12px;width:100%;text-align:left;",
+    "cursor:pointer;color:#fff;font-family:inherit;padding:10px 14px 10px 10px;border-radius:20px;",
+    "background:linear-gradient(180deg,rgba(16,64,42,.93),rgba(7,38,24,.95));",
+    "border:1.5px solid rgba(250,204,21,.55);",
+    "box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}",
+    "#ro-overlay .ro-jogador .ro-ava{width:58px;height:58px;font-size:30px}",
+    "#ro-overlay .ro-jogador-info{flex:1;min-width:0}",
+    "#ro-overlay .ro-jogador-nome{font-size:24px;font-weight:900;line-height:1.1;",
+    "white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    "#ro-overlay .ro-liga{display:inline-flex;align-items:center;gap:5px;margin-top:4px;",
+    "background:rgba(34,197,94,.16);border:1px solid rgba(74,222,128,.55);color:#bbf7d0;",
+    "border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;white-space:nowrap}",
+    "#ro-overlay .ro-rating-chip{flex:none;display:flex;align-items:center;gap:6px;",
+    "background:rgba(0,0,0,.38);border:1.5px solid rgba(250,204,21,.7);border-radius:14px;",
+    "padding:8px 12px;font-size:20px;font-weight:900;color:#fde68a}",
+    /* herói Jogar agora */
+    "#ro-overlay .ro-hero{display:flex;align-items:center;gap:10px;text-align:left;",
+    "animation:ro-brilho 2.2s ease-in-out infinite}",
+    "#ro-overlay .ro-hero:disabled{animation:none}",
+    "@keyframes ro-brilho{0%,100%{box-shadow:0 0 22px color-mix(in srgb,var(--ro-cor,#16a34a) 50%,transparent),0 8px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45)}",
+    "50%{box-shadow:0 0 42px color-mix(in srgb,var(--ro-cor,#16a34a) 75%,transparent),0 8px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45)}}",
+    "#ro-overlay .ro-hero-ico{font-size:38px;filter:drop-shadow(0 0 9px rgba(255,220,80,.95))}",
+    "#ro-overlay .ro-hero-txt{flex:1;font-size:30px;font-weight:900;line-height:1.05}",
+    "#ro-overlay .ro-hero-txt small{font-size:14px}",
+    "#ro-overlay .ro-hero-seta{font-size:30px;font-weight:900}",
+    /* cards Criar/Entrar + Ranking */
+    "#ro-overlay .ro-card-ico{display:inline-flex;align-items:center;justify-content:center;",
+    "width:46px;height:46px;border-radius:50%;font-size:23px;margin-bottom:6px;",
+    "background:radial-gradient(circle at 35% 30%,#1e7a4b,#083d24);",
+    "border:1.5px solid rgba(250,204,21,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}",
+    "#ro-overlay .ro-acao{padding:15px 10px;font-size:19px;line-height:1.15}",
+    "#ro-overlay .ro-ranking-btn{display:flex;align-items:center;gap:12px;text-align:left;",
+    "font-size:23px;font-weight:900;padding:13px 16px}",
+    "#ro-overlay .ro-ranking-btn .ro-card-ico{margin:0;width:48px;height:48px;font-size:26px;flex:none}",
+    "#ro-overlay .ro-rk-txt{flex:1;line-height:1.1}",
+    "#ro-overlay .ro-seta-circ{flex:none;width:36px;height:36px;border-radius:50%;",
+    "border:1.5px solid rgba(250,204,21,.6);display:inline-flex;align-items:center;",
+    "justify-content:center;font-size:23px;background:rgba(0,0,0,.3)}",
+    /* painel quem tá online / ranking */
+    "#ro-overlay .ro-painel{background:linear-gradient(180deg,rgba(10,48,31,.9),rgba(5,30,19,.94));",
+    "border:1.5px solid rgba(250,204,21,.4);border-radius:20px;padding:12px 14px;min-height:0;",
+    "display:flex;flex-direction:column;",
+    "box-shadow:0 8px 22px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.1)}",
+    "#ro-overlay .ro-painel h3{margin:0 0 6px;font-size:18px;font-weight:900}",
+    "#ro-overlay .ro-lista{overflow-y:auto;min-height:0;scrollbar-width:none;flex:1;",
+    "display:flex;flex-direction:column}",
+    "#ro-overlay .ro-lista::-webkit-scrollbar{display:none}",
+    "#ro-overlay .ro-item{display:flex;align-items:center;gap:11px;padding:9px 4px;flex:1 0 auto;",
+    "font-size:16px;border-bottom:1px solid rgba(255,255,255,.08)}",
+    "#ro-overlay .ro-item:last-child{border-bottom:0}",
+    "#ro-overlay .ro-item.eu{background:rgba(74,222,128,.13);border-radius:14px;",
+    "padding-left:8px;padding-right:8px}",
+    "#ro-overlay .ro-item-info{flex:1;min-width:0}",
+    "#ro-overlay .ro-item .ro-nome{flex:1;font-weight:800;white-space:nowrap;",
+    "overflow:hidden;text-overflow:ellipsis}",
+    "#ro-overlay .ro-item-info .ro-nome{display:block}",
+    "#ro-overlay .ro-item .ro-liga{margin-top:2px;font-size:12px;padding:1px 8px}",
+    "#ro-overlay .ro-ava-wrap{position:relative;flex:none;display:inline-flex}",
+    "#ro-overlay .ro-dot{position:absolute;right:0;bottom:1px;width:13px;height:13px;z-index:1;",
+    "border-radius:50%;background:#22c55e;border:2.5px solid #06281a;",
+    "box-shadow:0 0 7px rgba(34,197,94,.9)}",
+    "#ro-overlay .ro-jogo-chip{flex:none;display:inline-flex;align-items:center;gap:5px;",
+    "background:rgba(0,0,0,.38);border:1px solid rgba(74,222,128,.5);border-radius:999px;",
+    "padding:5px 11px;font-size:14px;font-weight:800;white-space:nowrap}",
+    /* personagem / código */
+    "#ro-overlay .ro-grade{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;",
+    "justify-items:center}",
+    "#ro-overlay .ro-pick{position:relative;border:3px solid transparent;",
+    "background:rgba(255,255,255,.12);border-radius:50%;padding:0;cursor:pointer;",
+    "width:min(52px,10.5vw);aspect-ratio:1}",
+    "#ro-overlay .ro-pick .ro-ava{width:100%;height:100%}",
+    "#ro-overlay .ro-pick.sel{border-color:#facc15;box-shadow:0 0 14px rgba(250,204,21,.7)}",
+    "#ro-overlay .ro-input{width:100%;font-size:20px;font-weight:700;text-align:center;",
+    "border:2px solid rgba(250,204,21,.5);border-radius:14px;padding:14px;font-family:inherit}",
+    "#ro-overlay .ro-codigo{font-size:22px;letter-spacing:6px;text-transform:uppercase}",
+    "#ro-overlay .ro-erro{color:#fca5a5;font-weight:700;text-align:center;min-height:20px;",
+    "font-size:14px}",
+    /* fila minimalista: avatar pulsante, VS, só o timer, Cancelar */
+    "#ro-overlay .ro-fila-col{align-items:center;text-align:center;flex:1;width:100%;",
+    "justify-content:flex-start;gap:8px;padding-top:15vh}",
+    "#ro-overlay .ro-fila-ava{position:relative;display:inline-flex;margin-bottom:12px}",
+    "#ro-overlay .ro-fila-ava::before,#ro-overlay .ro-fila-ava::after{content:'';",
+    "position:absolute;inset:-13px;border-radius:50%;pointer-events:none;",
+    "border:3px solid rgba(163,255,120,.85);",
+    "box-shadow:0 0 22px rgba(132,255,110,.65),inset 0 0 18px rgba(132,255,110,.45);",
+    "animation:ro-pulso 1.8s ease-out infinite}",
+    "#ro-overlay .ro-fila-ava::after{animation-delay:.9s}",
+    "@keyframes ro-pulso{0%{transform:scale(.92);opacity:1}70%{opacity:.25}",
+    "100%{transform:scale(1.3);opacity:0}}",
+    "#ro-overlay .ro-fila-nome{font-size:27px;font-weight:900;line-height:1.15}",
+    "#ro-overlay .ro-vs{font-size:40px;font-weight:900;letter-spacing:2px;color:#ffd34d;",
+    "text-shadow:0 0 16px rgba(255,190,60,.65),0 3px 4px rgba(0,0,0,.6)}",
+    "#ro-overlay .ro-fila-tempo{font-size:64px;font-weight:900;line-height:1;",
+    "font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.55)}",
+    "#ro-overlay .ro-fila-espaco{flex:1}",
+    "#ro-overlay .ro-fila-cancelar{width:min(320px,84%);border-radius:999px;padding:16px;",
+    "font-size:21px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));",
+    "border:1.5px solid rgba(255,255,255,.45)}",
+    /* paisagem: duas colunas compostas, tudo menor */
     "@media (max-height:500px){",
-    " .ro-corpo{flex-direction:row;align-items:stretch}",
-    " .ro-col{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:0}",
-    " .ro-btn{padding:10px;font-size:16px}.ro-btn.principal{font-size:20px;padding:14px}",
-    " .ro-grade{grid-template-columns:repeat(8,44px)}.ro-pick{width:44px;height:44px}",
-    " .ro-ava.grande{width:56px;height:56px;font-size:30px}",
+    " #ro-overlay{padding:8px 12px}",
+    " #ro-overlay::before{top:52px;height:56px}",
+    " #ro-overlay .ro-top{min-height:44px}",
+    " #ro-overlay .ro-voltar{width:42px;height:42px;font-size:27px}",
+    " #ro-overlay .ro-titulo{font-size:24px}",
+    " #ro-overlay .ro-corpo{flex-direction:row;align-items:stretch}",
+    " #ro-overlay .ro-corpo.ro-centro-corpo{flex-direction:column;justify-content:center}",
+    " #ro-overlay .ro-col{flex:1;gap:8px}",
+    " #ro-overlay .ro-lobby .ro-col{justify-content:center}",
+    " #ro-overlay .ro-lobby .ro-col-acoes{flex:1.12}",
+    " #ro-overlay .ro-jogador{padding:7px 12px 7px 8px}",
+    " #ro-overlay .ro-jogador .ro-ava{width:46px;height:46px;font-size:24px}",
+    " #ro-overlay .ro-jogador-nome{font-size:20px}",
+    " #ro-overlay .ro-rating-chip{font-size:17px;padding:6px 10px}",
+    " #ro-overlay .ro-btn{padding:9px;font-size:16px}",
+    " #ro-overlay .ro-btn.principal{font-size:19px;padding:12px 14px}",
+    " #ro-overlay .ro-hero-ico{font-size:30px}",
+    " #ro-overlay .ro-hero-txt{font-size:24px}",
+    " #ro-overlay .ro-hero-txt small{font-size:12.5px}",
+    " #ro-overlay .ro-card-ico{width:34px;height:34px;font-size:18px;margin-bottom:3px}",
+    " #ro-overlay .ro-acao{padding:9px 8px;font-size:16.5px}",
+    " #ro-overlay .ro-ranking-btn{font-size:19px;padding:9px 14px}",
+    " #ro-overlay .ro-ranking-btn .ro-card-ico{width:38px;height:38px;font-size:21px}",
+    " #ro-overlay .ro-painel{padding:9px 12px}",
+    " #ro-overlay .ro-painel h3{font-size:16px}",
+    " #ro-overlay .ro-item{padding:6px 4px;font-size:15px}",
+    " #ro-overlay .ro-ava.pequeno{width:36px;height:36px;font-size:18px}",
+    " #ro-overlay .ro-grade{grid-template-columns:repeat(8,44px);justify-content:center}",
+    " #ro-overlay .ro-pick{width:44px;height:44px}",
+    " #ro-overlay .ro-fila-col{padding-top:1.5vh;gap:4px}",
+    " #ro-overlay .ro-ava.grande{width:72px;height:72px;font-size:38px}",
+    " #ro-overlay .ro-fila-ava{margin-bottom:7px}",
+    " #ro-overlay .ro-fila-nome{font-size:22px}",
+    " #ro-overlay .ro-vs{font-size:30px}",
+    " #ro-overlay .ro-fila-tempo{font-size:44px}",
+    " #ro-overlay .ro-fila-cancelar{padding:11px;font-size:18px}",
+    "}",
+    "@media (prefers-reduced-motion:reduce){",
+    " #ro-overlay .ro-hero,#ro-overlay .ro-fila-ava::before,",
+    " #ro-overlay .ro-fila-ava::after{animation:none}",
     "}"
   ].join("\n");
   document.head.appendChild(st);
@@ -408,7 +572,7 @@ function fecharTelaOnline() {
 }
 function aviso(texto, voltar) {
   var d = abrirOverlay(
-    '<div class="ro-corpo"><div class="ro-centro" style="font-size:19px;font-weight:700">' +
+    '<div class="ro-corpo ro-centro-corpo"><div class="ro-centro" style="font-size:19px;font-weight:700">' +
     esc(texto) + '</div><button class="ro-btn principal" id="ro-ok">Beleza</button></div>');
   if (!d) return;
   d.querySelector("#ro-ok").addEventListener("click", function () {
@@ -430,7 +594,7 @@ function garantirPersonagem() {
                avatarHTML(i) + "</button>";
     for (var j = 0; j < 16; j++) carregarAvatar(j);
     var d = abrirOverlay(
-      '<div class="ro-top"><span class="ro-titulo">Teu personagem</span></div>' +
+      '<div class="ro-top"><span class="ro-titulo"><span class="ro-t-txt">Teu personagem</span></span></div>' +
       '<div class="ro-corpo"><div class="ro-col">' +
       '<div class="ro-grade">' + grade + "</div>" +
       '<input class="ro-input" id="ro-nome" maxlength="14" placeholder="Teu nome" value="' +
@@ -516,20 +680,58 @@ function pararPresenca(apagar) {
     req("DELETE", "presenca/" + S.uid).catch(function () {});
 }
 var NOMES_JOGOS = { domino: "Dominó", uno: "Uno", sinuca: "Sinuca", hub: "no hub" };
+var ICONES_JOGOS = { domino: "🎲", uno: "🃏", sinuca: "🎱", hub: "🍺" };
+/* Selo de liga da lista: a presença não carrega rating (regras v10
+   recusam campo extra), então busca o ranking dos jogos presentes,
+   no máximo 1x/min, e guarda em cache. Quem nunca pontuou está no
+   rating inicial = 🌱 Iniciante. Falha aqui nunca vira "em breve". */
+async function atualizarRatingsOnline(lista) {
+  if (agora() - S.ratingsOnlineTs < 60000) return;
+  S.ratingsOnlineTs = agora();
+  var jogos = {};
+  lista.forEach(function (e) {
+    if (e.jogo === "domino" || e.jogo === "uno" || e.jogo === "sinuca") jogos[e.jogo] = 1;
+  });
+  for (var jogo in jogos) {
+    try {
+      var r = await req("GET", "ranking/" + jogo);
+      Object.keys(r.value || {}).forEach(function (uid) {
+        var reg = r.value[uid];
+        if (reg && typeof reg.rating === "number") S.ratingsOnline[uid] = reg.rating;
+      });
+    } catch (e) { /* sem selo preciso por enquanto: fica o padrão */ }
+  }
+  if (S.telaAtual === "online" && S.ultimaPresenca) desenharQuem(S.ultimaPresenca);
+}
+function desenharQuem(lista) {
+  var el = S.overlay && S.overlay.querySelector("#ro-quem");
+  if (!el) return;
+  var cab = S.overlay.querySelector("#ro-quem-cab");
+  if (cab) cab.textContent = "👥 Quem tá online (" + lista.length + ")";
+  el.innerHTML = lista.length ? lista.slice(0, 8).map(function (e) {
+    var rating = (e.uid === S.uid && typeof S.meuRating === "number")
+      ? S.meuRating
+      : (typeof S.ratingsOnline[e.uid] === "number" ? S.ratingsOnline[e.uid] : RATING_INICIAL);
+    var lg = liga(rating);
+    return '<div class="ro-item' + (e.uid === S.uid ? " eu" : "") + '">' +
+      '<span class="ro-ava-wrap">' + avatarHTML(e.avatarId, "pequeno") +
+      '<i class="ro-dot"></i></span>' +
+      '<span class="ro-item-info"><span class="ro-nome">' + esc(e.nome) +
+      (e.uid === S.uid ? " (tu)" : "") + '</span>' +
+      '<span class="ro-liga">' + lg.icone + " " + lg.nome + "</span></span>" +
+      '<span class="ro-jogo-chip">' + (ICONES_JOGOS[e.jogo] || "🎮") + " " +
+      esc(NOMES_JOGOS[e.jogo] || e.jogo) + (e.estado === "jogando" ? " 🎮" : "") +
+      "</span></div>";
+  }).join("") : '<div class="ro-item">Ninguém por aqui ainda… chama um amigo! 📲</div>';
+}
 async function pintarQuemOnline() {
   var el = S.overlay && S.overlay.querySelector("#ro-quem");
   if (!el) return;
   try {
     var lista = await listarPresenca();
-    var cab = S.overlay.querySelector("#ro-quem-cab");
-    if (cab) cab.textContent = "👥 Quem tá online (" + lista.length + ")";
-    el.innerHTML = lista.length ? lista.slice(0, 8).map(function (e) {
-      return '<div class="ro-item' + (e.uid === S.uid ? " eu" : "") + '">' +
-        avatarHTML(e.avatarId, "pequeno") + '<span class="ro-nome">' + esc(e.nome) +
-        (e.uid === S.uid ? " (tu)" : "") + "</span><span>" +
-        esc(NOMES_JOGOS[e.jogo] || e.jogo) + (e.estado === "jogando" ? " 🎮" : "") +
-        "</span></div>";
-    }).join("") : '<div class="ro-item">Ninguém por aqui ainda… chama um amigo! 📲</div>';
+    S.ultimaPresenca = lista;
+    desenharQuem(lista);
+    atualizarRatingsOnline(lista);
   } catch (e) {
     marcarEmBreve(e);
     el.innerHTML = '<div class="ro-item">👥 Quem tá online — em breve</div>';
@@ -665,8 +867,9 @@ async function registrarOffline(opts) {
 async function abrirRanking() {
   S.telaAtual = "ranking";
   var d = abrirOverlay(
-    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
-    '<span class="ro-titulo">🏆 Ranking — ' + esc(S.titulo) + "</span></div>" +
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
+    '<span class="ro-titulo menor"><span class="ro-t-ico">🏆</span> ' +
+    '<span class="ro-t-txt">Ranking — ' + esc(S.titulo) + "</span></span></div>" +
     '<div class="ro-corpo"><div class="ro-painel" style="flex:1">' +
     '<div class="ro-lista" id="ro-ranking-lista">Carregando…</div></div>' +
     '<div class="ro-centro" id="ro-ranking-eu"></div></div>');
@@ -700,35 +903,46 @@ async function abrirRanking() {
 }
 
 /* ---------------- tela online ---------------- */
+function heroHTML(breve) {
+  return '<span class="ro-hero-ico">⚡</span>' +
+    '<span class="ro-hero-txt">Jogar agora<small>' +
+    (breve ? "ranqueada — em breve" : "ranqueada · pareia pelo teu nível") +
+    '</small></span><span class="ro-hero-seta">»</span>';
+}
+function rankingBtnHTML(breve) {
+  return '<span class="ro-card-ico">🏆</span>' +
+    '<span class="ro-rk-txt">Ranking' + (breve ? "<small>em breve</small>" : "") + "</span>" +
+    '<span class="ro-seta-circ">›</span>';
+}
 function pintarTelaOnline() {
   if (S.telaAtual !== "online" || !S.overlay) return;
   var breve = S.emBreve;
   var bj = S.overlay.querySelector("#ro-jogar");
-  if (bj) {
-    bj.disabled = breve;
-    bj.innerHTML = breve ? "⚡ Jogar agora<small>ranqueada — em breve</small>"
-                         : "⚡ Jogar agora<small>ranqueada · pareia pelo teu nível</small>";
-  }
+  if (bj) { bj.disabled = breve; bj.innerHTML = heroHTML(breve); }
   var br = S.overlay.querySelector("#ro-ranking");
-  if (br) br.innerHTML = breve ? "🏆 Ranking<small>em breve</small>" : "🏆 Ranking";
+  if (br) br.innerHTML = rankingBtnHTML(breve);
 }
 async function abrirTelaOnline() {
   await garantirPersonagem();
   S.telaAtual = "online";
   var p = personagem();
   var d = abrirOverlay(
-    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
-    '<button class="ro-chip" id="ro-chip">' + avatarHTML(p.avatarId, "pequeno") +
-    "<span>" + esc(p.nome) + '</span><span id="ro-chip-liga"></span></button>' +
-    '<span class="ro-titulo">' + esc(S.titulo) + "</span></div>" +
-    '<div class="ro-corpo"><div class="ro-col">' +
-    '<button class="ro-btn principal" id="ro-jogar">⚡ Jogar agora' +
-    "<small>ranqueada · pareia pelo teu nível</small></button>" +
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
+    '<span class="ro-titulo"><span class="ro-t-ico">' + (ICONES_JOGOS[S.jogo] || "🍺") +
+    '</span> <span class="ro-t-txt">' + esc(S.titulo) + "</span></span></div>" +
+    '<div class="ro-corpo ro-lobby"><div class="ro-col ro-col-acoes">' +
+    '<button class="ro-jogador" id="ro-chip">' + avatarHTML(p.avatarId) +
+    '<span class="ro-jogador-info"><span class="ro-jogador-nome">' + esc(p.nome) + "</span><br>" +
+    '<span class="ro-liga" id="ro-chip-liga">🌱 Iniciante</span></span>' +
+    '<span class="ro-rating-chip">🏆 <span id="ro-chip-rating">' + RATING_INICIAL + "</span></span></button>" +
+    '<button class="ro-btn principal ro-hero" id="ro-jogar">' + heroHTML(S.emBreve) + "</button>" +
     '<div class="ro-linha">' +
-    '<button class="ro-btn" id="ro-criar">🔒 Criar sala<small>privada · amistosa</small></button>' +
-    '<button class="ro-btn" id="ro-entrar">🔑 Entrar com código</button></div>' +
-    '<button class="ro-btn" id="ro-ranking">🏆 Ranking</button>' +
-    '</div><div class="ro-col"><div class="ro-painel" style="flex:1">' +
+    '<button class="ro-btn ro-acao" id="ro-criar"><span class="ro-card-ico">🔒</span><br>' +
+    "Criar sala<small>privada · amistosa</small></button>" +
+    '<button class="ro-btn ro-acao" id="ro-entrar"><span class="ro-card-ico">🔑</span><br>' +
+    "Entrar<br>com código</button></div>" +
+    '<button class="ro-btn ro-ranking-btn" id="ro-ranking">' + rankingBtnHTML(S.emBreve) + "</button>" +
+    '</div><div class="ro-col ro-col-quem"><div class="ro-painel" style="flex:1">' +
     '<h3 id="ro-quem-cab">👥 Quem tá online</h3>' +
     '<div class="ro-lista" id="ro-quem">Carregando…</div></div></div></div>');
   if (!d) return;
@@ -748,19 +962,25 @@ async function abrirTelaOnline() {
     iniciarPresenca();
     pintarQuemOnline();
     var m = await meuRanking();
+    var rating = m ? m.rating : RATING_INICIAL;
+    if (S.uid) S.ratingsOnline[S.uid] = rating;
     var chip = d.querySelector("#ro-chip-liga");
     if (chip) {
-      var lg = liga(m ? m.rating : RATING_INICIAL);
+      var lg = liga(rating);
       chip.textContent = lg.icone + " " + lg.nome + (m && m.posicao ? " · " + m.posicao + "º" : "");
     }
+    var chipRating = d.querySelector("#ro-chip-rating");
+    if (chipRating) chipRating.textContent = rating;
     pintarTelaOnline();
+    if (S.ultimaPresenca) desenharQuem(S.ultimaPresenca);
   } catch (e) { /* sem rede/auth: privada continua no adapter */ }
 }
 function telaCodigo() {
   S.telaAtual = "codigo";
   var d = abrirOverlay(
-    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar">←</button>' +
-    '<span class="ro-titulo">🔑 Entrar com código</span></div>' +
+    '<div class="ro-top"><button class="ro-voltar" id="ro-voltar" aria-label="Voltar">‹</button>' +
+    '<span class="ro-titulo menor"><span class="ro-t-ico">🔑</span> ' +
+    '<span class="ro-t-txt">Entrar com código</span></span></div>' +
     '<div class="ro-corpo"><div class="ro-col">' +
     '<input class="ro-input ro-codigo" id="ro-codigo" maxlength="8" placeholder="CÓDIGO" autocomplete="off">' +
     '<div class="ro-erro" id="ro-erro"></div>' +
@@ -813,19 +1033,18 @@ function telaProcurando() {
   var p = personagem();
   var lg = liga(S.fila ? S.fila.rating : RATING_INICIAL);
   var d = abrirOverlay(
-    '<div class="ro-corpo"><div class="ro-col ro-centro">' +
-    "<div>" + avatarHTML(p.avatarId, "grande") + "</div>" +
-    "<div><b>" + esc(p.nome) + "</b> · " + lg.icone + " " + lg.nome + "</div>" +
+    '<div class="ro-corpo"><div class="ro-col ro-fila-col">' +
+    '<span class="ro-fila-ava">' + avatarHTML(p.avatarId, "grande") + "</span>" +
+    '<div class="ro-fila-nome">' + esc(p.nome) + " · " + lg.icone + " " + lg.nome + "</div>" +
     '<div class="ro-vs">⚡ VS ⚡</div>' +
-    '<div id="ro-proc-status">Procurando jogador do teu nível…</div>' +
-    '<div class="ro-contador" id="ro-proc-tempo">0:00</div>' +
-    '<div id="ro-proc-fila"></div>' +
+    '<div class="ro-fila-tempo" id="ro-proc-tempo">0:00</div>' +
+    '<div class="ro-fila-espaco"></div>' +
     '<div id="ro-proc-oferta" style="display:none">' +
     '<div style="margin-bottom:8px">Tá demorando? Tu continua na fila se ficar 😉</div>' +
     '<div class="ro-linha"><button class="ro-btn" id="ro-proc-privada">🔒 Sala privada</button>' +
     (S.adapter.jogarOffline ? '<button class="ro-btn" id="ro-proc-offline">🤖 Jogar offline</button>' : "") +
     "</div></div>" +
-    '<button class="ro-btn" id="ro-proc-cancelar">Cancelar</button>' +
+    '<button class="ro-btn ro-fila-cancelar" id="ro-proc-cancelar">Cancelar</button>' +
     "</div></div>");
   if (!d) return;
   d.querySelector("#ro-proc-cancelar").addEventListener("click", function () {
@@ -848,9 +1067,6 @@ function pintarProcurando() {
   var seg = Math.floor((agora() - S.fila.desdeLocal) / 1000);
   var el = S.overlay.querySelector("#ro-proc-tempo");
   if (el) el.textContent = Math.floor(seg / 60) + ":" + String(seg % 60).padStart(2, "0");
-  var ef = S.overlay.querySelector("#ro-proc-fila");
-  if (ef) ef.textContent = S.fila.naFila > 1
-    ? S.fila.naFila + " jogadores na fila" : "Só tu na fila por enquanto";
   var eo = S.overlay.querySelector("#ro-proc-oferta");
   if (eo && seg >= 60) eo.style.display = "block";
 }

@@ -107,7 +107,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #revStatus{font-weight:800;color:#ffcf87;min-height:22px}
 #revCount{font-variant-numeric:tabular-nums;color:#ffd94d}
 @media (orientation:landscape) and (max-height:560px){
-  #menu{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);grid-template-rows:1fr auto auto;
+  #menu.on{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);grid-template-rows:1fr auto auto;
     grid-template-areas:"cover btns" "stars btns" "tag btns";column-gap:18px;row-gap:2px;
     align-content:center;justify-items:center;padding:8px 16px}
   #menu .cover{grid-area:cover;width:min(52dvh,215px)}
@@ -199,7 +199,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   .voicesIntro{font-size:13px}
 }
 #game{display:none;height:100%}
-#game.on{display:grid;grid-template-rows:auto 1fr auto;grid-template-areas:"hud" "stage" "ctrl"}
+#game.on{display:grid;grid-template-rows:auto 1fr;grid-template-areas:"hud" "stage"}
 #hud{grid-area:hud;display:flex;align-items:center;gap:8px;padding:3px 8px;
   background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.25))}
 #hud .iconBtn{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.45);
@@ -243,19 +243,25 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #dragHint{position:absolute;top:16%;left:50%;transform:translateX(-50%);z-index:5;display:none;
   background:rgba(20,8,0,.62);color:#ffe9c4;font-weight:800;font-size:clamp(14px,4vw,17px);
   padding:7px 16px;border-radius:999px;border:2px solid rgba(255,179,64,.65);white-space:nowrap;pointer-events:none}
-#ctrl{grid-area:ctrl;padding:4px 8px calc(4px + max(env(safe-area-inset-bottom,0px),0px));
-  background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.6));display:flex;align-items:center;gap:8px}
-.fineBtn{width:46px;height:48px;border-radius:14px;background:rgba(0,0,0,.5);border:2px solid rgba(255,179,64,.8);
-  font-size:24px;font-weight:800;flex:none;display:flex;align-items:center;justify-content:center}
-.fineBtn:active{background:#7a4218}
-#powerWrap{flex:1;min-width:0}
-#powerWrap .lab{font-size:13px;font-weight:800;color:#ffcf87;letter-spacing:.06em;display:flex;justify-content:space-between}
-#powerWrap .val{font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:22px;color:#fff;text-shadow:0 2px 3px #000}
-#power{width:100%;height:28px;-webkit-appearance:none;appearance:none;background:linear-gradient(90deg,#37b24d,#ffd94d 55%,#e03131);
-  border-radius:12px;border:2px solid rgba(255,255,255,.35);outline:none;pointer-events:none;opacity:1}
-#power::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:44px;border-radius:10px;background:#fff7e8;
-  border:3px solid #b85e00;box-shadow:0 3px 8px rgba(0,0,0,.5)}
-#power::-moz-range-thumb{width:26px;height:40px;border-radius:10px;background:#fff7e8;border:3px solid #b85e00}
+/* barra de forca lateral (Kelvin 22/12): fina, na tabela direita, so entre a
+   cacapa do meio e a do canto de baixo (retrato) — nao e altura cheia.
+   Puxar a manopla pra baixo = forca proporcional; soltar taca (>=8%). */
+#forceBar{position:absolute;z-index:9;width:40px;touch-action:none;cursor:grab;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#forceBar:active{cursor:grabbing}
+#forceBar.locked{opacity:.38}
+#forceTrack{position:absolute;left:50%;top:0;bottom:0;width:18px;transform:translateX(-50%);
+  border-radius:999px;border:2px solid rgba(20,8,0,.75);
+  background:linear-gradient(180deg,#37b24d,#ffd94d 55%,#e03131);
+  box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.28)}
+#forceHandle{position:absolute;left:50%;top:0;width:36px;height:36px;border-radius:50%;
+  transform:translate(-50%,0);background:radial-gradient(circle at 35% 30%,#fff,#e8e2d4 70%,#cfc6b2);
+  border:3px solid rgba(20,8,0,.65);box-shadow:0 4px 10px rgba(0,0,0,.6);pointer-events:none;
+  display:flex;align-items:center;justify-content:center;color:#5e2f0e;font-size:15px;font-weight:800}
+#forceVal{position:absolute;right:44px;top:0;min-width:44px;text-align:center;pointer-events:none;
+  background:rgba(20,8,0,.82);border:2px solid rgba(255,179,64,.75);border-radius:999px;
+  padding:2px 7px;font-family:"Luckiest Guy","Baloo 2",sans-serif;font-size:15px;color:#fff;
+  text-shadow:0 2px 3px #000;transform:translateY(4px)}
 #toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(16px);
   background:rgba(20,8,0,.88);color:#ffe9c4;font-weight:800;font-size:15px;padding:10px 18px;border-radius:999px;
   border:2px solid rgba(255,179,64,.7);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:40;max-width:92vw;text-align:center}
@@ -285,15 +291,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #game.overlay #hudScore{background:rgba(20,8,0,.78);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:3px 10px;overflow:hidden}
 #game.overlay #hudScore .pts{font-size:16px}
 #game.overlay #hudScore .sub2{font-size:11.5px}
-#game.overlay #ctrl{position:absolute;inset:0;z-index:10;pointer-events:none;background:none;padding:0}
-#game.overlay #ctrl>*{position:absolute;pointer-events:auto}
-#game.overlay .fineBtn{width:44px;height:44px;font-size:20px;background:rgba(20,8,0,.55)}
-#game.overlay #powerWrap{background:rgba(20,8,0,.55);border:2px solid rgba(255,179,64,.5);border-radius:14px;padding:4px 10px 6px}
-#game.overlay #powerWrap .lab{font-size:11px}
-#game.overlay #powerWrap .val{font-size:17px}
-#game.overlay #power{height:24px}
-#game.overlay #power::-webkit-slider-thumb{width:26px;height:38px}
-#game.overlay #power::-moz-range-thumb{width:22px;height:34px}
+
 #game.overlay @media (orientation:landscape){
   #menu{gap:1.2vmin;padding:1vmin}
   #menu .cover{width:min(38vmin,240px)}
@@ -303,7 +301,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 }
 
 /* ===== online 1x1 ===== */
-#game.on.online{grid-template-rows:auto 1fr auto auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "stage" "onbar" "ctrl"}
+#game.on.online{grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"hud" "stage" "onbar"}
 #onBar{grid-area:onbar;display:none;align-items:center;gap:10px;padding:6px 10px;
   background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.6))}
 #game.online #onBar{display:flex}
@@ -431,8 +429,8 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="backRow"><button class="backBtn" data-back type="button">← Voltar</button></div>
   <h2>Como jogar</h2>
   <div class="howCard">
-    <p>👆 <b>Arrasta o dedo na mesa</b> pra girar a mira em volta da branca — a linha não pula pra onde tu toca. Usa ◀ ▶ pra precisão.</p>
-    <p>💪 Pra tacar, <b>puxa pra trás</b> (contra a mira, estilo estilingue) e <b>solta</b>: quanto mais puxar, mais forte. Puxou pouquinho e soltou? Cancela, sem tacada acidental.</p>
+    <p>👆 <b>Arrasta o dedo na mesa</b> pra girar a mira em volta da branca — a linha não pula pra onde tu toca, e soltar na mesa nunca taca.</p>
+    <p>💪 Pra tacar, <b>puxa a barra de força</b> do lado direito pra baixo e <b>solta</b>: quanto mais puxar, mais forte. Puxou pouquinho e soltou? Cancela, sem tacada acidental.</p>
     <p>🎯 Nas fases, encaçapa a <b>bola alvo</b> (anel dourado) antes de acabar as tacadas. ⚠️ <b>Copos e garrafas são de vidro: se qualquer bola bater, quebra e você perde a fase!</b> Desvia deles ou usa a tabela. Caixas de cerveja são sólidas — só quicam.</p>
     <p>🏓 Fase <b>“pela tabela”</b>: a bola alvo tem que bater na tabela antes de cair. Direto não vale!</p>
     <p>⚫ A <b>bola 8</b> é sempre por último. Derrubou a branca? Perde uma tacada!</p>
@@ -527,11 +525,16 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div id="stage">
     <canvas id="cv"></canvas>
     <div id="phrase"></div>
-    <div id="dragHint">👆 Arrasta pra mirar · puxa pra trás e solta pra tacar!</div>
+    <div id="dragHint">👆 Mira na mesa · puxa a FORÇA!</div>
     <div id="bankBanner" role="status" aria-live="polite"><div class="bbTitle" id="bankBannerTitle">🏓 PELA TABELA!</div><div class="bbSub" id="bankBannerSub">A bola alvo tem que bater na tabela antes de cair!</div></div>
     <div id="voiceCap"></div>
     <div id="emoteFloatOpp" class="emoteFloat"></div>
     <div id="emoteFloatMe" class="emoteFloat"></div>
+    <div id="forceBar" role="slider" aria-label="Força da tacada: puxa pra baixo e solta pra tacar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+      <div id="forceTrack"></div>
+      <div id="forceVal">50%</div>
+      <div id="forceHandle">⌄</div>
+    </div>
   </div>
   <div id="onBar">
     <button id="msgBtn" type="button" aria-label="Mensagens e emotes">💬</button>
@@ -541,14 +544,6 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
       <div id="emotePanel"><div id="emoteGrid"></div></div>
     </div>
     <button id="pttBtn" type="button" aria-label="Segura pra falar">🎙️</button>
-  </div>
-  <div id="ctrl">
-    <button id="fineL" class="fineBtn" type="button" aria-label="Mirar esquerda">◀</button>
-    <button id="fineR" class="fineBtn" type="button" aria-label="Mirar direita">▶</button>
-    <div id="powerWrap">
-      <div class="lab"><span>FORÇA · puxa pra trás e solta</span><span class="val" id="powerVal">50%</span></div>
-      <input id="power" type="range" min="0" max="100" value="50" disabled aria-label="Força da tacada (puxa pra trás e solta pra tacar)">
-    </div>
   </div>
 </div>
 
@@ -3609,7 +3604,30 @@ function s2t(px,py){
   if(view.rot)return{x:C.TW/2-(py-view.cy)/s,y:C.TH/2+(px-view.cx)/s};
   return{x:C.TW/2+(px-view.cx)/s,y:C.TH/2+(py-view.cy)/s};
 }
-const CHIP_IDS=['btnPause','hudTitle','hudScore','btnFull','fineL','fineR','powerWrap'];
+const CHIP_IDS=['btnPause','hudTitle','hudScore','btnFull'];
+/* barra de forca lateral: zona de toque fina (40px) sobre a tabela direita.
+   Retrato: altura = vao entre a cacapa do meio e a do canto de baixo da
+   tabela direita (circulo do Kelvin), sem cobrir as bocas. Paisagem: mesmo
+   vao proporcional (meio da mesa -> canto de baixo) na borda direita. */
+const FORCA_BAR_W=40,FORCA_HANDLE=36;
+function layoutForceBar(){
+  const el=$('forceBar');if(!el)return null;
+  const s=view.s,discR=35*s+6;
+  const P=C.POCKETS.map(pk=>t2s(pk.x,pk.y)); // 0 TL,1 TM,2 TR,3 BL,4 BM,5 BR (mesa)
+  let top,bottom,outerRight;
+  if(view.rot){ // retrato: tabela direita = P4 (meio) em cima, P3 (canto) embaixo
+    top=P[4].y+discR+6;bottom=P[3].y-discR-6;outerRight=P[3].x+MY*s;
+  }else{ // paisagem: borda direita, do meio da mesa ao canto de baixo (P5)
+    top=view.cy+6;bottom=P[5].y-discR-6;outerRight=P[2].x+MX*s;
+  }
+  const h=Math.max(90,bottom-top);
+  const x=Math.max(0,Math.min(outerRight-FORCA_BAR_W-2,view.w-FORCA_BAR_W-2));
+  el.style.left=x+'px';el.style.top=top+'px';el.style.width=FORCA_BAR_W+'px';el.style.height=h+'px';
+  view.forceBar={x,y:top,w:FORCA_BAR_W,h,travel:Math.max(40,h-FORCA_HANDLE),
+    topPocketY:view.rot?P[4].y:null,bottomPocketY:view.rot?P[3].y:P[5].y};
+  if(view.chips)view.chips.push({id:'forceBar',x,y:top,w:FORCA_BAR_W,h});
+  return view.forceBar;
+}
 function setChip(id,x,y,w,h){
   const el=$(id);if(!el)return null;
   el.style.left=x+'px';el.style.top=y+'px';
@@ -3620,6 +3638,7 @@ function layoutChips(){
   view.chips=[];
   if(!view.overlay){
     for(const id of CHIP_IDS){const el=$(id);if(el){el.style.left='';el.style.top='';el.style.width='';el.style.height='';}}
+    layoutForceBar();
     return;
   }
   const s=view.s;
@@ -3637,11 +3656,7 @@ function layoutChips(){
     add(setChip('hudScore',gapX1-Math.min(110,gapW-titleW-6),6,Math.min(110,gapW-titleW-6),40));
     add(setChip('btnPause',6,topL.y+discR+8,42,42));
     add(setChip('btnFull',view.w-48,topR.y+discR+8,42,42));
-    const fineY=botL.y-discR-50;
-    add(setChip('fineL',6,fineY,44,44));
-    add(setChip('fineR',56,fineY,44,44));
-    const px0=botL.x+discR+6, px1=botR.x-discR-6;
-    add(setChip('powerWrap',px0,view.h-54,Math.max(110,px1-px0),48));
+    layoutForceBar();
     return;
   }
   // título entre as caçapas de cima (esquerda e meio), sem cobrir nenhuma boca
@@ -3654,14 +3669,7 @@ function layoutChips(){
   // pausa e tela cheia nas margens laterais, abaixo das caçapas dos cantos
   add(setChip('btnPause',6,P[0].y+discR+8,42,42));
   add(setChip('btnFull',view.w-48,P[2].y+discR+8,42,42));
-  // ajuste fino empilhado na margem esquerda (cresce quando a margem é larga)
-  const fineS=view.marginL>=86?52:44;
-  const fy=Math.min(P[0].y+discR+58,view.h-fineS*2-14);
-  add(setChip('fineL',6,fy,fineS,fineS));
-  add(setChip('fineR',6,fy+fineS+6,fineS,fineS));
-  // indicador de forca entre as cacapas de baixo (sem botao TACAR: puxa e solta)
-  const px0=P[3].x+discR+8, px1=P[5].x-discR-8;
-  add(setChip('powerWrap',px0,view.h-54,Math.max(110,px1-px0),48));
+  layoutForceBar();
 }
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 /* ===== mesa da foto aprovada (warp alinhado às caçapas) + decor recortada da foto ===== */
@@ -4591,19 +4599,6 @@ function drawAim(now){
   const a=t2s(cue.x,cue.y),g=t2s(pred.gx,pred.gy);
   ctx.save();
   ctx.lineCap='round';ctx.lineJoin='round';
-  // barra de forca junto a branca enquanto puxa pra tras (estilingue)
-  if(G.pull&&G.pull.active){
-    const bw=Math.max(74,96*s),bh=Math.max(9,12*s);
-    const bx=a.x-bw/2,by=a.y+Math.max(20,30*s);
-    ctx.fillStyle='rgba(0,0,0,.55)';rr(ctx,bx-2,by-2,bw+4,bh+4,(bh+4)/2);ctx.fill();
-    const fg=ctx.createLinearGradient(bx,0,bx+bw,0);
-    fg.addColorStop(0,'#37b24d');fg.addColorStop(0.55,'#ffd94d');fg.addColorStop(1,'#e03131');
-    if(G.pull.frac>0.01){ctx.fillStyle=fg;rr(ctx,bx,by,Math.max(bh,bw*G.pull.frac),bh,bh/2);ctx.fill();}
-    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=1.4;rr(ctx,bx,by,bw,bh,bh/2);ctx.stroke();
-    ctx.fillStyle='#fff';ctx.font='800 '+Math.max(11,14*s)+'px "Baloo 2",sans-serif';
-    ctx.textAlign='center';ctx.textBaseline='bottom';
-    ctx.fillText(Math.round(G.pull.frac*100)+'%',a.x,by-4);
-  }
   // linha principal elegante: tracejado em gradiente branco→dourado, do bordo da branca ao contato
   const sx=cue.x+dx*C.R*0.95,sy=cue.y+dy*C.R*0.95;
   const sa=t2s(sx,sy);
@@ -4964,7 +4959,7 @@ function defaultAim(){
   const t=curBalls().find(b=>b.active&&targets.indexOf(b.n)>=0);
   if(t)setAim(Math.atan2(t.y-cue.y,t.x-cue.x)+0.38,true); // fora da solução: o jogador ajusta
   else setAim(0.4,true);
-  G.power=0.5;$('power').value=50;$('powerVal').textContent='50%';
+  setPowerUI(0.5);
 }
 function updateHUD(){
   if(G.mode==='online'){updateOnlineHUD();return;}
@@ -5233,60 +5228,84 @@ function loop(ts){
     let d=a.to-a.from;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
     G.aim=normAngle(a.from+d*Math.min(1,a.t));G.aimTarget=G.aim;
     G.power=a.power;
-    $('power').value=Math.round(a.power*100);$('powerVal').textContent=Math.round(a.power*100)+'%';
+    setPowerUI(a.power);
     if(a.t>=1){G.state='strikeAnim';G.animT=0;}
   }
   if(G.mode==='online')onlineLoopTick(now,dt);
+  syncForceBarLock();
   easeAim(dt);
   settleRolls(dt);
   updateFx(dt);
   render(now);
 }
-/* ---------- entrada: mira por arrasto + tacada por puxada ----------
-   Kelvin (21/12): a linha de mira NAO pula pra onde toca. O angulo salvo
-   (anguloMira = G.aimTarget) so gira com o deslocamento do arrasto.
-   O gesto e classificado pela direcao inicial: arrasto lateral gira a
-   mira (soltar nunca taca); puxada pra tras (contra a mira, estilingue)
-   vira forca proporcional e soltar acima do minimo taca na linha exata. */
+/* ---------- entrada: arrasto na mesa = MIRA; barra lateral = FORCA ----------
+   Kelvin (21/12 + 22/12): a linha de mira NAO pula pra onde toca. O angulo
+   salvo (anguloMira = G.aimTarget) so gira com o deslocamento do arrasto
+   na mesa, e soltar na mesa NUNCA taca. A forca vem da barra lateral
+   direita: puxar a manopla pra baixo = forca proporcional ao curso da
+   barra, o taco recua junto, soltar >= FORCA_MIN_FRAC taca na linha
+   exata da mira; soltar abaixo cancela e restaura a forca anterior.
+   Fisica/colisoes/mesa/regras/sync online intactos: so o input mudou. */
 const MIRA_SENS=0.0018;      // rad por unidade de mesa de arrasto tangencial
-const PUXADA_MAX_PX=170;     // distanciaMaxima da puxada (px de tela) = forca maxima
-const PUXADA_MIN_FRAC=0.08;  // abaixo disso soltar cancela (sem tacada acidental)
-const GESTO_DECIDE_PX=14;    // deslocamento p/ decidir mira x puxada
+const FORCA_MIN_FRAC=0.08;   // abaixo disso soltar a barra cancela (sem tacada acidental)
 let dragging=false,activePointerId=null,gesture=null;
+let forceGesture=null;       // {pointerId,startY,powerAntes,frac} durante a puxada na barra
 function setPowerUI(frac){
   G.power=frac;
-  const el=$('power');if(el)el.value=Math.round(frac*100);
-  const v=$('powerVal');if(v)v.textContent=Math.round(frac*100)+'%';
+  const v=$('forceVal');if(v)v.textContent=Math.round(frac*100)+'%';
+  const bar=$('forceBar');if(bar)bar.setAttribute('aria-valuenow',String(Math.round(frac*100)));
 }
-/* timeout no meio do arrasto: cancela limpo (sem confirmar posicionamento,
-   sem fantasma/ponteiro preso) — a tacada automatica amostra a tela depois:
-   anguloMira e a forca da puxada em andamento valem como estao na tela */
+/* manopla acompanha a puxada (frac 0 = topo, 1 = fim do curso); em repouso
+   volta pro topo, pronta pra puxar — o selo % mostra a forca vigente */
+function setForceHandle(frac){
+  const travel=(view.forceBar&&view.forceBar.travel)||120;
+  const y=Math.max(0,Math.min(1,frac))*travel;
+  const h=$('forceHandle');if(h)h.style.transform='translate(-50%,'+y+'px)';
+  const v=$('forceVal');if(v)v.style.transform='translateY('+(y+4)+'px)';
+}
+function canShootInput(){
+  if(G.state!=='aim'||G.ballInHand)return false; // bolas rolando / bola na mao: travado
+  if(G.mode==='match'&&G.match.turn!=='player')return false;
+  if(G.mode==='online'&&(!G.online||!G.online.session.myTurn()))return false;
+  return true;
+}
+let forceLockShown=null;
+function syncForceBarLock(){
+  const locked=!canShootInput();
+  if(locked===forceLockShown)return;
+  forceLockShown=locked;
+  const bar=$('forceBar');if(bar)bar.classList.toggle('locked',locked);
+}
+/* timeout no meio do gesto: cancela limpo (sem fantasma/ponteiro preso) — a
+   tacada automatica amostra a tela depois: anguloMira e a forca como estao
+   na tela (no meio da puxada, a frac atual ja esta em G.power) */
 function cancelAimDragForTimeout(){
-  fineStop();
   if(activePointerId!==null){try{cv.releasePointerCapture(activePointerId);}catch(e){}activePointerId=null;}
-  if(dragging)finishAimDrag(true);
+  if(dragging)finishAimDrag();
+  if(forceGesture){
+    const bar=$('forceBar');
+    if(bar){try{bar.releasePointerCapture(forceGesture.pointerId);}catch(e){}}
+    forceGesture=null;G.pull.active=false;G.pull.frac=0;setForceHandle(0);
+  }
 }
 function pointerTable(e){
   const r=cv.getBoundingClientRect();
   return s2t(e.clientX-r.left,e.clientY-r.top);
 }
-function finishAimDrag(keepPower){
-  dragging=false;activePointerId=null;
-  if(gesture&&gesture.mode==='pull'&&!keepPower)setPowerUI(gesture.powerAntes);
-  gesture=null;
-  G.pull.active=false;G.pull.frac=0;
+function finishAimDrag(){
+  dragging=false;activePointerId=null;gesture=null;
   if(G.state==='aim'&&!G.ballInHand)G.aim=G.aimTarget;
 }
 cv.addEventListener('pointerdown',e=>{
   audio();
+  if(forceGesture)return; // puxando a forca: a mira fica travada na linha exata
   if(G.state!=='aim')return; // bolas em movimento: mira e tacada travadas
   if(G.mode==='match'&&G.match.turn!=='player')return;
   if(G.mode==='online'&&(!G.online||!G.online.session.myTurn()))return;
   dragging=true;activePointerId=e.pointerId;try{cv.setPointerCapture(e.pointerId);}catch(err){}
   const p=pointerTable(e);
   // so guarda o inicio: tocar NAO muda o angulo da mira
-  gesture={mode:G.ballInHand?'bih':'decide',startX:e.clientX,startY:e.clientY,
-    lastTx:p.x,lastTy:p.y,anguloMira:G.aimTarget,powerAntes:G.power,frac:0};
+  gesture={mode:G.ballInHand?'bih':'aim',lastTx:p.x,lastTy:p.y,anguloMira:G.aimTarget};
   G.dragged=true;$('dragHint').style.display='none';
   if(G.ballInHand)handleDrag(e,'down');
 });
@@ -5297,15 +5316,7 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(!dragging)return;
-  const g=gesture;
-  if(g&&g.mode==='pull'){
-    handleDrag(e,'move'); // forca final = onde soltou
-    const frac=g.frac;
-    finishAimDrag(frac>=PUXADA_MIN_FRAC);
-    if(frac>=PUXADA_MIN_FRAC){setPowerUI(frac);audio();beginShot();}
-    return;
-  }
-  handleDrag(e,'up');
+  handleDrag(e,'up'); // soltar na mesa so mira: nunca taca
   finishAimDrag();
   if(G.ballInHand){
     const cue=cueBall();
@@ -5328,60 +5339,58 @@ function handleDrag(e,phase){
     return;
   }
   if(phase!=='move')return;
+  // arrasto na mesa = so mira: delta tangencial gira o angulo salvo, suave
   const dxT=p.x-gesture.lastTx,dyT=p.y-gesture.lastTy;
-  if(gesture.mode==='decide'){
-    const dPx=Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY);
-    if(dPx<GESTO_DECIDE_PX)return; // ainda nao decidiu: angulo intocado
-    const a=gesture.anguloMira;
-    const ini=s2t(gesture.startX-cv.getBoundingClientRect().left,gesture.startY-cv.getBoundingClientRect().top);
-    const vx=p.x-ini.x,vy=p.y-ini.y;
-    const tras=-(vx*Math.cos(a)+vy*Math.sin(a));       // componente contra a mira
-    const lado=Math.abs(Math.cos(a)*vy-Math.sin(a)*vx); // componente lateral
-    gesture.mode=(tras>0&&tras>=lado*0.8)?'pull':'aim';
-    if(gesture.mode==='aim'){
-      // aplica o giro acumulado desde o toque (sem salto morto)
-      const tang=Math.cos(a)*vy-Math.sin(a)*vx;
-      setAim(gesture.anguloMira+tang*MIRA_SENS,true);
-    }
-  }
-  if(gesture.mode==='aim'){
-    if(gesture.classified){ // movimentos seguintes: delta tangencial gira suave
-      const a=G.aimTarget;
-      const tang=Math.cos(a)*dyT-Math.sin(a)*dxT;
-      setAim(a+tang*MIRA_SENS,true);
-    }
-    gesture.classified=true;
-  }else if(gesture.mode==='pull'){
-    const a=gesture.anguloMira; // mira travada durante a puxada
-    const ini=s2t(gesture.startX-cv.getBoundingClientRect().left,gesture.startY-cv.getBoundingClientRect().top);
-    const vx=p.x-ini.x,vy=p.y-ini.y;
-    const trasPx=Math.max(0,-(vx*Math.cos(a)+vy*Math.sin(a)))*view.s;
-    const distanciaArrasto=Math.min(trasPx,PUXADA_MAX_PX);
-    gesture.frac=distanciaArrasto/PUXADA_MAX_PX;
-    G.pull.active=true;G.pull.frac=gesture.frac;
-    setPowerUI(gesture.frac);
-  }
+  const a=G.aimTarget;
+  const tang=Math.cos(a)*dyT-Math.sin(a)*dxT;
+  if(tang)setAim(a+tang*MIRA_SENS,true);
   gesture.lastTx=p.x;gesture.lastTy=p.y;
 }
-let fineTimer=null,fineStartedAt=0;
-function fineHold(dir){
-  fineStartedAt=performance.now();
-  const step=()=>{
-    if(G.state!=='aim'||G.ballInHand)return;
-    const held=Math.min(1,(performance.now()-fineStartedAt)/650);
-    const stepRad=0.0015+held*0.0021; // toque ≈0,09°; segurando acelera até ≈13°/s
-    setAim(G.aimTarget+dir*stepRad,false);
-    if(G.mode==='online')OU.aimedThisTurn=true;
-  };
-  step();fineTimer=setInterval(step,16);
+/* ---- barra lateral de forca: puxa pra baixo, solta pra tacar ---- */
+function forceFracFromEvent(e){
+  const travel=(view.forceBar&&view.forceBar.travel)||120;
+  return Math.max(0,Math.min(1,(e.clientY-forceGesture.startY)/travel));
 }
-function fineStop(){if(fineTimer){clearInterval(fineTimer);fineTimer=null;}}
-[['fineL',-1],['fineR',1]].forEach(([id,dir])=>{
-  const el=$(id);
-  el.addEventListener('pointerdown',e=>{e.preventDefault();fineHold(dir);});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,fineStop));
-});
-/* forca e so pela puxada: #power e indicador (disabled), sem botao TACAR */
+function finishForcePull(shoot){
+  const g=forceGesture;forceGesture=null;
+  G.pull.active=false;G.pull.frac=0;setForceHandle(0);
+  if(!g)return;
+  if(shoot&&g.frac>=FORCA_MIN_FRAC){
+    setPowerUI(g.frac);audio();beginShot(); // taca na mira exata (G.aimTarget)
+  }else{
+    setPowerUI(g.powerAntes); // puxada fraca/cancelada: restaura a forca anterior
+  }
+  syncForceBarLock();
+}
+(function(){
+  const bar=$('forceBar');if(!bar)return;
+  bar.addEventListener('pointerdown',e=>{
+    e.preventDefault();audio();
+    if(dragging||forceGesture)return;
+    if(!canShootInput())return; // rolando / vez do outro / bola na mao: travada
+    forceGesture={pointerId:e.pointerId,startY:e.clientY,powerAntes:G.power,frac:0};
+    try{bar.setPointerCapture(e.pointerId);}catch(err){}
+    G.pull.active=true;G.pull.frac=0;
+    setPowerUI(0);setForceHandle(0);
+    G.dragged=true;$('dragHint').style.display='none';
+    if(G.mode==='online')OU.aimedThisTurn=true;
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!forceGesture||e.pointerId!==forceGesture.pointerId)return;
+    forceGesture.frac=forceFracFromEvent(e);
+    G.pull.active=true;G.pull.frac=forceGesture.frac; // taco recua com a forca
+    setPowerUI(forceGesture.frac);setForceHandle(forceGesture.frac);
+  });
+  bar.addEventListener('pointerup',e=>{
+    if(!forceGesture||e.pointerId!==forceGesture.pointerId)return;
+    forceGesture.frac=forceFracFromEvent(e); // forca final = onde soltou
+    finishForcePull(true);
+  });
+  bar.addEventListener('pointercancel',e=>{
+    if(!forceGesture||e.pointerId!==forceGesture.pointerId)return;
+    finishForcePull(false);
+  });
+})();
 async function toggleFull(){
   try{
     if(document.fullscreenElement){
@@ -6176,7 +6185,7 @@ function onlinePlayback(sim,ctx){
     const st=G.online.session.state;
     G.aim=st&&st.lastShot?st.lastShot.angle:G.aim;G.aimTarget=G.aim;
     G.power=st&&st.lastShot?st.lastShot.power:G.power;
-    $('power').value=Math.round(G.power*100);$('powerVal').textContent=Math.round(G.power*100)+'%';
+    setPowerUI(G.power);
     OU.playback={sim:sim,resolve:resolve,startAt:performance.now()+190,struck:false,strikeT:0,evIdx:0,byMe:ctx.byMe,auto:ctx.auto};
     OU.lastEv=sim.ev;
     G.state='onlinePlay';
@@ -6223,7 +6232,7 @@ function onlineLoopTick(now,dt){
   const o=G.online;if(!o)return;const s=o.session;
   if(G.state==='oppWait'&&OU.oppAim&&now-OU.oppAim.at<2500){
     G.aim=OU.oppAim.angle;G.aimTarget=G.aim;G.power=OU.oppAim.power;
-    $('power').value=Math.round(G.power*100);$('powerVal').textContent=Math.round(G.power*100)+'%';
+    setPowerUI(G.power);
   }
   if(G.state==='aim'&&!G.ballInHand&&s.myTurn())s.sendAim(G.aimTarget,G.power);
 }
@@ -6632,7 +6641,7 @@ function layoutInfo(){
   const a=t2s(-MX,-MY),b=t2s(C.TW+MX,C.TH+MY);
   const tableRect={x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)};
   return{w:view.w,h:view.h,s:view.s,rot:view.rot,overlay:!!view.overlay,app:appViewport(),
-    marginL:view.marginL||0,marginR:view.marginR||0,
+    marginL:view.marginL||0,marginR:view.marginR||0,forceBar:view.forceBar?{...view.forceBar}:null,
     tableRect,ballPx:2*C.R*view.s,chips:(view.chips||[]).map(c=>({...c})),
     pockets:C.POCKETS.map(p=>{const pp=t2s(p.x,p.y);return{x:pp.x,y:pp.y,plateR:(p.r+11)*view.s};}),
     decor:currentDecor().map(it=>({kind:it.kind,rail:it.rail,size:it.size,bb:decorBBox(it),vis:decorVisible(it)})),
@@ -6644,7 +6653,7 @@ function layoutInfo(){
       const aimExpected=(()=>{const q=t2s(cg.cue.x+cg.dx*50,cg.cue.y+cg.dy*50);return Math.atan2(q.y-cs.y,q.x-cs.x);})();
       return{tip,butt,pull:cg.pull,len:cg.len,aimScr,aimExpected};})()};
 }
-window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishShot,updateHUD,mira:{MIRA_SENS,PUXADA_MAX_PX,PUXADA_MIN_FRAC,GESTO_DECIDE_PX},
+window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishShot,updateHUD,mira:{MIRA_SENS,FORCA_MIN_FRAC,PUXADA_MIN_FRAC:FORCA_MIN_FRAC,FORCA_BAR_W,FORCA_HANDLE,forceBar:()=>view.forceBar||null,canShootInput},
   view,t2s,s2t,resize,scheduleResize,appViewport,toggleFull,finishAimDrag,easeAim,settleRolls,setAim,
   aimGeom:{rayCushion,reflectDir,pathEnd,contactPoint},
   MX,MY,DECOR_ITEMS,DECOR_LANDSCAPE,DECOR_PORTRAIT,currentDecor,DECOR_SPR,decorBBox,decorVisible,railRectScreen,cueGeom,layoutChips,layoutInfo,spawnBreakFx,drawObstacle,showBreakPop,
