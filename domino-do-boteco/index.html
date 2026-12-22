@@ -6196,6 +6196,28 @@ function filaAutoStart(){
   s.startMatch().then(function(){ OU.dealing=false; },
     function(e){ OU.dealing=false; renderLobby(); toast('⚠️ '+(e.message||'Não consegui começar')); });
 }
+/* fila: o splash VS do modulo cobre tudo ate entrarPartidaFila
+   resolver, entao ela SO resolve com a partida comecada (pub.status
+   fora do lobby). Se o oponente nao aparecer ou a partida nao
+   comecar em ~25s, rejeita e o modulo chama sairSalaFila() e volta
+   pra fila sozinho (nunca cai no lobby-codigo). */
+async function aguardarInicioFila(codigo){
+  var t0=Date.now();
+  while(Date.now()-t0<25000){
+    var o=G.online;
+    if(!o||!o.session||o.session.code!==codigo)
+      throw new Error('sala fechada');
+    var s=o.session;
+    if(s.pub&&s.pub.status&&s.pub.status!=='lobby')return codigo;
+    filaAutoStart(); /* anfitriao comeca quando o convidado entra */
+    await new Promise(function(r){ setTimeout(r,400); });
+  }
+  throw new Error('o oponente não entrou na partida 😕');
+}
+function sairSalaFila(){
+  try{ onlineCleanupLeave(false); }catch(e){}
+  OU.fila=false; OU.ranqueada=false; OU.oponenteFila=null; OU.dealing=false;
+}
 const adapterOnlineUnificado={
   criarSalaPrivada:async function(){
     await garantirNome();
@@ -6220,8 +6242,9 @@ const adapterOnlineUnificado={
       filaOponenteUid:(oponente&&oponente.uid)||'',
       filaOponenteNome:(oponente&&(oponente.nome||oponente.name))||''
     }); }catch(e){ /* meta.ranqueada é o marcador; sem ele a partida vira amistosa */ }
-    fecharTelaOnlineModulo();
-    renderLobby(); filaAutoStart();
+    /* NAO fechar a tela do modulo nem pintar o lobby: o splash VS
+       cobre a espera e entrarPartidaFila so resolve jogando */
+    filaAutoStart();
     return code;
   },
   entrarPartidaFila:async function(codigo,souAnfitriao,oponente){
@@ -6229,15 +6252,14 @@ const adapterOnlineUnificado={
     codigo=String(codigo||'').toUpperCase().trim();
     if(G.online&&G.online.session.code===codigo){
       OU.fila=true; OU.ranqueada=true; OU.oponenteFila=oponente||OU.oponenteFila;
-      enterLobby(); fecharTelaOnlineModulo(); filaAutoStart();
-      return codigo;
+      enterLobby(); /* por baixo do splash VS: voz/publicacao da sala */
+      return aguardarInicioFila(codigo);
     }
     const code=await entrarSala(codigo);
     OU.fila=true; OU.ranqueada=true; OU.oponenteFila=oponente||null;
-    fecharTelaOnlineModulo();
-    renderLobby(); filaAutoStart();
-    return code;
-  }
+    return aguardarInicioFila(code);
+  },
+  sairSalaFila:sairSalaFila
 };
 function initModuloOnline(){
   migrarNickAntigo();

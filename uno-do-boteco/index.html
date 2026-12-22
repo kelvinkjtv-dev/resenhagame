@@ -5201,7 +5201,7 @@ function olTalvezComecarRanqueada(){
 }
 async function olAguardarComecarRanqueada(){
   const t0=Date.now();
-  while(Date.now()-t0<90000){
+  while(Date.now()-t0<25000){ /* ~25s: modulo sai da sala e re-enfileira */
     if(!G.ol||!G.ol.session)throw new Error('sala fechada');
     const s=G.ol.session;
     if(s.pub&&s.pub.status==='playing')return s.code;
@@ -5210,6 +5210,10 @@ async function olAguardarComecarRanqueada(){
   }
   throw new Error('o oponente não entrou na sala 😕');
 }
+/* fila: o splash VS do modulo cobre tudo ate esta promise resolver,
+   entao anfitriao E convidado so resolvem com a partida comecada
+   (pub.status==='playing'); ~25s sem comecar rejeita e o modulo
+   chama sairSalaFila() e volta pra fila sozinho. */
 async function roEntrarPartidaFila(codigo,souAnfitriao,oponente){
   await roGarantirPersonagem();
   if(souAnfitriao){
@@ -5217,7 +5221,11 @@ async function roEntrarPartidaFila(codigo,souAnfitriao,oponente){
     else olEnterLobby();
     return olAguardarComecarRanqueada();
   }
-  return olJoin(codigo);
+  await olJoin(codigo);
+  return olAguardarComecarRanqueada();
+}
+function roSairSalaFila(){
+  try{ if(G.ol)olLeave(); }catch(e){}
 }
 function roAtualizarContagem(){
   const m=roMod(), el=$('onlineCountTxt');
@@ -5234,6 +5242,7 @@ function roInit(){
   if(!m||typeof m.init!=='function')return false;
   RO.adapter={criarSalaPrivada:roCriarSalaPrivada,entrarComCodigo:roEntrarComCodigo,
     criarSalaFila:roCriarSalaFila,entrarPartidaFila:roEntrarPartidaFila,
+    sairSalaFila:roSairSalaFila,
     jogarOffline:function(){ audio(); showScreen('modeSel'); }};
   try{
     m.init({jogo:'uno',titulo:'Uno do Boteco',cor:'#e53935',adapter:RO.adapter});

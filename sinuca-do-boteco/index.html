@@ -5642,12 +5642,17 @@ async function adapterCriarSalaFila(oponente){
   return code;
 }
 /* fila pareou: entra na sala e a partida comeca (anfitriao da o start
-   automatico quando o convidado aparece no lobby ranqueado) */
+   automatico quando o convidado aparece no lobby ranqueado).
+   O splash VS do modulo cobre tudo ate esta promise resolver, entao
+   ela SO resolve com a partida comecada; se o oponente nao aparecer
+   ou a partida nao comecar em ~25s, rejeita e o modulo chama
+   sairSalaFila() e volta pra fila sozinho (nunca cai no lobby-codigo). */
 async function adapterEntrarPartidaFila(codigo,souAnfitriao,oponente){
   codigo=String(codigo||'').toUpperCase().trim();
   const o=G.online;
   if(o&&o.session&&o.session.code===codigo){
-    enterLobby();talvezAutoStartFila();return codigo;
+    enterLobby();
+    return aguardarInicioFila(codigo);
   }
   const id=await identidadeSegura();
   const rating=await meuRatingSeguro();
@@ -5656,8 +5661,23 @@ async function adapterEntrarPartidaFila(codigo,souAnfitriao,oponente){
     guestRankingUid:(id&&id.uid)||''};
   const code=await joinRoomFlow(codigo,null,extra);
   if(!code)throw new Error('Não consegui entrar na partida 😕');
-  talvezAutoStartFila();
-  return code;
+  return aguardarInicioFila(code);
+}
+async function aguardarInicioFila(codigo){
+  const t0=Date.now();
+  while(Date.now()-t0<25000){
+    const o=G.online;
+    if(!o||!o.session||o.session.code!==codigo)
+      throw new Error('sala fechada');
+    const s=o.session;
+    if(s.state&&s.state.phase&&s.state.phase!=='lobby')return codigo;
+    talvezAutoStartFila(); /* anfitriao comeca quando o convidado entra */
+    await new Promise(r=>setTimeout(r,400));
+  }
+  throw new Error('o oponente não entrou na partida 😕');
+}
+function adapterSairSalaFila(){
+  try{ if(G.online)onlineLeaveRoom(); }catch(e){}
 }
 function talvezAutoStartFila(){
   const o=G.online; if(!o)return;
@@ -5680,6 +5700,7 @@ function initOnlineUnificado(){
       entrarComCodigo:adapterEntrarComCodigo,
       criarSalaFila:adapterCriarSalaFila,
       entrarPartidaFila:adapterEntrarPartidaFila,
+      sairSalaFila:adapterSairSalaFila,
       jogarOffline:()=>{show('menu');
         setTimeout(()=>$('btnBot').click(),60);}},
       onFechar:()=>{if(curScreen!=='game'&&curScreen!=='lobby')show('menu');}});
@@ -6676,7 +6697,7 @@ window.SIN={core:C,G,S,startSoloGame,startMatchGame,beginShot,launchShot,finishS
   bankUI:{show:showBankBanner,hide:hideBankBanner,flash:flashBankReminder,state:()=>({...bankUIState})},
   nav:{stack:()=>navStack.map(e=>({screen:e.screen,pop:e.pop||null})),current:()=>({screen:curScreen,pop:navTop().pop||null,depth:navDepth()}),back:navBack,home:navHome,openPause,closePop:closePopUI},
   online:{session:()=>G.online?G.online.session:null,OU:()=>OU,createRoomFlow,joinRoomFlow,enterLobby,renderLobby,
-    adapter:{criarSalaPrivada:adapterCriarSalaPrivada,entrarComCodigo:adapterEntrarComCodigo,criarSalaFila:adapterCriarSalaFila,entrarPartidaFila:adapterEntrarPartidaFila},
+    adapter:{criarSalaPrivada:adapterCriarSalaPrivada,entrarComCodigo:adapterEntrarComCodigo,criarSalaFila:adapterCriarSalaFila,entrarPartidaFila:adapterEntrarPartidaFila,sairSalaFila:adapterSairSalaFila},
     roOk:()=>RO_OK,voltarParaOnline,sairParaOnline,personagemAtual,
     hostPack:()=>Object.keys(hostPackClips),duck:()=>duckFactor,vpPublishAll,vpFetchRtdb,hostPackClips:()=>hostPackClips,
     startLocalTest:async()=>{const s=newOnlineSession(new SINOnline.LocalTransport());return s;}},
