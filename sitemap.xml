@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://resenhagame.vercel.app/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/sobre/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/privacidade/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/xixi-certeiro/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/boliche-do-boteco/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/corre-pro-bar/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/sinuca-do-boteco/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/domino-do-boteco/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/uno-do-boteco/</loc></url>
-  <url><loc>https://resenhagame.vercel.app/defende-o-boteco/</loc></url>
+  <url><loc>https://resenhagame.vercel.app/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://resenhagame.vercel.app/sinuca-do-boteco/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/domino-do-boteco/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/uno-do-boteco/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/corre-pro-bar/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/xixi-certeiro/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/boliche-do-boteco/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/defende-o-boteco/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/sobre/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://resenhagame.vercel.app/privacidade/</loc><lastmod>2026-12-23</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
