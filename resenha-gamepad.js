@@ -25,8 +25,14 @@
     };
   } catch (e) {}
   var path = location.pathname;
-  var GAME = /corre-pro-bar/.test(path) ? 'corre'
-           : /sinuca-do-boteco/.test(path) ? 'sinuca' : 'hub';
+  /* Kelvin 26/12: build de teste roda fora de /corre-pro-bar/ e o botão 🎮
+     vazava (GAME caía em 'hub'). Detecção robusta: flag explícita da página
+     > título > caminho. */
+  var GAME = window.__RG_GAME
+           || (/Corre pro Bar/.test(document.title) ? 'corre'
+           : /Sinuca/.test(document.title) ? 'sinuca'
+           : /corre-pro-bar/.test(path) ? 'corre'
+           : /sinuca-do-boteco/.test(path) ? 'sinuca' : 'hub');
   var CAL_KEY = 'rgp_cal_v1';
   var DEADZONE = 0.15;
 
@@ -396,6 +402,7 @@
     var down = L.ay > 0.55 || L.dpadD;
     key('ArrowLeft', !!left); key('ArrowRight', !!right);
     if ((down && edge('dpadD')) || edge('x')) tapKey('ArrowDown'); // □/baixo = descer
+    if (edge('y')) tapKey('KeyX'); // △ = jogar garrafa (chefões 26/12)
     if (edge('a')) tapKey('Space');              // ✕ = pular
     if (edge('start') || (edge('b') && !doorOn)) tapKey('KeyP'); // Start/○ = pausa
     return true;                                 // jogando: controle é do jogo, não do menu
@@ -511,7 +518,9 @@
       '<button id="rgpResetBtn" type="button">Resetar calibração</button>' +
       '<button id="rgpCancelBtn" type="button">Cancelar</button>' +
       '</div>';
-    document.body.appendChild(dbgBtn);
+    /* Kelvin 26/12: botão 🎮 removido do Corre (pausa na parte Bluetooth);
+       o controle segue funcionando silencioso, sem UI de debug/calibração */
+    if (GAME !== 'corre') document.body.appendChild(dbgBtn);
     document.body.appendChild(panelEl);
     dbgText = panelEl.querySelector('#rgpDbgText');
     calPromptEl = panelEl.querySelector('#rgpCalPrompt');
